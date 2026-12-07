@@ -1,413 +1,252 @@
-# Ply
+<p align="center">
+  <img src="docs/logo.png" alt="Ply logo" width="96">
+</p>
 
-**Every move teaches.**
+<h1 align="center">Ply</h1>
 
-Ply is a post-game chess analysis app for Windows (and Android). Pick Lichess
-or Chess.com, type a username, open one of the recent games, and let
-Stockfish 19, running on your own PC, find the mistakes, the better moves and
-what to learn from them. No account, no subscription, no cloud.
+<p align="center"><b>Every move teaches.</b></p>
 
-![Ply on Windows: the board on the left and the Game Analysis report on the right](docs/screenshots/desktop_report.png)
+<p align="center">
+  A free chess app for Windows that shows you where your games went wrong,<br>
+  and helps you stop making the same mistakes.
+</p>
 
-![The Analysis view: the rating of the shown move, the best move now, and the moves](docs/screenshots/desktop_analyze.png)
+Load your games from Chess.com or Lichess, or open any PGN file. Stockfish,
+one of the strongest chess engines, checks every move on your own computer.
+You see what to play instead, practise tactics, and read short lessons. There
+is no account to create and nothing to pay.
 
-![Trying your own move: Ply checks it with Stockfish and labels it as a what-if](docs/screenshots/desktop_whatif.png)
+- ♟️ **Understand your games:** every move rated, with the better move shown
+- 🔀 **Try "what if?":** move a piece and find out whether your idea works
+- 🧩 **Train tactics:** solve the same puzzles three times until you see them instantly
+- 📚 **Study:** short lessons with positions to solve, plus your own PGN studies
+- 🔒 **Private:** your analysis stays on your PC; no account, no tracking
 
-<sub>Screenshots are rendered from Ply's real widget tree with a real
-Stockfish 19 analysis (`test/render_screens_test.dart`). The game is Morphy's
-1858 "Opera Game".</sub>
+![Ply showing a game: the board on the left, with accuracy and move ratings on the right](docs/screenshots/desktop_report.png)
 
-## Install on Windows
+## Contents
 
-1. Download `Ply-Setup-1.5.0.exe` (or the portable
-   `Ply-1.5.0-windows-x64-portable.zip`).
-2. Run the installer. It installs for your user only, needs no administrator
-   rights, adds Ply to the Start menu and optionally to the desktop.
-   *Portable zip:* unzip anywhere and run `Ply\Ply.exe`.
-3. Windows SmartScreen may warn that the app is unrecognised, because it is
-   not code-signed. Choose **More info → Run anyway**.
+- [A look around](#a-look-around)
+- [What you can do](#what-you-can-do)
+- [Install Ply](#install-ply)
+- [Your first game](#your-first-game)
+- [Chess words in plain English](#chess-words-in-plain-english)
+- [Questions](#questions)
+- [If something goes wrong](#if-something-goes-wrong)
+- [About the project](#about-the-project)
 
-Requirements: 64-bit Windows 10 or 11. Nothing else to install: Stockfish is
-included.
+## A look around
 
-**Update:** run the newer `Ply-Setup-x.y.z.exe`; it replaces the old version
-and keeps your settings and history.
-**Uninstall:** Windows Settings → Apps → Installed apps → Ply → Uninstall.
-Your settings and any saved history stay in `%APPDATA%\Simpledog1\Ply`; delete
-them first in Ply (Settings → Profiles & privacy) or remove that folder.
+**Move by move.** See how good the move was, what was better, and what
+happens next.
 
-## Using Ply
+![The Analysis view with a move rating and the best move](docs/screenshots/desktop_analyze.png)
 
-The sections (Analyze, Training, Library, History, Insights, Settings) are
-in a rail on the left. The Analyze screen has two parts: **the board**, as
-large as the window allows, with a card for each player (name, rating,
-captured pieces, whose turn it is) above and below it; and the **Game
-Analysis** panel on the right. The panel has a row of tools (your games,
-analyse, flip, settings, share, save, more), a **Report | Analysis** switch,
-and the move buttons at the bottom. For games from Chess.com or Lichess the
-player cards show the players' public profiles, and the games view shows the
-loaded account's picture and current ratings.
+**What if?** Play your own move. Ply checks it and keeps your real game
+unchanged.
 
-1. In the panel's **Your games** view (shown at start, and behind the back
-   arrow at any time), **choose the site** (Lichess or Chess.com), **type a
-   username** and press Enter or **Load games**. The recent public games
-   appear below, newest first; **Load more** fetches older ones. Usernames
-   you used before are suggested as you type. Paste PGN, Open PGN and FEN
-   are at the bottom of the same view.
-2. **Click a game.** The board turns to your side when the username played
-   in it, and the panel shows the game's **Report**.
-3. Press **Analyse game**. Stockfish checks every position at the same depth
-   (14 by default: a few seconds to a minute on a typical PC). You can keep
-   browsing while it works; results appear as they come in.
-4. **Report** summarises the game:
-   - a **winning-chances graph**: the line marks the shown move, dots mark
-     inaccuracies, mistakes and blunders, and clicking jumps to that move;
-   - each player's **accuracy** (White on the light cell, Black on the dark);
-   - a **classification table** with each player's count of Brilliant,
-     Critical, Best, Excellent, Good, Inaccuracy, Mistake, Blunder, Theory
-     (and Forced, when it occurred); click a count to go to that player's
-     next move of that kind;
-   - **key moments**, moves worth recognising and **learning points**
-     (missed tactics, hanging pieces, back-rank mates, missed defences…),
-     each linked to its position. The refresh tool runs a **deeper review**
-     at depth 20 when you have time.
-5. **Analysis** works move by move:
-   - **the move card** rates the shown move in plain words, with the
-     evaluation before → after, Stockfish's move (**Show line** plays it out
-     on the board) and what follows;
-   - **Best for … now** gives Stockfish's move and line for the position on
-     the board, and how the game's own move compared;
-   - the **live engine** switch and **the move list**, which marks
-     inaccuracies, mistakes, blunders and standout moves with their symbol
-     (`?!`, `?`, `??`, `!`, `!!`).
-6. **Try your own moves.** Move a piece on the board of a loaded game and
-   Ply starts a **what-if line** (the panel switches to Analysis): the game
-   itself, its report and its graph stay untouched. The move card shows
-   "Checking your move…" at once, then the rating, labelled *Your what-if
-   move*. The line appears in the move list, in an amber block right under
-   the game move it branches from; click any of its moves to show that
-   position. **Undo** (Backspace) takes the last move back, **Back to game**
-   (Esc) returns to where you left the game.
-7. Close the window when you are done.
+![A tried move rated by Ply, listed separately from the game](docs/screenshots/desktop_whatif.png)
 
-You can also share or export the analysed game as PGN (share tool).
+**Puzzle training.** A wrong move is shown clearly, then you try again.
 
-On a new board or a FEN position (no moves yet) the board edits the game
-itself, and each move you play is checked the same way. Once you analyse
-it, further moves become what-ifs.
+![A puzzle with a wrong move marked in red](docs/screenshots/training_wrong.png)
 
-**Keyboard:** ← / → previous / next move · Home / End (or ↑ / ↓) first / last ·
-F flip the board · Space play through the game · E engine on/off ·
-Backspace take back a what-if move · Esc back to the game.
+**Your progress.** Three rounds of the same puzzles, with your results.
 
-Live engine analysis of the current position (the **Live engine** switch) shows
-the evaluation, up to five lines and suggestion arrows. Depth, number of
-lines, time limit and arrows are in the gear (Analysis Settings).
+![The training overview with three cycles and a map of puzzles](docs/screenshots/training_dashboard.png)
 
-## Puzzle Training (Woodpecker method)
+**Chess Library.** Pick a topic, read the idea, then solve it on the board.
 
-![Puzzle Training: solving a puzzle from the current collection](docs/screenshots/training_solved.png)
+![Lesson cards in the Chess Library](docs/screenshots/library.png)
+![A lesson about forks next to a practice position](docs/screenshots/library_lesson.png)
 
-The **Training** tab turns Ply into a tactics trainer based on the
-Woodpecker method: solve the same set of puzzles three times, so the
-patterns become automatic.
+**Insights.** Patterns across the games you have reviewed. This example has
+only one game, so Ply says it needs more before naming a weakness.
 
-1. **Set up** (once): optionally enter your rating and where it is from
-   (Lichess, Chess.com, FIDE, other), choose the collection size (50, 100 or
-   200 puzzles; 100 recommended), what happens after a wrong move (**let me
-   try again**, the default, or **show the solution**) and whether hints are
-   allowed.
-2. **Calibration**: 12 quick puzzles that adapt to your answers and give a
-   first estimate of your puzzle level (or skip it and start from your
-   rating).
-3. **Your collection**: Ply previews it first: the difficulty range, how
-   many puzzles are general and how many target weak themes (only once
-   enough results show them), and the themes inside. Puzzles are mixed:
-   themes and difficulty are interleaved, never easiest to hardest.
-4. **Three cycles**: solve the whole collection, then the same puzzles
-   again in a new order, twice. The dashboard shows the cycle, progress,
-   first-try accuracy, average time and puzzles you have provisionally
-   mastered. Close Ply at any time; **Continue training** resumes at the
-   same puzzle.
-5. **While solving**: the board is yours; Ply plays the opponent's replies.
-   Every move gets feedback: a correct move turns green with a tick; a
-   wrong one stays on the board for a moment in red with a cross and a
-   short shake, "Incorrect move. Try again." appears, and the piece goes
-   back (with **show the solution** selected, the solution is played out
-   move by move instead). **Hint** (theme, then the piece, then the move),
-   **Reset**, **Solution** and **Skip** are on the right. After each puzzle
-   you see whether you solved it first try, the tactical idea, the full
-   solution, your time, mistakes and hints. Optional sound effects are in
-   Training settings.
-6. **Results** after every cycle compare cycles and themes. After the third
-   cycle Ply summarises what improved and what is still hard, explains how
-   the next collection changes (a little harder, the same, or easier, from
-   your first-try accuracy and speed), and builds it from new puzzles.
-   Earlier collections stay in the history.
+![The Insights page after one reviewed game](docs/screenshots/desktop_insights.png)
 
-**Puzzles** come from the Lichess open puzzle database (CC0). Ply includes
-7,938 well-established puzzles from ratings 600 to 2800, so training works
-offline from the start. The cloud icon downloads more from Lichess (by
-theme, 100–500 at a time) or imports a decompressed Lichess puzzle CSV;
-every puzzle is checked move by move before it is added.
+<sub>Screenshots are produced from Ply's own screens using sample games,
+including Paul Morphy's famous 1858 game at the Paris Opera.</sub>
 
-Details for maintainers (data format, the recommendation rules and their
-numbers, rebuilding the puzzle pack) are in
-[docs/TRAINING.md](docs/TRAINING.md).
+## What you can do
 
-## Chess Library
+### Get your games in
+- Load recent public games by **Chess.com or Lichess username**.
+- Open a **PGN file** or paste PGN text (PGN is the standard file format for
+  chess games).
+- Set up any position from a **FEN** code, or play moves on an empty board.
+- Save or copy a game as PGN, including the move ratings.
 
-![The Chess Library](docs/screenshots/library.png)
+For games from Chess.com or Lichess, Ply also shows both players' public
+profile: title, name and current ratings, plus the profile picture on
+Chess.com. Games from other sources show a plain silhouette.
 
-Eight short tactics lessons (loose pieces, fork, pin, skewer, discovered
-attack, back-rank mate, deflection, mate in two). Each has an explanation
-and four positions to solve on the board; your progress is saved. The
-positions come from the bundled Lichess puzzles (CC0).
+### Analyse with Stockfish
+- Press **Analyse game** to rate every move.
+- Read the **Report**: accuracy for both players, a count of each kind of
+  move, a graph of how the game swung, key moments and learning points.
+- Step through the **Analysis** view: the rating of each move, the best move
+  and the line the engine expects.
+- Turn on the **live engine** to see its thinking for any position.
+- Run a **deeper review** when you want more certainty.
 
-**Open a PGN study** reads any annotated PGN: the main line with the
-author's comments, game by game. Side variations are not shown.
+### Train tactics
+The **Woodpecker method** means solving one set of puzzles again and again so
+that patterns become second nature.
 
-## Sound and appearance
+- Choose 50, 100 or 200 puzzles; a short test finds your level first.
+- Solve the set three times. Ply tracks accuracy, time and streaks.
+- Use hints when stuck, or have wrong moves show the solution.
+- About 7,900 puzzles are included, and you can download more.
 
-Moves, captures, castling, promotion, check, mate, draws and puzzle results
-each have their own sound. **Settings → Sound** has the on/off switch,
-master and effect volume, six themes (Classic, Wooden, Electronic, Piano,
-Retro, Futuristic) with preview buttons, and switches per category. Sounds
-are on by default; stepping through a game's history is silent. Ply
-generates the sounds itself, so there are no third-party recordings.
+### Study
+- Eight lessons: loose pieces, forks, pins, skewers, discovered attacks,
+  back-rank mate, deflection and mate in two. Each has four positions to solve.
+- Open an annotated PGN and read it move by move with the author's notes.
 
-**Settings → Appearance** has light and dark themes, four board colour
-styles and board coordinates.
+### Track your habits
+Turn on **local history** to keep reviewed games, search them, and let
+**Insights** point out mistakes that keep coming back. History is off until
+you switch it on.
 
-## Your data: profiles and local history
+### Make it yours
+Light or dark theme, four board colours, and sounds for moves, captures,
+check, mate and puzzles in six styles.
 
-- A **profile** is a site plus a username (`Lichess · magnus` and
-  `Chess.com · magnus` are different profiles). Ply remembers the usernames
-  you use, but a username only tells Ply whose *public* games to load; it does
-  not prove the account is yours.
-- **Local history is off by default.** Games you load and the analysis you
-  run stay in memory and are gone when Ply closes.
-- Turn it on in **Settings → Profiles & privacy** (or when you press the save
-  button) to keep reviewed games on this PC: the game (PGN), date, players,
-  time control, result, opening, move-by-move evaluations and classifications.
-  This feeds **History** and **Insights**, which aggregate your mistakes over
-  several games and only call something recurring with enough evidence
-  (at least 3 games out of 5 or more reviewed). The History screen always
-  says whether local history is on.
-- **Delete:** Settings → Profiles & privacy → the bin icon next to a profile
-  removes that username and all its saved games; **Delete all local history**
-  removes every saved game. Settings (preferences, usernames) and game records
-  are kept in separate files.
-- Location: `%APPDATA%\Simpledog1\Ply` (`settings.json`, `ply_data.json`,
-  and for Puzzle Training `training.json` and `puzzles.json`). Nothing is
-  written to the installation folder.
+## Install Ply
 
-**Player pictures.** When you open a game that came from Chess.com or
-Lichess (its PGN says so), Ply looks up both players' public profiles:
-picture (Chess.com), title, published name and current ratings. Profiles are
-requested one at a time, reused for a day, and cached in `profiles.json` and
-`avatars` so they also show offline; delete them in Settings → Profiles &
-privacy. Other PGNs and local games get a neutral picture and no lookup.
+**You need:** a 64-bit Windows 10 or 11 PC (tested on Windows 11) with about
+150 MB of free space, and the free
+[Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+which most PCs already have. Stockfish comes with Ply.
 
-**Privacy.** Ply has no accounts, no telemetry and no server. The only
-network requests go to the official Lichess and Chess.com public APIs and to
-the picture addresses Chess.com returns. They send usernames: the one you
-entered, and those of the two players in a game from that site. Ply never
-asks for passwords, cookies or API tokens. Ply is independent and not
-affiliated with Lichess, Chess.com or the Stockfish project.
+> [!IMPORTANT]
+> **There is no ready-made download yet.** The
+> [Releases page](https://github.com/Simpledog1/ply-chess/releases) will list
+> the installer once one is published. Until then, Ply has to be
+> [built from source](docs/DEVELOPMENT.md#build-from-source), which takes
+> some developer tools.
 
-## Where games come from
+Once you have the installer (`Ply-Setup-….exe`):
 
-- **Lichess:** the documented game export API (`/api/games/user/{name}`) in
-  PGN, 20 games per page (configurable), standard chess only (rated and
-  casual). Older pages use the `until` timestamp of the last game. The
-  account is checked first with `/api/user/{name}`.
-- **Chess.com:** the Published-Data API: the profile (`/pub/player/{name}`),
-  the list of monthly archives, and then only as many recent months as
-  needed for the page. Variants (Chess960 etc.) are skipped.
-- Results are cached in memory for 10 minutes. Requests time out after 20
-  seconds and can be cancelled. Unknown users, closed accounts, rate limits
-  (HTTP 429), site outages and no internet each get a plain message, and a
-  failed request never shows stale or invented games.
-- Only **public** games are available. If a profile's games cannot be
-  loaded, paste the PGN or open a PGN file instead.
+1. Run it. It installs just for you and needs no administrator password.
+2. Windows may say it does not recognise the app, because Ply is not signed
+   with a paid certificate. Choose **More info → Run anyway** if you trust
+   where you got it.
+3. Open **Ply** from the Start menu.
 
-## How the analysis works
+To **update**, run the newer installer; your settings and history stay. To
+**remove** Ply, use Windows Settings → Apps → Installed apps.
 
-Stockfish reports a score for the side to move. Ply converts every score to
-White's perspective, then to White's winning chance with the Lichess curve
+## Your first game
 
-    win% = 50 + 50 × (2 / (1 + e^(−0.00368208 × cp)) − 1)      (cp clamped to ±1000; mate = 0% or 100%)
+1. **Load games.** On **Analyze**, pick Chess.com or Lichess, type a username
+   and press **Load games**. Or use **Open PGN** / **Paste PGN** at the bottom.
+2. **Click a game.** The board turns to your side.
+3. **Press Analyse game.** The time depends on your PC and the length of the
+   game. You can keep looking around while it works.
+4. **Look at the Report**, then click a key moment to jump to it.
+5. **Switch to Analysis** and step through with the arrow keys.
+6. **Try something else:** drag a piece. **Back to game** returns you.
+7. **Keep going:** open **Training** for puzzles or **Library** for lessons.
+   **Settings** holds sounds, board colours, your usernames, history and
+   engine options.
 
-Every position of the game is searched at the same fixed depth with two
-lines, so before/after values are comparable. A move's **loss** is the drop
-in the *mover's* winning chance.
-
-| Class | Rule |
+| Key | What it does |
 |---|---|
-| Theory | Every position up to this move is in the Lichess opening list |
-| Brilliant | Stockfish's first choice that gives up material (a piece the opponent can take for less than it is worth) while not losing (win% after ≥ 45) and not already totally winning (≤ 95) |
-| Critical | Stockfish's first choice, and its second choice is at least 10 win% worse |
-| Best | Stockfish's first choice |
-| Excellent | loss < 2 |
-| Good | loss 2–5 |
-| Inaccuracy | loss ≥ 5 |
-| Mistake | loss ≥ 10 |
-| Blunder | loss ≥ 15 |
-| Forced | the only legal move |
+| ← → | Previous / next move |
+| Home, End (or ↑ ↓) | First / last move |
+| F | Flip the board |
+| Space | Play through the game |
+| E | Live engine on or off |
+| Backspace / Esc | Take back a tried move / return to the game |
 
-Inaccuracy, mistake and blunder thresholds are Lichess's defaults and can be
-changed in Settings. They are a convention, not a universal standard.
-Because the comparison is in winning chances, a move in an already lost (or
-already won) position costs little, and a forced move is never an error.
+## Chess words in plain English
 
-**What-if moves** use exactly the same rule. Ply reuses the stored analysis
-of every position the line shares with the game and searches only the new
-positions, at the review's depth with two lines, in the background. Results
-are kept per position (FEN + depth), so revisiting a position costs nothing
-and a result can never be shown for the wrong position; moving on stops the
-outdated search. A move is only rated once both positions around it are
-analysed; until then Ply says it is checking (or that the game is not
-analysed yet) instead of guessing. The plain-language words for evaluations
-("White is better", "about equal") are Ply's own rough cut-offs (0.4, 1.2 and
-3 pawns). Checkmate, stalemate and insufficient material are
-decided by the rules, not the engine. Move accuracy uses the Lichess formula
-`103.1668 × e^(−0.04354 × loss) − 3.1669 + 1`; game accuracy is the plain
-average over your moves, leaving out book and forced moves.
+**Evaluation** is the engine's score. `+1.5` means White is ahead by about a
+pawn and a half; a minus favours Black; `#3` means mate in three.
 
-**Learning points** come only from moves the engine flagged, each with a
-concrete reason from the engine's lines: missed or allowed forced mate,
-back-rank mate (the mate lands on your first rank), a piece left hanging (the
-engine's reply wins it), a missed fork (the best move attacks two valuable
-targets), other missed tactics, king safety (the reply starts with a check),
-a missed defensive or drawing resource, a winning position that slipped, a
-poor exchange, and opening errors.
+**Accuracy** is a score out of 100 for how well a side kept its winning
+chances. Use it to compare your own games; other sites calculate it
+differently.
 
-**Limits of these numbers:** they depend on depth (14 is quick, not a full
-server analysis), every move counts the same, multi-threaded searches vary a
-little between runs, and they are not comparable with Chess.com or Lichess
-accuracy. Brilliant uses a simple material check, not a full exchange
-calculation; tactic and fork detection are heuristics. Explanations are
-assembled from Stockfish's moves and lines, not written by a language model.
+**Best line** (or *principal variation*) is the sequence the engine expects if
+both sides play well.
 
-## Troubleshooting
+**Puzzle themes** name the trick in a position, such as a *fork* (one piece
+attacks two) or a *pin* (a piece cannot move without losing something behind
+it).
 
-- **"No Lichess/Chess.com player named …"**: check the spelling and the site
-  switch. The account must exist and be public.
-- **"… is rate-limiting requests"**: the site asked Ply to slow down; wait a
-  minute.
-- **"No internet connection"**: loading games needs the internet; analysis,
-  PGN files and history work offline.
-- **"Stockfish is missing from the Ply folder"**: an antivirus may have
-  quarantined `stockfish\stockfish.exe`; restore it or reinstall Ply.
-- **Analysis is slow**: lower the analysis depth in the gear menu, or raise
-  Threads in Settings → Engine.
-- **Check the engine**: Settings → Engine → Check engine runs a short search
-  and reports Stockfish's speed.
+| Rating | Meaning |
+|---|---|
+| Brilliant | A strong move that also gives up material |
+| Critical | The only move that holds the position |
+| Best | The engine's first choice |
+| Excellent / Good | Nearly as strong, or slightly weaker |
+| Theory | A known opening move |
+| Forced | The only legal move |
+| Inaccuracy | A small slip |
+| Mistake | A clear loss of winning chances |
+| Blunder | A serious error |
 
-## Build from source
+Ratings depend on how deeply the engine looks, so they can differ a little
+between runs and from other websites.
 
-Requirements: Flutter 3.47+, Visual Studio 2022 (or Build Tools) with
-"Desktop development with C++", Windows **Developer Mode** turned on
-(Flutter needs symlinks for plugins), and internet for the first build.
+## Questions
 
-```bash
-flutter pub get
-flutter build windows --release
-```
+**Is Ply free?** Yes. There are no purchases or subscriptions.
 
-The app is written to `build\windows\x64\runner\Release\`. CMake downloads
-`stockfish-windows-x86-64-universal.zip` from the official `sf_19` release,
-checks the archive and binary SHA-256, and installs the unmodified binary as
-`stockfish\stockfish.exe` with its license, authors and source.
+**Do I need a Chess.com or Lichess account?** No. A username is only used to
+find public games, and you can skip it and open PGN files.
 
-Installer (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+**Do I need to install Stockfish?** No, it is included.
 
-```bash
-ISCC.exe installer\ply.iss
-```
+**Does it work offline?** Analysis, PGN files, training and lessons work
+without internet. Loading games, new player profiles and downloading more
+puzzles need it.
 
-Output: `build\installer\Ply-Setup-1.5.0.exe`.
+**Where are my games kept?** On your PC, in `%APPDATA%\Simpledog1\Ply` (paste
+that into File Explorer's address bar). Games are kept only if you turn on
+history. Settings, training progress and cached player profiles are kept
+either way. Settings → Profiles & privacy can delete history, cached player
+pictures and training data.
 
-**Android** (arm64, Android 10+): `flutter build apk --release
---target-platform android-arm64`; Gradle downloads and verifies the official
-Stockfish 19 Android binary. On phones and narrow windows Ply uses a
-single-column layout with a bottom navigation bar.
+**What does Ply send over the internet?** Usernames, to the official
+Chess.com and Lichess services: the one you type, and those of the two players
+in a game from that site. No passwords, no tracking.
 
-### Tests
+**Is there a phone version?** Not one that is ready to use.
 
-```bash
-flutter analyze
-flutter test
-```
+**Good to know:** standard chess only (no Chess960 or variants), public games
+only, and side variations in imported games are not kept (study files show the
+main line). Moves you try are not saved.
 
-Covers chess rules (castling, en passant, promotion, mate, stalemate), FEN
-and PGN parsing and malformed input, UCI parsing and engine lifecycle
-(handshake, stop, superseded searches, crash, timeout), evaluation
-perspective, all classification rules and learning points, username
-validation and profile keys, paged Lichess/Chess.com retrieval and every
-error path against recorded-style fixtures, profile memory, history on/off
-and deletion, and an end-to-end desktop flow (choose site, enter username,
-load games, analyse with a scripted engine, jump to the blunder from the
-inline review, try a what-if move and return to the game, shut the engine
-down), and what-if behaviour: the game and review stay unchanged, undo,
-perspective of Black's moves, forced moves and mate scores, no rating
-without analysis, and stale engine results that cannot reach a newer
-position. Puzzle Training has its own tests (puzzle parsing and validation,
-the whole starter pack, the solver, collections, cycles, persistence,
-statistics, recommendations, downloads and a UI flow); see
-[docs/TRAINING.md](docs/TRAINING.md#tests).
+## If something goes wrong
 
-Optional checks, skipped unless enabled:
+| Problem | What to try |
+|---|---|
+| Ply will not start, or `VCRUNTIME140.dll` / `MSVCP140.dll` is missing | Install the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) |
+| "Stockfish is missing from the Ply folder" | Your antivirus may have removed it: restore the file or reinstall |
+| The engine seems stuck or slow | Settings → Engine → **Check engine**; lower the analysis depth or raise Threads |
+| No player found | Check the spelling and that the right site is selected |
+| The site is "rate-limiting requests" | Wait a minute and try again |
+| No internet connection | Open a PGN file instead; analysis still works |
+| A PGN will not open | It must be standard chess, under 20 MB (5 MB for Library studies) |
+| No sound | Settings → Sound: check the switch, volume and categories, and your Windows volume |
+| A player has no picture | They may not have one, or the game is not from Chess.com |
 
-```bash
-# Real Stockfish
-STOCKFISH_PATH=build/windows/x64/runner/Release/stockfish/stockfish.exe flutter test test/stockfish_integration_test.dart
-# Live Lichess and Chess.com APIs
-PLY_ONLINE=1 flutter test test/online_live_test.dart
-# Regenerate screenshots / the Windows icon
-PLY_RENDER_DIR=docs/screenshots STOCKFISH_PATH=... flutter test test/render_screens_test.dart
-PLY_ICON_OUT=windows/runner/resources/app_icon.ico flutter test test/make_icon_test.dart
-```
+## About the project
 
-```
-lib/
-  chess/       game model on dartchess: moves, FEN, PGN
-  engine/      UCI client (uci.dart) and the Stockfish process service
-  analysis/    evaluation, classification, learning points, openings, insights
-  online/      Lichess / Chess.com paged retrieval, games browser
-  storage/     settings and profiles, optional local history
-  ui/          board, desktop and phone layouts, screens
-windows/       Flutter Windows runner + Stockfish bundling (CMake)
-installer/     Inno Setup script
-```
+- **Report a problem or suggest something:**
+  [open an issue](https://github.com/Simpledog1/ply-chess/issues). Say what
+  you did, what happened, and your Ply version (Settings → About).
+- **Source code:** this repository. To build it, see
+  [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+- **What changed:** [CHANGELOG.md](CHANGELOG.md).
+- **License:** Ply's own code is [MIT](LICENSE). The app as distributed also
+  contains Stockfish and other GPL parts, so it is covered by GPL-3.0.
+  Credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Known limitations
-
-- The installer is not code-signed, so SmartScreen warns on first run.
-- Windows x64 only (Windows on ARM runs it through x64 emulation).
-- Only public games; Ply keeps the mainline of a game (side variations and
-  PGN comments are dropped on import; analysis is added on export).
-- Standard chess only; no Chess960 or other variants.
-- What-if lines are kept in memory only: they are not saved to history or
-  exported, and only one line is kept at a time (playing a different move
-  earlier replaces it).
-- Puzzle Training keeps its progress on this PC even when local history is
-  off (repetition needs it); delete it in Settings → Profiles & privacy. It
-  trains one local player, and does not use Stockfish or your game analysis
-  (yet).
-- Threefold repetition and the 50-move rule are not announced on the board,
-  though the engine scores repetitions as draws.
-
-## Licenses
-
-- Ply's own code: MIT (`LICENSE`).
-- Stockfish 19: GPL-3.0 (binary, license and source are in the `stockfish`
-  folder of every install). Cburnett pieces: GPL-2.0-or-later. dartchess:
-  GPL-3.0. Because these are bundled, the distributed app as a whole is under
-  the GPL-3.0; this repository plus the referenced upstream sources is its
-  complete source.
-- Opening names: CC0 (Lichess chess-openings).
-
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for versions, sources,
-checksums and attribution, and [CHANGELOG.md](CHANGELOG.md) for what changed.
+Puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles).
+Ply is an independent project, not affiliated with Chess.com, Lichess or the
+Stockfish team.
