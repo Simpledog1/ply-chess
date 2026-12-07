@@ -114,7 +114,8 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, c) {
-              if (c.maxWidth >= desktopWidth) {
+              // By window width: the navigation rail takes part of it.
+              if (MediaQuery.sizeOf(context).width >= desktopWidth) {
                 return _DesktopLayout(width: c.maxWidth);
               }
               final wide = c.maxWidth > 700 && c.maxWidth > c.maxHeight;

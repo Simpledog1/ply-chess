@@ -14,7 +14,7 @@ import 'storage/settings.dart';
 import 'ui/analysis_controller.dart';
 import 'ui/analyze_screen.dart';
 import 'ui/board/chess_board.dart';
-import 'ui/desktop_top_bar.dart';
+import 'ui/nav_rail.dart';
 import 'ui/games_screen.dart';
 import 'ui/insights_screen.dart';
 import 'ui/services.dart';
@@ -186,9 +186,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           },
           child: Scaffold(
             body: desktop
-                ? Column(
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      DesktopTopBar(sections: [for (final d in _dest) d.$3]),
+                      NavRail(
+                        items: [
+                          for (var n = 0; n < _dest.length - 1; n++)
+                            (n, _dest[n].$1, _dest[n].$2, _dest[n].$3),
+                        ],
+                        footer: [
+                          (
+                            _dest.length - 1,
+                            _dest.last.$1,
+                            _dest.last.$2,
+                            _dest.last.$3,
+                          ),
+                        ],
+                      ),
                       Expanded(child: body),
                     ],
                   )
