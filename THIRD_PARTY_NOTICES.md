@@ -2,9 +2,9 @@
 
 Ply's own source code is released under the MIT License (see `LICENSE`).
 Ply also bundles or links the third-party components below. Several are
-licensed under the GNU GPL, so **the distributed Android app (APK) as a whole
-is covered by the GNU GPL version 3**. Its complete source is this repository
-plus the upstream sources referenced below.
+licensed under the GNU GPL, so **the distributed app (Windows installer or
+Android APK) as a whole is covered by the GNU GPL version 3**. Its complete
+source is this repository plus the upstream sources referenced below.
 
 The in-app "Licenses and credits" page (Settings → About) shows the full
 license text of every bundled component.
