@@ -193,8 +193,13 @@ void main() {
     );
     await t.createProfile(source: RatingSource.lichess, rating: 1760);
     expect(t.nextCalibration(), isTrue);
-    Future<void> wait() =>
-        Future<void>.delayed(const Duration(milliseconds: 30));
+    // Until the feedback has finished playing, however slow the machine.
+    Future<void> wait() async {
+      do {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      } while (t.session!.busy);
+    }
+
     t.hint();
     await wait();
     t.play(Move.parse('a3b4')!);
@@ -206,5 +211,7 @@ void main() {
     await wait();
     // The reply e8-d8 is an ordinary move out of check.
     expect(audio.names, ['hint', 'wrong', 'correct', 'move', 'solved']);
+    // Let the attempt reach the disk before the folder is removed.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
   });
 }
