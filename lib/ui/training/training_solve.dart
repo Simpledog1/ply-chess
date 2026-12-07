@@ -251,7 +251,15 @@ class _SolvePanel extends StatelessWidget {
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 6),
-              LinearProgressIndicator(value: (s.number - 1) / s.total),
+              _ResultStrip(
+                attempts: calibration
+                    ? t.profile!.calibration
+                    : c?.currentCycle?.attempts ??
+                          c?.cycles.lastOrNull?.attempts ??
+                          const [],
+                number: s.number,
+                total: s.total,
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -431,16 +439,23 @@ class _Feedback extends StatelessWidget {
       child: Row(
         children: [
           Icon(
+            size: good || bad ? 30 : 20,
             good
                 ? Icons.check_circle
                 : bad
                 ? Icons.cancel
                 : Icons.info_outline,
             color: color,
-            size: 20,
           ),
-          const SizedBox(width: 8),
-          Expanded(child: Text(s.message!, style: theme.textTheme.bodyMedium)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              s.message!,
+              style: good || bad
+                  ? theme.textTheme.titleSmall
+                  : theme.textTheme.bodyMedium,
+            ),
+          ),
         ],
       ),
     );

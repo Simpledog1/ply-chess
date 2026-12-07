@@ -181,7 +181,9 @@ void main() {
     expect(s.result!.firstTryCorrect, isTrue);
     expect(find.text('Solved first try'), findsOneWidget);
     expect(find.text('Puzzle solved!'), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    // The result strip records how each puzzle went.
+    expect(find.byTooltip('Puzzle 1: solved with help'), findsOneWidget);
+    expect(find.byTooltip('Puzzle 2: solved first try'), findsOneWidget);
 
     // 5. Pause on puzzle 3: the dashboard offers to continue.
     await tester.tap(find.text('Next puzzle'));
@@ -191,6 +193,8 @@ void main() {
     expect(find.text('Continue training'), findsOneWidget);
     expect(find.text('50%'), findsWidgets); // first-try accuracy so far
     expect(find.text('Collection history'), findsOneWidget);
+    expect(find.text('Cycle 1'), findsOneWidget);
+    expect(find.byTooltip('Puzzle 3: current'), findsOneWidget);
     await tester.tap(find.text('Continue training'));
     await tester.pump();
     expect(

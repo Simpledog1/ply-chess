@@ -16,6 +16,7 @@ import '../board/chess_board.dart';
 import '../services.dart';
 import '../theme.dart';
 
+part 'training_progress.dart';
 part 'training_solve.dart';
 part 'training_results.dart';
 part 'training_dialogs.dart';
@@ -709,21 +710,13 @@ class _Dashboard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Collection ${c.number} · ${c.size} puzzles',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  for (var n = 1; n <= c.plannedCycles; n++)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: _CycleDot(c, n),
-                    ),
-                ],
+              Text(
+                'Collection ${c.number} · ${c.size} puzzles',
+                style: theme.textTheme.titleMedium,
               ),
+              const SizedBox(height: 10),
+              _CyclePath(c),
+              const SizedBox(height: 12),
               const SizedBox(height: 4),
               Text(
                 'Cycle ${cycle.number} of ${c.plannedCycles} · '
@@ -732,6 +725,8 @@ class _Dashboard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               LinearProgressIndicator(value: cycle.done / c.size),
+              const SizedBox(height: 10),
+              _CycleMap(cycle),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -746,6 +741,12 @@ class _Dashboard extends StatelessWidget {
                   ),
                   _Stat('Solved', _pct(sum.solvedRate)),
                   _Stat('Average time', _time(sum.averageTime)),
+                  _Stat(
+                    'First-try streak',
+                    '${_streak(c)}',
+                    tooltip: 'Puzzles solved first try in a row, up to now.',
+                  ),
+                  _Stat('Training days', '${_trainingDays(c)}'),
                   _Stat(
                     'Puzzle level',
                     '${t.profile!.estimate.round()}',
@@ -801,41 +802,6 @@ class MasteryRulesNote {
   String get text =>
       'Solved first try, without hints, within ${rules.maxSeconds} s in the '
       'last ${rules.cycles} cycles. A rough guide, not a measure of skill.';
-}
-
-class _CycleDot extends StatelessWidget {
-  const _CycleDot(this.c, this.n);
-  final TrainingCollection c;
-  final int n;
-
-  @override
-  Widget build(BuildContext context) {
-    final cy = c.cycle(n);
-    final done = cy?.status == CycleStatus.completed;
-    final current = cy != null && !done;
-    final color = done
-        ? classColorGood
-        : current
-        ? Theme.of(context).colorScheme.primary
-        : PlyPalette.of(context).border;
-    return Tooltip(
-      message: done
-          ? 'Cycle $n done'
-          : current
-          ? 'Cycle $n in progress'
-          : 'Cycle $n not started',
-      child: CircleAvatar(
-        radius: 13,
-        backgroundColor: color.withValues(alpha: done || current ? 0.9 : 0.4),
-        child: done
-            ? const Icon(Icons.check, size: 15, color: Colors.white)
-            : Text(
-                '$n',
-                style: const TextStyle(fontSize: 12, color: Colors.white),
-              ),
-      ),
-    );
-  }
 }
 
 const classColorGood = Color(0xFF7FB13D);
