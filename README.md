@@ -19,8 +19,8 @@ Stockfish 19 analysis (`test/render_screens_test.dart`). The game is Morphy's
 
 ## Install on Windows
 
-1. Download `Ply-Setup-1.4.1.exe` (or the portable
-   `Ply-1.4.1-windows-x64-portable.zip`).
+1. Download `Ply-Setup-1.5.0.exe` (or the portable
+   `Ply-1.5.0-windows-x64-portable.zip`).
 2. Run the installer. It installs for your user only, needs no administrator
    rights, adds Ply to the Start menu and optionally to the desktop.
    *Portable zip:* unzip anywhere and run `Ply\Ply.exe`.
@@ -38,11 +38,15 @@ them first in Ply (Settings → Profiles & privacy) or remove that folder.
 
 ## Using Ply
 
-The window has two parts: **the board** on the left, as large as the window
-allows, with each player's name and rating above and below it; and the
-**Game Analysis** panel on the right. The panel has a row of tools (your
-games, analyse, flip, settings, share, save, more), a **Report | Analysis**
-switch, and the move buttons at the bottom.
+The sections (Analyze, Training, Library, History, Insights, Settings) are
+in a rail on the left. The Analyze screen has two parts: **the board**, as
+large as the window allows, with a card for each player (name, rating,
+captured pieces, whose turn it is) above and below it; and the **Game
+Analysis** panel on the right. The panel has a row of tools (your games,
+analyse, flip, settings, share, save, more), a **Report | Analysis** switch,
+and the move buttons at the bottom. For games from Chess.com or Lichess the
+player cards show the players' public profiles, and the games view shows the
+loaded account's picture and current ratings.
 
 1. In the panel's **Your games** view (shown at start, and behind the back
    arrow at any time), **choose the site** (Lichess or Chess.com), **type a
@@ -151,6 +155,30 @@ Details for maintainers (data format, the recommendation rules and their
 numbers, rebuilding the puzzle pack) are in
 [docs/TRAINING.md](docs/TRAINING.md).
 
+## Chess Library
+
+![The Chess Library](docs/screenshots/library.png)
+
+Eight short tactics lessons (loose pieces, fork, pin, skewer, discovered
+attack, back-rank mate, deflection, mate in two). Each has an explanation
+and four positions to solve on the board; your progress is saved. The
+positions come from the bundled Lichess puzzles (CC0).
+
+**Open a PGN study** reads any annotated PGN: the main line with the
+author's comments, game by game. Side variations are not shown.
+
+## Sound and appearance
+
+Moves, captures, castling, promotion, check, mate, draws and puzzle results
+each have their own sound. **Settings → Sound** has the on/off switch,
+master and effect volume, six themes (Classic, Wooden, Electronic, Piano,
+Retro, Futuristic) with preview buttons, and switches per category. Sounds
+are on by default; stepping through a game's history is silent. Ply
+generates the sounds itself, so there are no third-party recordings.
+
+**Settings → Appearance** has light and dark themes, four board colour
+styles and board coordinates.
+
 ## Your data: profiles and local history
 
 - A **profile** is a site plus a username (`Lichess · magnus` and
@@ -174,11 +202,19 @@ numbers, rebuilding the puzzle pack) are in
   and for Puzzle Training `training.json` and `puzzles.json`). Nothing is
   written to the installation folder.
 
+**Player pictures.** When you open a game that came from Chess.com or
+Lichess (its PGN says so), Ply looks up both players' public profiles:
+picture (Chess.com), title, published name and current ratings. Profiles are
+requested one at a time, reused for a day, and cached in `profiles.json` and
+`avatars` so they also show offline; delete them in Settings → Profiles &
+privacy. Other PGNs and local games get a neutral picture and no lookup.
+
 **Privacy.** Ply has no accounts, no telemetry and no server. The only
-network requests go to the official Lichess and Chess.com public APIs, and
-only send the username you entered. Ply never asks for passwords, cookies or
-API tokens. Ply is independent and not affiliated with Lichess, Chess.com or
-the Stockfish project.
+network requests go to the official Lichess and Chess.com public APIs and to
+the picture addresses Chess.com returns. They send usernames: the one you
+entered, and those of the two players in a game from that site. Ply never
+asks for passwords, cookies or API tokens. Ply is independent and not
+affiliated with Lichess, Chess.com or the Stockfish project.
 
 ## Where games come from
 
@@ -291,7 +327,7 @@ Installer (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 ISCC.exe installer\ply.iss
 ```
 
-Output: `build\installer\Ply-Setup-1.4.1.exe`.
+Output: `build\installer\Ply-Setup-1.5.0.exe`.
 
 **Android** (arm64, Android 10+): `flutter build apk --release
 --target-platform android-arm64`; Gradle downloads and verifies the official

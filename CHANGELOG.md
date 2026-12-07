@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.5.0 — Redesign, sounds and the Chess Library
+
+### Changed
+- New look: warm dark surfaces, Roboto bundled, a navigation rail on the
+  left in place of the top bar, and a larger board.
+- Player cards around the board. For Chess.com games both players' profile
+  pictures, titles, names and current ratings appear automatically (Lichess:
+  title, name and ratings), cached for offline use. Other games get a neutral
+  picture.
+- The Forest board colours no longer resemble Chess.com's, as its API terms
+  ask.
+- Puzzle Training shows a three-cycle path, a map of the cycle's puzzles, a
+  result strip while solving, the first-try streak and training days.
+- Insights has a focus card, tiles and bars. The calculations are unchanged.
+
+### Added
+- Chess Library: eight tactics lessons with practice positions, and reading
+  annotated PGN studies.
+- Sounds for chess and puzzle events with six themes, volume and category
+  settings (replaces the system beeps in training).
+- Four board colour styles.
+
 ## 1.4.1 — Puzzle move feedback
 
 ### Fixed
