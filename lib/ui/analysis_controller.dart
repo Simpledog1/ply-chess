@@ -4,6 +4,8 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
 
 import '../analysis/eval.dart';
+import '../audio/sound_service.dart';
+import '../audio/sounds.dart';
 import '../analysis/openings.dart';
 import '../analysis/review.dart';
 import '../analysis/review_runner.dart';
@@ -21,9 +23,13 @@ class AnalysisController extends ChangeNotifier {
     required this.engine,
     required this.store,
     required this.settings,
+    this.sound,
   }) {
     settings.addListener(_onSettings);
   }
+
+  /// Silent when null (tests).
+  final SoundService? sound;
 
   final EngineService engine;
   final GameStore store;
@@ -258,6 +264,8 @@ class AnalysisController extends ChangeNotifier {
   ChessGame? userMove(Move move) {
     final next = line.play(ply, move);
     if (next == null) return null;
+    // Only a move made now sounds; stepping through history is silent.
+    unawaited(sound?.play(moveSound(position, move)));
     if (!freePlay) {
       _setLine(next, ply + 1);
       return null;

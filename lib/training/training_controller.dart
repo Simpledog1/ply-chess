@@ -5,8 +5,9 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart' show Move, Position;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show SystemSound, SystemSoundType;
 
+import '../audio/sound_service.dart';
+import '../audio/sounds.dart';
 import '../online/online_games.dart';
 import 'puzzle.dart';
 import 'puzzle_catalogue.dart';
@@ -94,6 +95,7 @@ class TrainingController extends ChangeNotifier {
     this.replyDelay = const Duration(milliseconds: 450),
     this.wrongDelay = const Duration(milliseconds: 900),
     this.stepDelay = const Duration(milliseconds: 700),
+    this.sound,
   }) : _get = httpGet ?? defaultHttpGet {
     store.addListener(notifyListeners);
     catalogue.addListener(notifyListeners);
@@ -123,9 +125,10 @@ class TrainingController extends ChangeNotifier {
     });
   }
 
-  void _sound(SystemSoundType t) {
-    if (profile?.sounds ?? false) SystemSound.play(t);
-  }
+  /// Silent when null (tests).
+  final SoundService? sound;
+
+  void _sound(Sfx s) => unawaited(sound?.play(s));
 
   TrainingProfile? get profile => store.profile;
   TrainingCollection? get active => store.active;
@@ -158,13 +161,11 @@ class TrainingController extends ChangeNotifier {
     int? size,
     WrongMoveBehavior? wrongMove,
     bool? hints,
-    bool? sounds,
   }) async {
     final p = profile!;
     if (size != null) p.preferredSize = size;
     if (wrongMove != null) p.wrongMove = wrongMove;
     if (hints != null) p.hintsEnabled = hints;
-    if (sounds != null) p.sounds = sounds;
     await store.saveProfile(p);
   }
 
@@ -316,8 +317,12 @@ class TrainingController extends ChangeNotifier {
         s.feedback = MoveFeedback.correct;
         s.message = 'Correct! Keep going.';
         s.busy = true;
+        _sound(Sfx.correct);
         _later(s, replyDelay, () {
+          final before = s.solver.position;
+          final replyMove = Move.parse(s.puzzle.moves[s.solver.index])!;
           s.solver.reply();
+          _sound(moveSound(before, replyMove));
           s.feedback = MoveFeedback.none;
           s.busy = false;
         });
@@ -326,7 +331,7 @@ class TrainingController extends ChangeNotifier {
         s.message = s.solver.firstTryCorrect
             ? 'Puzzle solved!'
             : 'Puzzle solved (with help).';
-        _sound(SystemSoundType.click);
+        _sound(Sfx.solved);
         _finish(s);
       case MoveVerdict.wrong:
         _showWrong(s, before, move);
@@ -354,7 +359,7 @@ class TrainingController extends ChangeNotifier {
     s.shownPosition = before.play(move);
     s.shownMove = s.solver.tried.last;
     s.busy = true;
-    _sound(SystemSoundType.alert);
+    _sound(Sfx.wrong);
   }
 
   /// Replays the shown solution move by move from where it started, with
@@ -377,6 +382,7 @@ class TrainingController extends ChangeNotifier {
     s.busy = true;
     s.solutionArrow = steps[i].$2;
     _later(s, stepDelay, () {
+      _sound(moveSound(s.shownPosition!, Move.parse(steps[i].$2)!));
       s.shownPosition = steps[i].$1;
       s.shownMove = steps[i].$2;
       s.solutionArrow = null;
@@ -391,6 +397,7 @@ class TrainingController extends ChangeNotifier {
     }
     s.hint = s.solver.hint();
     s.message = s.hint!.text;
+    _sound(Sfx.hint);
     notifyListeners();
   }
 

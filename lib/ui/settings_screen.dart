@@ -8,6 +8,7 @@ import '../storage/settings.dart';
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
 import 'services.dart';
+import 'sound_settings.dart';
 
 const appVersion = '1.4.1';
 const tagline = 'Every move teaches.';
@@ -75,6 +76,8 @@ class SettingsScreen extends StatelessWidget {
                 value: st.showCoordinates,
                 onChanged: (v) => st.update((x) => x.showCoordinates = v),
               ),
+              header('Sound'),
+              const SoundSettings(),
               header('Profiles & privacy'),
               const HistoryStatus(),
               const _ProfilesSection(),

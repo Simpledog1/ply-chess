@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'analysis/openings.dart';
+import 'audio/sound_service.dart';
 import 'engine/engine_service.dart';
 import 'online/games_browser.dart';
 import 'storage/game_store.dart';
@@ -46,10 +47,12 @@ Future<void> main() async {
     threads: settings.threads,
     hashMb: settings.hashMb,
   );
+  final sound = SoundService(settings, SoloudBackend());
   final analysis = AnalysisController(
     engine: engine,
     store: store,
     settings: settings,
+    sound: sound,
   );
   LicenseRegistry.addLicense(bundledLicenses);
   unawaited(precachePieces());
@@ -62,7 +65,12 @@ Future<void> main() async {
       engine: engine,
       analysis: analysis,
       browser: GamesBrowser(settings: settings),
-      training: TrainingController(catalogue: catalogue, store: trainingStore),
+      training: TrainingController(
+        catalogue: catalogue,
+        store: trainingStore,
+        sound: sound,
+      ),
+      sound: sound,
       tab: ValueNotifier(0),
       child: const PlyApp(),
     ),

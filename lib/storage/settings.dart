@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
+import '../audio/sounds.dart';
 import '../online/online_games.dart';
 
 enum ArrowMode {
@@ -85,6 +86,13 @@ class Settings extends ChangeNotifier {
 
   ThemeMode themeMode = ThemeMode.dark;
   BoardStyle boardStyle = BoardStyle.slate;
+
+  // Sound. [effectVolume] scales game and puzzle sounds under the master.
+  bool soundOn = true;
+  double soundVolume = 0.7;
+  double effectVolume = 1;
+  SoundTheme soundTheme = SoundTheme.classic;
+  Set<SoundCategory> mutedSounds = {};
   List<String> usernames = [];
   int liveDepth = 22;
   bool timeLimitOn = false;
@@ -133,6 +141,16 @@ class Settings extends ChangeNotifier {
           values.where((v) => v.name == j[k]).firstOrNull ?? fallback;
       themeMode = byName(ThemeMode.values, 'themeMode', themeMode);
       boardStyle = byName(BoardStyle.values, 'boardStyle', boardStyle);
+      soundOn = pick('soundOn', soundOn);
+      double volume(String k, double fallback) =>
+          j[k] is num ? (j[k] as num).toDouble().clamp(0.0, 1.0) : fallback;
+      soundVolume = volume('soundVolume', soundVolume);
+      effectVolume = volume('effectVolume', effectVolume);
+      soundTheme = byName(SoundTheme.values, 'soundTheme', soundTheme);
+      mutedSounds = {
+        for (final c in SoundCategory.values)
+          if (j['mutedSounds'] case final List m when m.contains(c.name)) c,
+      };
       usernames = (j['usernames'] as List?)?.cast<String>() ?? [];
       liveDepth = pick('liveDepth', liveDepth);
       timeLimitOn = pick('timeLimitOn', timeLimitOn);
@@ -204,6 +222,11 @@ class Settings extends ChangeNotifier {
         'hashMb': hashMb,
         'showCoordinates': showCoordinates,
         'boardStyle': boardStyle.name,
+        'soundOn': soundOn,
+        'soundVolume': soundVolume,
+        'effectVolume': effectVolume,
+        'soundTheme': soundTheme.name,
+        'mutedSounds': [for (final c in mutedSounds) c.name],
         'arrows': arrows.name,
         'hideClassifications': hideClassifications,
         'simpleNotation': simpleNotation,

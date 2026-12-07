@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../audio/sound_service.dart';
 import '../engine/engine_service.dart';
 import '../online/games_browser.dart';
 import '../storage/game_store.dart';
@@ -18,8 +19,12 @@ class Services extends InheritedWidget {
     required this.browser,
     required this.training,
     required this.tab,
+    this.sound,
     required super.child,
   });
+
+  /// The app's sound player (null in tests).
+  final SoundService? sound;
 
   final GameStore store;
   final Settings settings;
