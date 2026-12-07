@@ -22,6 +22,7 @@ import 'import_export.dart';
 import 'move_text.dart';
 import 'move_words.dart';
 import 'online_game_list.dart';
+import 'player_avatar.dart';
 import 'eval_graph.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -107,7 +108,12 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Services.of(context);
-    _changes ??= Listenable.merge([s.analysis, s.settings, s.engine]);
+    _changes ??= Listenable.merge([
+      s.analysis,
+      s.settings,
+      s.engine,
+      s.browser,
+    ]);
     return _Watch(
       notifier: _changes,
       child: Scaffold(
@@ -205,7 +211,7 @@ class _BoardArea extends StatelessWidget {
     final a = watchAnalysis(context);
     return LayoutBuilder(
       builder: (context, c) {
-        const barW = 18.0, gap = 4.0, tab = 30.0;
+        const barW = 18.0, gap = 4.0, tab = 46.0;
         final double fit = math.max(
           160.0,
           math.min(
@@ -263,7 +269,7 @@ class _BoardArea extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PlayerTab(side: a.orientation.opposite, top: true, height: tab),
+              _PlayerTab(side: a.orientation.opposite, height: tab),
               Row(
                 children: [
                   SizedBox(
@@ -316,7 +322,7 @@ class _BoardArea extends StatelessWidget {
                   ),
                 ],
               ),
-              _PlayerTab(side: a.orientation, top: false, height: tab),
+              _PlayerTab(side: a.orientation, height: tab),
             ],
           ),
         );
@@ -325,96 +331,120 @@ class _BoardArea extends StatelessWidget {
   }
 }
 
-/// Player label tab above/below the board, as in the reference design.
+/// Player card above/below the board: picture or initials, name, rating,
+/// captured material and whose turn it is.
 class _PlayerTab extends StatelessWidget {
-  const _PlayerTab({
-    required this.side,
-    required this.top,
-    required this.height,
-  });
+  const _PlayerTab({required this.side, required this.height});
   final Side side;
-  final bool top;
   final double height;
 
   @override
   Widget build(BuildContext context) {
+    final s = Services.of(context);
     final a = watchAnalysis(context);
     final p = PlyPalette.of(context);
-    final h = a.game.headers[side == Side.white ? 'White' : 'Black'];
-    final name = (h == null || h == '?')
-        ? (side == Side.white ? 'White' : 'Black')
-        : h;
-    final elo = a.game.headers[side == Side.white ? 'WhiteElo' : 'BlackElo'];
+    final theme = Theme.of(context);
+    final colour = side == Side.white ? 'White' : 'Black';
+    final h = a.game.headers[colour];
+    final name = (h == null || h == '?') ? colour : h;
+    final elo = a.game.headers['${colour}Elo'];
     final edge = materialEdge(a.shownPosition.board, side);
     final toMove = a.shownPosition.turn == side && !a.shownPosition.isGameOver;
-    const r = Radius.circular(6);
+    final feed = s.browser.feed;
+    final loaded =
+        feed != null && feed.username.toLowerCase() == name.toLowerCase();
+    final me = GameStore.detectColor(a.game, s.settings.myNames) == side;
     return SizedBox(
       height: height,
-      child: Row(
-        children: [
-          Container(
-            constraints: const BoxConstraints(minWidth: 110, maxWidth: 230),
-            height: height,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: p.panelHigh,
-              borderRadius: top
-                  ? const BorderRadius.only(topLeft: r, topRight: r)
-                  : const BorderRadius.only(bottomLeft: r, bottomRight: r),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            PlayerAvatar(
+              name: name,
+              url: loaded ? feed.avatarUrl : null,
+              size: height - 8,
+              highlight: me,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (toMove)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: Icon(
-                      Icons.circle,
-                      size: 7,
-                      color: Theme.of(context).colorScheme.primary,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge,
+                        ),
+                      ),
+                      if (elo != null && elo != '?') ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '($elo)',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: p.muted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  SizedBox(
+                    height: 17,
+                    child: Row(
+                      children: [
+                        // Captured pieces on a light pill so black ones show.
+                        if (edge.extra.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            decoration: BoxDecoration(
+                              color: BoardColors.light,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final e in edge.extra.entries)
+                                  for (var i = 0; i < e.value; i++)
+                                    PieceImage(
+                                      Piece(color: side.opposite, role: e.key),
+                                      size: 15,
+                                    ),
+                              ],
+                            ),
+                          ),
+                        if (edge.points > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Text(
+                              '+${edge.points}',
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                Flexible(
-                  child: Text(
-                    elo == null || elo == '?' ? name : '$name ($elo)',
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Captured material on a light pill so black pieces stay visible.
-          if (edge.extra.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-              decoration: BoxDecoration(
-                color: BoardColors.light,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final e in edge.extra.entries)
-                    for (var i = 0; i < e.value; i++)
-                      PieceImage(
-                        Piece(color: side.opposite, role: e.key),
-                        size: 15,
-                      ),
                 ],
               ),
             ),
-          if (edge.points > 0)
-            Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Text(
-                '+${edge.points}',
-                style: Theme.of(context).textTheme.labelSmall,
+            if (toMove)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: p.button,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text('To move', style: theme.textTheme.labelSmall),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -49,6 +49,10 @@ class GamesBrowser extends ChangeNotifier {
       _cache[key] = (f, DateTime.now());
       await settings.useProfile(site, f.displayName ?? name);
     });
+    if (identical(feed, f) && error == null) {
+      await f.loadRatings();
+      if (identical(feed, f)) notifyListeners();
+    }
   }
 
   /// Fetches the next page of the current feed.

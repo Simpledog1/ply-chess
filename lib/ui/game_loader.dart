@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../online/online_games.dart';
 import '../storage/settings.dart';
+import 'player_avatar.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -111,9 +112,83 @@ class _GameLoaderState extends State<GameLoader> {
                 ),
               ],
             ),
+            if (s.browser.feed case final feed?
+                when s.browser.error == null && feed.displayName != null) ...[
+              const SizedBox(height: 10),
+              _ProfileCard(feed),
+            ],
           ],
         );
       },
+    );
+  }
+}
+
+/// The loaded account: picture, name and current ratings from the site.
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard(this.feed);
+  final GameFeed feed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final theme = Theme.of(context);
+    final name = feed.displayName ?? feed.username;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: p.cardBox(),
+      child: Row(
+        children: [
+          PlayerAvatar(name: name, url: feed.avatarUrl, size: 46),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: theme.textTheme.titleSmall),
+                Text(
+                  feed.site.label,
+                  style: theme.textTheme.labelSmall?.copyWith(color: p.muted),
+                ),
+                if (feed.ratings.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final e in feed.ratings.entries)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.input,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text.rich(
+                            TextSpan(
+                              text: '${e.key} ',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: p.muted,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: '${e.value}',
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

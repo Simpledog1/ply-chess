@@ -312,4 +312,33 @@ void main() {
       expect(b.error, isNull); // the late failure is ignored
     });
   });
+
+  test('profile ratings and picture come from the public profile', () async {
+    final lichess = GameFeed(
+      ChessSite.lichess,
+      'ann',
+      get: (uri, accept) async => const HttpReply(
+        200,
+        '{"username":"Ann","perfs":{"blitz":{"games":40,"rating":1498},'
+        '"rapid":{"games":0,"rating":1500}}}',
+      ),
+    );
+    await lichess.validate();
+    // A rating with no games is only the starting value, so it is left out.
+    expect(lichess.ratings, {'Blitz': 1498});
+    final cc = GameFeed(
+      ChessSite.chessCom,
+      'bob',
+      get: (uri, accept) async => HttpReply(
+        200,
+        uri.path.endsWith('/stats')
+            ? '{"chess_rapid":{"last":{"rating":1210}}}'
+            : '{"username":"bob","avatar":"https://example.test/a.png"}',
+      ),
+    );
+    await cc.validate();
+    await cc.loadRatings();
+    expect(cc.avatarUrl, 'https://example.test/a.png');
+    expect(cc.ratings, {'Rapid': 1210});
+  });
 }
