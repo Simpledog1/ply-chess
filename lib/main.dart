@@ -114,8 +114,14 @@ class PlyApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Ply',
         debugShowCheckedModeBanner: false,
-        theme: plyTheme(Brightness.light),
-        darkTheme: plyTheme(Brightness.dark),
+        theme: plyTheme(
+          Brightness.light,
+          BoardTheme(settings.boardStyle.light, settings.boardStyle.dark),
+        ),
+        darkTheme: plyTheme(
+          Brightness.dark,
+          BoardTheme(settings.boardStyle.light, settings.boardStyle.dark),
+        ),
         themeMode: settings.themeMode,
         home: const HomeShell(),
       ),

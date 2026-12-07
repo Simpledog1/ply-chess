@@ -6,7 +6,7 @@ import '../analysis/review.dart';
 const desktopWidth = 1000.0;
 
 /// Accent blue from the design references ("Game Analysis" header).
-const plyBlue = Color(0xFF1C4DC4);
+const plyBlue = Color(0xFF3563CF);
 
 /// Surface colours for the dark design and its light counterpart.
 class PlyPalette {
@@ -30,26 +30,28 @@ class PlyPalette {
   final Color text;
   final Color muted;
 
+  // Warm charcoal surfaces with Ply's blue as the only accent; green,
+  // amber and red are kept for move quality.
   static const dark = PlyPalette(
-    background: Color(0xFF0E1116),
-    panel: Color(0xFF161A20),
-    panelHigh: Color(0xFF1F242C),
-    input: Color(0xFF11151A),
-    button: Color(0xFF1D2A45),
-    border: Color(0xFF2A313B),
-    text: Color(0xFFE6E9EE),
-    muted: Color(0xFF98A2AE),
+    background: Color(0xFF161512),
+    panel: Color(0xFF21201D),
+    panelHigh: Color(0xFF2A2925),
+    input: Color(0xFF1B1A17),
+    button: Color(0xFF26324E),
+    border: Color(0xFF36342F),
+    text: Color(0xFFECEAE6),
+    muted: Color(0xFFA8A399),
   );
 
   static const light = PlyPalette(
-    background: Color(0xFFF2F4F7),
+    background: Color(0xFFF1EFEA),
     panel: Color(0xFFFFFFFF),
-    panelHigh: Color(0xFFF0F2F6),
-    input: Color(0xFFF7F8FA),
-    button: Color(0xFFDDE6F8),
-    border: Color(0xFFDCE1E8),
-    text: Color(0xFF14181E),
-    muted: Color(0xFF5A6471),
+    panelHigh: Color(0xFFF6F4F0),
+    input: Color(0xFFFAF9F6),
+    button: Color(0xFFDDE5F8),
+    border: Color(0xFFDEDBD3),
+    text: Color(0xFF1C1B18),
+    muted: Color(0xFF635F56),
   );
 
   /// Panel surface: rounded, with a hairline border.
@@ -70,11 +72,33 @@ class PlyPalette {
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
-ThemeData plyTheme(Brightness b) {
+/// The chosen board colours, read by [ChessBoard].
+class BoardTheme extends ThemeExtension<BoardTheme> {
+  const BoardTheme(this.light, this.dark);
+  final Color light;
+  final Color dark;
+
+  @override
+  BoardTheme copyWith({Color? light, Color? dark}) =>
+      BoardTheme(light ?? this.light, dark ?? this.dark);
+
+  @override
+  BoardTheme lerp(BoardTheme? other, double t) => other == null
+      ? this
+      : BoardTheme(
+          Color.lerp(light, other.light, t)!,
+          Color.lerp(dark, other.dark, t)!,
+        );
+}
+
+ThemeData plyTheme(
+  Brightness b, [
+  BoardTheme board = const BoardTheme(BoardColors.light, BoardColors.dark),
+]) {
   final p = b == Brightness.dark ? PlyPalette.dark : PlyPalette.light;
   final scheme = ColorScheme.fromSeed(seedColor: plyBlue, brightness: b)
       .copyWith(
-        primary: b == Brightness.dark ? const Color(0xFF4F7BEA) : plyBlue,
+        primary: b == Brightness.dark ? const Color(0xFF6C9BFF) : plyBlue,
         onPrimary: Colors.white,
         primaryContainer: plyBlue,
         onPrimaryContainer: Colors.white,
@@ -98,6 +122,8 @@ ThemeData plyTheme(Brightness b) {
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
+    fontFamily: 'Roboto',
+    extensions: [board],
     scaffoldBackgroundColor: p.background,
     visualDensity: VisualDensity.compact,
     textTheme: base.copyWith(

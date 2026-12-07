@@ -186,12 +186,15 @@ class _ChessBoardState extends State<ChessBoard> {
           final sq = size / 8;
           final pos = widget.position;
           final king = pos.isCheck ? pos.board.kingOf(pos.turn) : null;
+          final colors = Theme.of(context).extension<BoardTheme>();
           final shown = _selected ?? _dragFrom;
           final children = <Widget>[
             CustomPaint(
               size: Size.square(size),
               painter: _SquaresPainter(
                 orientation: widget.orientation,
+                light: colors?.light ?? BoardColors.light,
+                dark: colors?.dark ?? BoardColors.dark,
                 lastMove: widget.lastMove,
                 lastMoveColor: widget.lastMoveColor ?? BoardColors.lastMove,
                 selected: shown,
@@ -368,6 +371,8 @@ class _RenderPixelSnap extends RenderProxyBox {
 class _SquaresPainter extends CustomPainter {
   _SquaresPainter({
     required this.orientation,
+    required this.light,
+    required this.dark,
     required this.lastMove,
     required this.lastMoveColor,
     required this.selected,
@@ -380,6 +385,8 @@ class _SquaresPainter extends CustomPainter {
   });
 
   final Side orientation;
+  final Color light;
+  final Color dark;
   final (Square, Square)? lastMove;
   final Color lastMoveColor;
   final Square? selected;
@@ -400,11 +407,8 @@ class _SquaresPainter extends CustomPainter {
     }
 
     for (final s in Square.values) {
-      final light = (s.file + s.rank).isOdd;
-      canvas.drawRect(
-        rect(s),
-        Paint()..color = light ? BoardColors.light : BoardColors.dark,
-      );
+      final lightSquare = (s.file + s.rank).isOdd;
+      canvas.drawRect(rect(s), Paint()..color = lightSquare ? light : dark);
     }
     final lm = lastMove;
     if (lm != null) {
@@ -491,7 +495,7 @@ class _SquaresPainter extends CustomPainter {
         style: textStyle.copyWith(
           fontSize: sq * 0.2,
           fontWeight: FontWeight.w600,
-          color: onLight ? BoardColors.dark : BoardColors.light,
+          color: onLight ? dark : light,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -503,6 +507,8 @@ class _SquaresPainter extends CustomPainter {
   @override
   bool shouldRepaint(_SquaresPainter old) =>
       old.orientation != orientation ||
+      old.light != light ||
+      old.dark != dark ||
       old.lastMove != lastMove ||
       old.lastMoveColor != lastMoveColor ||
       old.selected != selected ||

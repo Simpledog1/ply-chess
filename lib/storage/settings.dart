@@ -16,6 +16,19 @@ enum ArrowMode {
   final String label;
 }
 
+/// Board square colours.
+enum BoardStyle {
+  slate('Slate', Color(0xFF9DB1BE), Color(0xFF5E7889)),
+  forest('Forest', Color(0xFFE9EDCF), Color(0xFF769658)),
+  walnut('Walnut', Color(0xFFEBD3AE), Color(0xFFAC7B54)),
+  graphite('Graphite', Color(0xFFC9C7C2), Color(0xFF75726C));
+
+  const BoardStyle(this.label, this.light, this.dark);
+  final String label;
+  final Color light;
+  final Color dark;
+}
+
 /// Where the "Load game from" box loads from.
 enum LoadSource {
   pgn('PGN'),
@@ -71,6 +84,7 @@ class Settings extends ChangeNotifier {
   final Directory dir;
 
   ThemeMode themeMode = ThemeMode.dark;
+  BoardStyle boardStyle = BoardStyle.slate;
   List<String> usernames = [];
   int liveDepth = 22;
   bool timeLimitOn = false;
@@ -118,6 +132,7 @@ class Settings extends ChangeNotifier {
       T byName<T extends Enum>(List<T> values, String k, T fallback) =>
           values.where((v) => v.name == j[k]).firstOrNull ?? fallback;
       themeMode = byName(ThemeMode.values, 'themeMode', themeMode);
+      boardStyle = byName(BoardStyle.values, 'boardStyle', boardStyle);
       usernames = (j['usernames'] as List?)?.cast<String>() ?? [];
       liveDepth = pick('liveDepth', liveDepth);
       timeLimitOn = pick('timeLimitOn', timeLimitOn);
@@ -188,6 +203,7 @@ class Settings extends ChangeNotifier {
         'threads': threads,
         'hashMb': hashMb,
         'showCoordinates': showCoordinates,
+        'boardStyle': boardStyle.name,
         'arrows': arrows.name,
         'hideClassifications': hideClassifications,
         'simpleNotation': simpleNotation,

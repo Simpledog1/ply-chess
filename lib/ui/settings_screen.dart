@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart' show Chess, Side;
 import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
+import '../storage/settings.dart';
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
 import 'services.dart';
@@ -52,6 +53,21 @@ class SettingsScreen extends StatelessWidget {
                   selected: {st.themeMode},
                   onSelectionChanged: (v) =>
                       st.update((x) => x.themeMode = v.first),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final b in BoardStyle.values)
+                      _BoardSwatch(
+                        b,
+                        selected: st.boardStyle == b,
+                        onTap: () => st.update((x) => x.boardStyle = b),
+                      ),
+                  ],
                 ),
               ),
               SwitchListTile(
@@ -355,6 +371,57 @@ class _EngineCheckState extends State<_EngineCheck> {
 }
 
 /// Remembered profiles with their saved data, and delete buttons.
+/// A small preview of a board style.
+class _BoardSwatch extends StatelessWidget {
+  const _BoardSwatch(this.style, {required this.selected, required this.onTap});
+  final BoardStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget cell(bool light) => Container(
+      width: 28,
+      height: 28,
+      color: light ? style.light : style.dark,
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${style.label} board',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? scheme.primary : scheme.outline,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [cell(true), cell(false)],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [cell(false), cell(true)],
+              ),
+              const SizedBox(height: 4),
+              Text(style.label, style: Theme.of(context).textTheme.labelSmall),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ProfilesSection extends StatelessWidget {
   const _ProfilesSection();
 
