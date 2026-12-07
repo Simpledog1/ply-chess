@@ -13,7 +13,10 @@ class _DesktopLayout extends StatelessWidget {
         ? 460.0
         : width >= 1250
         ? 420.0
-        : 384.0;
+        : width >= 1000
+        ? 384.0
+        // Window widths near the desktop minimum, minus the rail.
+        : 356.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       child: Row(
