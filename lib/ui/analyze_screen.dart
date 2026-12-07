@@ -10,6 +10,7 @@ import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import '../engine/engine_service.dart';
 import '../online/games_browser.dart';
+import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
 import 'analysis_controller.dart';
@@ -113,6 +114,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
       s.settings,
       s.engine,
       s.browser,
+      ?s.profiles,
     ]);
     return _Watch(
       notifier: _changes,
@@ -331,7 +333,7 @@ class _BoardArea extends StatelessWidget {
   }
 }
 
-/// Player card above/below the board: picture or initials, name, rating,
+/// Player card above/below the board: profile picture, title, name, rating,
 /// captured material and whose turn it is.
 class _PlayerTab extends StatelessWidget {
   const _PlayerTab({required this.side, required this.height});
@@ -350,104 +352,148 @@ class _PlayerTab extends StatelessWidget {
     final elo = a.game.headers['${colour}Elo'];
     final edge = materialEdge(a.shownPosition.board, side);
     final toMove = a.shownPosition.turn == side && !a.shownPosition.isGameOver;
-    final feed = s.browser.feed;
-    final loaded =
-        feed != null && feed.username.toLowerCase() == name.toLowerCase();
     final me = GameStore.detectColor(a.game, s.settings.myNames) == side;
+    // Only names from a Chess.com or Lichess game are looked up; each side
+    // is resolved by its own username, so pictures cannot swap.
+    final site = h == null || h == '?' ? null : gameSite(a.game.headers);
+    if (site != null) s.profiles?.request(site, name);
+    final profile = site == null ? null : s.profiles?.lookup(site, name);
+    final title = profile?.title ?? a.game.headers['${colour}Title'];
+    final details = [
+      ?profile?.name,
+      for (final r in (profile?.ratings ?? const <String, int>{}).entries)
+        '${r.key} ${r.value}',
+    ];
+    final card = Row(
+      children: [
+        PlayerAvatar(
+          image: s.profiles?.avatarOf(profile),
+          size: height - 8,
+          highlight: me,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (title != null && title != '-' && title != '?') ...[
+                    _Title(title),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge,
+                    ),
+                  ),
+                  if (elo != null && elo != '?') ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      '($elo)',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: p.muted,
+                      ),
+                    ),
+                  ],
+                  if (profile?.name case final real?) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        real,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: p.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              SizedBox(
+                height: 17,
+                child: Row(
+                  children: [
+                    // Captured pieces on a light pill so black ones show.
+                    if (edge.extra.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          color: BoardColors.light,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final e in edge.extra.entries)
+                              for (var i = 0; i < e.value; i++)
+                                PieceImage(
+                                  Piece(color: side.opposite, role: e.key),
+                                  size: 15,
+                                ),
+                          ],
+                        ),
+                      ),
+                    if (edge.points > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Text(
+                          '+${edge.points}',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (toMove)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: p.button,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text('To move', style: theme.textTheme.labelSmall),
+          ),
+      ],
+    );
     return SizedBox(
       height: height,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            PlayerAvatar(
-              name: name,
-              url: loaded ? feed.avatarUrl : null,
-              size: height - 8,
-              highlight: me,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge,
-                        ),
-                      ),
-                      if (elo != null && elo != '?') ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          '($elo)',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: p.muted,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  SizedBox(
-                    height: 17,
-                    child: Row(
-                      children: [
-                        // Captured pieces on a light pill so black ones show.
-                        if (edge.extra.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            decoration: BoxDecoration(
-                              color: BoardColors.light,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final e in edge.extra.entries)
-                                  for (var i = 0; i < e.value; i++)
-                                    PieceImage(
-                                      Piece(color: side.opposite, role: e.key),
-                                      size: 15,
-                                    ),
-                              ],
-                            ),
-                          ),
-                        if (edge.points > 0)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 4),
-                            child: Text(
-                              '+${edge.points}',
-                              style: theme.textTheme.labelSmall,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (toMove)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: p.button,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text('To move', style: theme.textTheme.labelSmall),
-              ),
-          ],
-        ),
+        child: details.isEmpty
+            ? card
+            : Tooltip(message: details.join('\n'), child: card),
       ),
     );
   }
+}
+
+/// A chess title badge such as GM.
+class _Title extends StatelessWidget {
+  const _Title(this.title);
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+    decoration: BoxDecoration(
+      color: const Color(0xFF8E2F2F),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+    ),
+  );
 }
 
 class _Panel extends StatefulWidget {

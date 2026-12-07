@@ -534,6 +534,25 @@ class _ProfilesSection extends StatelessWidget {
                 if (context.mounted) snack(context, 'Local history deleted');
               },
             ),
+            if (s.profiles case final profiles?)
+              ListenableBuilder(
+                listenable: profiles,
+                builder: (context, _) => ListTile(
+                  title: const Text('Delete cached player pictures'),
+                  subtitle: Text(
+                    '${profiles.size} public profile(s) of players in games '
+                    'you opened, kept so they show offline.',
+                  ),
+                  trailing: const Icon(Icons.delete_forever_outlined),
+                  enabled: profiles.size > 0,
+                  onTap: () async {
+                    await profiles.clear();
+                    if (context.mounted) {
+                      snack(context, 'Player pictures deleted');
+                    }
+                  },
+                ),
+              ),
             ListTile(
               title: const Text('Delete puzzle training data'),
               subtitle: Text(
@@ -565,8 +584,10 @@ class _ProfilesSection extends StatelessWidget {
                 'Data folder: ${st.dir.path}\n'
                 'A username only tells Ply whose public games to load; it '
                 'does not prove the account is yours. Ply never asks for '
-                'passwords or tokens, sends nothing but the username to '
-                'Lichess or Chess.com, and is not affiliated with either.',
+                'passwords or tokens. It sends only usernames to Lichess or '
+                'Chess.com (yours, and those of the two players in a game '
+                'from that site, to show their profiles), and is not '
+                'affiliated with either.',
                 style: muted,
               ),
             ),

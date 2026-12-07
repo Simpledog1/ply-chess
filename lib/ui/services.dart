@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../audio/sound_service.dart';
 import '../engine/engine_service.dart';
 import '../online/games_browser.dart';
+import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
 import '../training/training_controller.dart';
@@ -20,8 +21,12 @@ class Services extends InheritedWidget {
     required this.training,
     required this.tab,
     this.sound,
+    this.profiles,
     required super.child,
   });
+
+  /// Cached public player profiles (null in most tests).
+  final ProfileStore? profiles;
 
   /// The app's sound player (null in tests).
   final SoundService? sound;

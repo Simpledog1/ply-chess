@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/online/online_games.dart';
+import 'package:ply/online/profiles.dart';
 
 void main() {
   final skip = Platform.environment['PLY_ONLINE'] != '1';
@@ -67,6 +68,30 @@ void main() {
         GameFeed(ChessSite.chessCom, 'zz-ply-no-such-user-xq9').loadMore(),
         throwsA(isA<OnlineException>()),
       );
+    },
+    skip: skip,
+    timeout: timeout,
+  );
+
+  test(
+    'Chess.com profiles bring each player their own picture',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('ply_live_avatars');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final p = ProfileStore(dir);
+      p.request(ChessSite.chessCom, 'Hikaru');
+      p.request(ChessSite.chessCom, 'erik');
+      await p.idle();
+      final a = p.lookup(ChessSite.chessCom, 'hikaru')!;
+      final b = p.lookup(ChessSite.chessCom, 'erik')!;
+      expect(a.title, 'GM');
+      expect(a.avatarUrl, isNot(b.avatarUrl));
+      for (final profile in [a, b]) {
+        final bytes = p.avatarOf(profile)!.readAsBytesSync();
+        // A PNG or a JPEG file.
+        expect(bytes.first, anyOf(0x89, 0xFF));
+        expect(bytes.length, greaterThan(500));
+      }
     },
     skip: skip,
     timeout: timeout,

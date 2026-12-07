@@ -119,43 +119,6 @@ class GameFeed {
   bool _validated = false;
   String? displayName;
 
-  /// Public profile picture (Chess.com only; Lichess has none).
-  String? avatarUrl;
-
-  /// The account's current ratings by time control, e.g. `Blitz: 1498`.
-  Map<String, int> ratings = {};
-
-  static const _timeControls = ['bullet', 'blitz', 'rapid', 'classical'];
-
-  static Map<String, int> _ratingsFrom(
-    Map<String, dynamic> perfs,
-    int? Function(dynamic) read,
-    String prefix,
-  ) => {
-    for (final t in _timeControls)
-      '${t[0].toUpperCase()}${t.substring(1)}': ?read(perfs['$prefix$t']),
-  };
-
-  /// Chess.com ratings need a second request. Best effort: games work
-  /// without them.
-  Future<void> loadRatings() async {
-    if (site != ChessSite.chessCom || ratings.isNotEmpty) return;
-    try {
-      final j = await _json(
-        Uri.https(
-          'api.chess.com',
-          '/pub/player/${username.toLowerCase()}/stats',
-        ),
-      );
-      ratings = _ratingsFrom(j, (e) {
-        final r = e is Map ? e['last'] : null;
-        return r is Map ? r['rating'] as int? : null;
-      }, 'chess_');
-    } on OnlineException {
-      // No ratings shown.
-    }
-  }
-
   // Chess.com paging state: monthly archive URLs, newest first.
   List<String>? _archives;
   int _nextArchive = 0;
@@ -177,13 +140,6 @@ class GameFeed {
         throw OnlineException('The Lichess account "$username" is closed');
       }
       displayName = j['username'] as String? ?? username;
-      if (j['perfs'] case final Map<String, dynamic> perfs) {
-        ratings = _ratingsFrom(perfs, (e) {
-          // A rating with no games behind it is only the starting value.
-          if (e is! Map || (e['games'] as int? ?? 0) == 0) return null;
-          return e['rating'] as int?;
-        }, '');
-      }
     } else {
       final j = await _json(
         Uri.https('api.chess.com', '/pub/player/${username.toLowerCase()}'),
@@ -192,7 +148,6 @@ class GameFeed {
       displayName = (j['username'] as String?) == username.toLowerCase()
           ? username
           : j['username'] as String? ?? username;
-      avatarUrl = j['avatar'] as String?;
     }
     _validated = true;
   }

@@ -34,7 +34,7 @@ class _GameLoaderState extends State<GameLoader> {
     final p = PlyPalette.of(context);
     final theme = Theme.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([s.settings, s.browser]),
+      listenable: Listenable.merge([s.settings, s.browser, ?s.profiles]),
       builder: (context, _) {
         final site = _site(s.settings);
         final known = [
@@ -134,12 +134,16 @@ class _ProfileCard extends StatelessWidget {
     final p = PlyPalette.of(context);
     final theme = Theme.of(context);
     final name = feed.displayName ?? feed.username;
+    final profiles = Services.of(context).profiles;
+    profiles?.request(feed.site, feed.username);
+    final profile = profiles?.lookup(feed.site, feed.username);
+    final ratings = profile?.ratings ?? const <String, int>{};
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: p.cardBox(),
       child: Row(
         children: [
-          PlayerAvatar(name: name, url: feed.avatarUrl, size: 46),
+          PlayerAvatar(image: profiles?.avatarOf(profile), size: 46),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -147,16 +151,20 @@ class _ProfileCard extends StatelessWidget {
               children: [
                 Text(name, style: theme.textTheme.titleSmall),
                 Text(
-                  feed.site.label,
+                  [
+                    feed.site.label,
+                    ?profile?.title,
+                    ?profile?.name,
+                  ].join(' · '),
                   style: theme.textTheme.labelSmall?.copyWith(color: p.muted),
                 ),
-                if (feed.ratings.isNotEmpty) ...[
+                if (ratings.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
-                      for (final e in feed.ratings.entries)
+                      for (final e in ratings.entries)
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,

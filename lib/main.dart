@@ -10,6 +10,7 @@ import 'analysis/openings.dart';
 import 'audio/sound_service.dart';
 import 'engine/engine_service.dart';
 import 'online/games_browser.dart';
+import 'online/profiles.dart';
 import 'storage/game_store.dart';
 import 'storage/settings.dart';
 import 'ui/analysis_controller.dart';
@@ -49,6 +50,8 @@ Future<void> main() async {
     hashMb: settings.hashMb,
   );
   final sound = SoundService(settings, SoloudBackend());
+  final profiles = ProfileStore(dir);
+  await profiles.load();
   final analysis = AnalysisController(
     engine: engine,
     store: store,
@@ -72,6 +75,7 @@ Future<void> main() async {
         sound: sound,
       ),
       sound: sound,
+      profiles: profiles,
       tab: ValueNotifier(0),
       child: const PlyApp(),
     ),
