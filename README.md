@@ -120,20 +120,17 @@ check, mate and puzzles in six styles.
 [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
 which most PCs already have. Stockfish comes with Ply.
 
-> [!IMPORTANT]
-> **There is no ready-made download yet.** The
-> [Releases page](https://github.com/Simpledog1/ply-chess/releases) will list
-> the installer once one is published. Until then, Ply has to be
-> [built from source](docs/DEVELOPMENT.md#build-from-source), which takes
-> some developer tools.
+### ⬇️ [Download the latest version](https://github.com/Simpledog1/ply-chess/releases/latest)
 
-Once you have the installer (`Ply-Setup-….exe`):
+1. On that page, under **Assets**, download `Ply-Setup-….exe`.
+2. Run it. It installs just for you and needs no administrator password.
+3. Windows may say it does not recognise the app, because Ply is not signed
+   with a paid certificate. Choose **More info → Run anyway** if you
+   downloaded it from this project's page.
+4. Open **Ply** from the Start menu.
 
-1. Run it. It installs just for you and needs no administrator password.
-2. Windows may say it does not recognise the app, because Ply is not signed
-   with a paid certificate. Choose **More info → Run anyway** if you trust
-   where you got it.
-3. Open **Ply** from the Start menu.
+Developers can also
+[build Ply from source](docs/DEVELOPMENT.md#build-from-source).
 
 To **update**, run the newer installer; your settings and history stay. To
 **remove** Ply, use Windows Settings → Apps → Installed apps.
