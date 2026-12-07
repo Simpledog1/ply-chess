@@ -105,3 +105,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Ply only plays its own WAV sounds, so the Ogg/Vorbis/Opus/FLAC codecs are
+# left out of the build.
+hooks:
+  user_defines:
+    flutter_soloud:
+      no_xiph_libs: true
