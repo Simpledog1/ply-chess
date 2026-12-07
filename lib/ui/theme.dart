@@ -98,7 +98,7 @@ ThemeData plyTheme(
   final p = b == Brightness.dark ? PlyPalette.dark : PlyPalette.light;
   final scheme = ColorScheme.fromSeed(seedColor: plyBlue, brightness: b)
       .copyWith(
-        primary: b == Brightness.dark ? const Color(0xFF6C9BFF) : plyBlue,
+        primary: b == Brightness.dark ? const Color(0xFF4A7AE8) : plyBlue,
         onPrimary: Colors.white,
         primaryContainer: plyBlue,
         onPrimaryContainer: Colors.white,
