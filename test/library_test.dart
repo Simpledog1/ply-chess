@@ -1,0 +1,120 @@
+// The Chess Library: practice positions, PGN studies and the lesson screen.
+import 'dart:io';
+
+import 'package:dartchess/dartchess.dart' hide File;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/engine/engine_service.dart';
+import 'package:ply/library/lessons.dart';
+import 'package:ply/library/study.dart';
+import 'package:ply/main.dart';
+import 'package:ply/online/games_browser.dart';
+import 'package:ply/storage/game_store.dart';
+import 'package:ply/storage/settings.dart';
+import 'package:ply/training/puzzle_catalogue.dart';
+import 'package:ply/training/training_controller.dart';
+import 'package:ply/training/training_store.dart';
+import 'package:ply/ui/analysis_controller.dart';
+import 'package:ply/ui/board/chess_board.dart';
+import 'package:ply/ui/services.dart';
+
+final csv = File('assets/puzzles/lichess_starter.csv').readAsStringSync();
+
+void main() {
+  test('every lesson has four stable practice positions', () {
+    final pack = parsePuzzleCsv(csv).puzzles;
+    final all = libraryExamples(pack);
+    final reversed = libraryExamples(pack.reversed);
+    for (final l in libraryLessons) {
+      final a = all[l.id]!;
+      expect(a, hasLength(examplesPerLesson), reason: l.id);
+      expect(a.every((p) => p.themes.contains(l.theme)), isTrue);
+      expect(
+        reversed[l.id]!.map((p) => p.id),
+        a.map((p) => p.id),
+        reason: 'order of the catalogue must not matter',
+      );
+    }
+    final ids = [for (final a in all.values) ...a.map((p) => p.id)];
+    expect(ids.toSet(), hasLength(ids.length), reason: 'no repeats');
+    expect(
+      libraryLessons.map((l) => l.id).toSet(),
+      hasLength(libraryLessons.length),
+    );
+  });
+
+  test('a PGN study keeps the comments and drops engine tags', () {
+    final s = parseStudies(
+      '[Event "Italian"]\n\n{A quiet start.} 1. e4 {[%eval 0.3] Grab the '
+      'centre.} e5 (1... c5) 2. Nf3 {[%clk 0:01:00]} *',
+    ).single;
+    expect(s.title, 'Italian');
+    expect(s.steps.map((x) => x.san), [null, 'e4', 'e5', 'Nf3']);
+    expect(s.steps[0].comment, 'A quiet start.');
+    expect(s.steps[1].comment, 'Grab the centre.');
+    expect(s.steps[3].comment, '');
+    expect(() => parseStudies('not a game'), throwsFormatException);
+  });
+
+  testWidgets('open a lesson, solve a position, progress is saved', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('ply_library');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final store = GameStore(dir);
+    final engine = EngineService();
+    final catalogue = PuzzleCatalogue(dir);
+    await tester.runAsync(() => catalogue.load(starterCsv: csv));
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        ),
+        tab: ValueNotifier(0),
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Library'));
+    await tester.pump();
+    expect(find.text('Chess Library'), findsOneWidget);
+    await tester.tap(find.text('The fork'));
+    await tester.pump();
+    expect(find.text('Your turn'), findsOneWidget);
+
+    final lesson = libraryLessons.firstWhere((l) => l.id == 'fork');
+    final puzzle = libraryExamples(catalogue.all)[lesson.id]!.first;
+    for (var i = 1; i < puzzle.moves.length; i += 2) {
+      final board = tester.widget<ChessBoard>(find.byType(ChessBoard));
+      // On the real clock: solving writes the progress to disk.
+      await tester.runAsync(() async {
+        board.onMove!(Move.parse(puzzle.moves[i])! as NormalMove);
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+      });
+      await tester.pump();
+    }
+    expect(find.text('Solved!'), findsOneWidget);
+    expect(settings.libraryDone, {puzzle.id});
+    await tester.tap(find.text('All lessons'));
+    await tester.pump();
+    expect(find.text('1 of 4 solved'), findsOneWidget);
+    // Let the settings write finish before the folder is removed.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+  });
+}

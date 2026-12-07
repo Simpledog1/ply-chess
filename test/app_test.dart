@@ -72,6 +72,7 @@ void main() {
     for (final label in [
       'Analyze',
       'Training',
+      'Library',
       'History',
       'Insights',
       'Settings',

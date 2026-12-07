@@ -15,6 +15,7 @@ import 'storage/settings.dart';
 import 'ui/analysis_controller.dart';
 import 'ui/analyze_screen.dart';
 import 'ui/board/chess_board.dart';
+import 'ui/library/library_screen.dart';
 import 'ui/nav_rail.dart';
 import 'ui/games_screen.dart';
 import 'ui/insights_screen.dart';
@@ -151,13 +152,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     GamesScreen(),
     InsightsScreen(),
     SettingsScreen(),
+    LibraryScreen(),
   ];
+
+  /// The order sections are listed in (the numbers are tab indices).
+  static const _order = [0, 1, 5, 2, 3, 4];
   static const _dest = [
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Analyze'),
     (Icons.extension_outlined, Icons.extension, 'Training'),
     (Icons.history, Icons.history, 'History'),
     (Icons.insights_outlined, Icons.insights, 'Insights'),
     (Icons.tune_outlined, Icons.tune, 'Settings'),
+    (Icons.menu_book_outlined, Icons.menu_book, 'Library'),
   ];
 
   @override
@@ -199,15 +205,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     children: [
                       NavRail(
                         items: [
-                          for (var n = 0; n < _dest.length - 1; n++)
+                          for (final n in _order.take(_order.length - 1))
                             (n, _dest[n].$1, _dest[n].$2, _dest[n].$3),
                         ],
                         footer: [
                           (
-                            _dest.length - 1,
-                            _dest.last.$1,
-                            _dest.last.$2,
-                            _dest.last.$3,
+                            _order.last,
+                            _dest[_order.last].$1,
+                            _dest[_order.last].$2,
+                            _dest[_order.last].$3,
                           ),
                         ],
                       ),
@@ -218,15 +224,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             bottomNavigationBar: desktop
                 ? null
                 : NavigationBar(
-                    selectedIndex: i,
+                    selectedIndex: _order.indexOf(i),
                     height: 64,
-                    onDestinationSelected: (v) => tab.value = v,
+                    onDestinationSelected: (v) => tab.value = _order[v],
                     destinations: [
-                      for (final d in _dest)
+                      for (final n in _order)
                         NavigationDestination(
-                          icon: Icon(d.$1),
-                          selectedIcon: Icon(d.$2),
-                          label: d.$3,
+                          icon: Icon(_dest[n].$1),
+                          selectedIcon: Icon(_dest[n].$2),
+                          label: _dest[n].$3,
                         ),
                     ],
                   ),

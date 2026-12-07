@@ -37,7 +37,7 @@ class Services extends InheritedWidget {
   /// Puzzle Training (Woodpecker method).
   final TrainingController training;
 
-  /// Selected bottom-navigation tab (0 Analyze, 1 Training, 2 History, 3 Insights, 4 Settings).
+  /// Selected bottom-navigation tab (0 Analyze, 1 Training, 2 History, 3 Insights, 4 Settings, 5 Library).
   final ValueNotifier<int> tab;
 
   static Services of(BuildContext context) =>

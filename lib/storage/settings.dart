@@ -93,6 +93,9 @@ class Settings extends ChangeNotifier {
   double effectVolume = 1;
   SoundTheme soundTheme = SoundTheme.classic;
   Set<SoundCategory> mutedSounds = {};
+
+  /// Library practice positions solved (puzzle ids).
+  Set<String> libraryDone = {};
   List<String> usernames = [];
   int liveDepth = 22;
   bool timeLimitOn = false;
@@ -141,6 +144,9 @@ class Settings extends ChangeNotifier {
           values.where((v) => v.name == j[k]).firstOrNull ?? fallback;
       themeMode = byName(ThemeMode.values, 'themeMode', themeMode);
       boardStyle = byName(BoardStyle.values, 'boardStyle', boardStyle);
+      libraryDone = {
+        if (j['libraryDone'] case final List done) ...done.whereType<String>(),
+      };
       soundOn = pick('soundOn', soundOn);
       double volume(String k, double fallback) =>
           j[k] is num ? (j[k] as num).toDouble().clamp(0.0, 1.0) : fallback;
@@ -227,6 +233,7 @@ class Settings extends ChangeNotifier {
         'effectVolume': effectVolume,
         'soundTheme': soundTheme.name,
         'mutedSounds': [for (final c in mutedSounds) c.name],
+        'libraryDone': libraryDone.toList(),
         'arrows': arrows.name,
         'hideClassifications': hideClassifications,
         'simpleNotation': simpleNotation,

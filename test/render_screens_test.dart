@@ -301,6 +301,12 @@ void main() {
     await shot('training_solved');
     t.closeSession();
     await shot('training_dashboard');
+    services.tab.value = 5;
+    await shot('library');
+    await tester.tap(find.text('The fork'));
+    await shot('library_lesson');
+    services.tab.value = 4;
+    await shot('settings_desktop');
     // Let the last saves finish before the folder is deleted.
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
