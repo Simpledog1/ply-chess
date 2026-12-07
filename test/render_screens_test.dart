@@ -305,6 +305,8 @@ void main() {
     await shot('library');
     await tester.tap(find.text('The fork'));
     await shot('library_lesson');
+    services.tab.value = 3;
+    await shot('desktop_insights');
     services.tab.value = 4;
     await shot('settings_desktop');
     // Let the last saves finish before the folder is deleted.
