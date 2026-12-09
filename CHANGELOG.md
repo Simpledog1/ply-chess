@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 — Sound reliability
+
+### Fixed
+- Sounds could stay silent for the whole session if the audio engine failed
+  to start once (no device yet, device busy or switching). The engine now
+  retries on the next sound, and audio errors are logged instead of hidden.
+
 ## 1.5.0 — Redesign, sounds and the Chess Library
 
 ### Changed

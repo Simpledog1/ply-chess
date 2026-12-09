@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../storage/settings.dart';
@@ -20,7 +21,17 @@ class SoloudBackend implements AudioBackend {
   Future<void>? _ready;
   SoundHandle? _playing;
 
-  Future<void> _init() => _ready ??= SoLoud.instance.init();
+  /// Starts the engine once. A failed start (no device yet, device busy or
+  /// switching) is not remembered, so the next sound tries again instead of
+  /// staying silent until the app restarts.
+  Future<void> _init() {
+    if (SoLoud.instance.isInitialized) return Future.value();
+    return _ready ??= SoLoud.instance.init().catchError((Object e) {
+      debugPrint('Ply audio: engine start failed: $e');
+      _ready = null;
+      throw e;
+    });
+  }
 
   @override
   Future<Object> load(String name, Uint8List wav) async {
@@ -31,7 +42,11 @@ class SoloudBackend implements AudioBackend {
   @override
   void play(Object sound, double volume) {
     final old = _playing;
-    if (old != null) SoLoud.instance.stop(old);
+    if (old != null) {
+      try {
+        SoLoud.instance.stop(old);
+      } catch (_) {} // already finished
+    }
     _playing = SoLoud.instance.play(sound as AudioSource, volume: volume);
   }
 }
@@ -80,8 +95,9 @@ class SoundService {
       // A newer sound was asked for while this one loaded: skip it.
       if (request != _request || !settings.soundOn) return;
       backend.play(sound, settings.soundVolume * settings.effectVolume);
-    } catch (_) {
+    } catch (e) {
       // No audio device or a failed load: stay silent, try again next time.
+      debugPrint('Ply audio: could not play ${sfx.name}: $e');
       _loaded.remove((theme, sfx));
     }
   }
