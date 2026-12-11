@@ -77,6 +77,10 @@ class AnalysisController extends ChangeNotifier {
   int reviewingDepth = 0;
   bool _cancelReview = false;
 
+  /// While a review runs the board follows the position being analysed,
+  /// until the user moves or navigates themselves.
+  bool _followReview = false;
+
   /// Profile key of the site account the game was loaded for, if any.
   String? gameProfile;
 
@@ -190,6 +194,7 @@ class AnalysisController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    _followReview = false;
     if (ply >= line.length) goTo(0);
     _autoplay = Timer.periodic(const Duration(seconds: 1), (_) {
       if (ply >= line.length) {
@@ -209,25 +214,39 @@ class AnalysisController extends ChangeNotifier {
 
   void goTo(int p) {
     _stopAutoplay();
+    _followReview = false;
     _go(p);
   }
 
   void _go(int p) {
     p = p.clamp(0, line.length);
     if (p == ply && preview == null) return;
+    final moved = p != ply;
     ply = p;
+    if (moved) _stepSound();
     checkError = null;
     _clearPreview();
     notifyListeners();
     _scheduleLive();
   }
 
+  /// The sound of the move that led to the shown position, so stepping
+  /// through a game with the arrow keys sounds like playing it.
+  void _stepSound() {
+    if (ply == 0) return;
+    final m = Move.parse(line.plies[ply - 1].uci);
+    if (m == null) return;
+    unawaited(sound?.play(moveSound(line.positionAt(ply - 1), m)));
+  }
+
   /// Jumps to position [p] of the game itself, leaving any what-if line.
   void goToGame(int p) {
     if (variation == null) return goTo(p);
     _stopAutoplay();
+    _followReview = false;
     variation = null;
     ply = p.clamp(0, game.length);
+    _stepSound();
     checkError = null;
     _clearPreview();
     notifyListeners();
@@ -264,7 +283,7 @@ class AnalysisController extends ChangeNotifier {
   ChessGame? userMove(Move move) {
     final next = line.play(ply, move);
     if (next == null) return null;
-    // Only a move made now sounds; stepping through history is silent.
+    _followReview = false;
     unawaited(sound?.play(moveSound(position, move)));
     if (!freePlay) {
       _setLine(next, ply + 1);
@@ -596,6 +615,8 @@ class AnalysisController extends ChangeNotifier {
     checking = false;
     reviewingDepth = depth ?? settings.reviewDepth;
     _cancelReview = false;
+    _followReview = true;
+    _stopAutoplay();
     _liveToken++;
     engine.stop();
     engineError = null;
@@ -614,6 +635,15 @@ class AnalysisController extends ChangeNotifier {
           if (!identical(game, reviewedGame)) return;
           review = partial;
           moveReviews = _review(partial);
+          if (_followReview) {
+            final at = partial.positions.lastIndexWhere((p) => p != null);
+            if (at >= 0 && at != ply) {
+              variation = null;
+              ply = at;
+              _stepSound();
+              _clearPreview();
+            }
+          }
           notifyListeners();
         },
       );
@@ -631,6 +661,7 @@ class AnalysisController extends ChangeNotifier {
       engineError = engine.error ?? '$e';
     } finally {
       reviewing = false;
+      _followReview = false;
       notifyListeners();
       _scheduleLive();
     }

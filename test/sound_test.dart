@@ -156,7 +156,7 @@ void main() {
     expect(again.mutedSounds, {SoundCategory.alerts});
   });
 
-  test('board moves sound once; stepping through history is silent', () async {
+  test('stepping through history and board moves each sound once', () async {
     final a = AnalysisController(
       engine: EngineService(),
       store: GameStore(dir),
@@ -164,15 +164,12 @@ void main() {
       sound: sound,
     );
     a.load(ChessGame.fromPgn('1. e4 d5'));
-    a.goTo(1);
-    a.goTo(2);
-    a.goTo(0);
     a.goTo(2);
     await pumpEventQueue();
-    expect(audio.played, isEmpty);
+    expect(audio.names, ['move']);
     a.userMove(Move.parse('e4d5')!);
     await pumpEventQueue();
-    expect(audio.names, ['capture']);
+    expect(audio.names, ['move', 'capture']);
     a.dispose();
   });
 
