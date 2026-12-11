@@ -456,6 +456,22 @@ class AnalysisController extends ChangeNotifier {
     _scheduleLive();
   }
 
+  bool _livePaused = false;
+
+  /// Stops live analysis while the window is not in front (another game,
+  /// minimised) and starts it again in [resumeLive].
+  void pauseLive() {
+    if (!engineOn) return;
+    _livePaused = true;
+    toggleEngine();
+  }
+
+  void resumeLive() {
+    if (!_livePaused) return;
+    _livePaused = false;
+    if (!engineOn) toggleEngine();
+  }
+
   /// The shown move should be checked in the background: it was tried on
   /// the board (what-if or free play) and is not rated yet.
   bool get _needsCheck =>

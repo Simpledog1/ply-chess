@@ -113,6 +113,20 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
+  test('live analysis pauses when the window leaves the front', () {
+    a.resumeLive(); // nothing paused: stays off
+    expect(a.engineOn, isFalse);
+    a.toggleEngine();
+    a.pauseLive();
+    expect(a.engineOn, isFalse);
+    a.resumeLive();
+    expect(a.engineOn, isTrue);
+    a.toggleEngine(); // switched off by the user: a later pause/resume keeps it off
+    a.pauseLive();
+    a.resumeLive();
+    expect(a.engineOn, isFalse);
+  });
+
   group('what-if moves on a loaded game', () {
     setUp(() => a.load(ChessGame.fromPgn('1. e4 e5 2. Nf3 Nc6')));
 

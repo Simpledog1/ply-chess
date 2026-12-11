@@ -184,9 +184,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Don't burn battery on live analysis nobody is looking at.
+    // Desktop never reports `paused`: leaving the window gives `inactive`
+    // (behind another app) or `hidden` (minimised). Don't compete with a
+    // game for the CPU while live analysis is not being looked at.
     final a = Services.of(context).analysis;
-    if (state == AppLifecycleState.paused && a.engineOn) a.toggleEngine();
+    if (state == AppLifecycleState.resumed) {
+      a.resumeLive();
+    } else {
+      a.pauseLive();
+    }
   }
 
   @override
