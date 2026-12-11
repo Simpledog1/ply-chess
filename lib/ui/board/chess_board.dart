@@ -80,7 +80,21 @@ class ChessBoard extends StatefulWidget {
   State<ChessBoard> createState() => _ChessBoardState();
 }
 
-class _ChessBoardState extends State<ChessBoard> {
+class _ChessBoardState extends State<ChessBoard>
+    with SingleTickerProviderStateMixin {
+  /// Slides the pieces that moved when the position changes (stepping with
+  /// the arrow keys, the engine's moves, a review following the game).
+  late final AnimationController _slide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 140),
+  )..addListener(() => setState(() {}));
+
+  /// Square a piece now standing on the key came from.
+  Map<Square, Square> _slideFrom = const {};
+
+  /// The player just moved a piece by hand; it is already where it belongs.
+  bool _handMoved = false;
+
   Square? _selected;
   Square? _dragFrom;
   Offset? _dragPos;
@@ -99,7 +113,42 @@ class _ChessBoardState extends State<ChessBoard> {
       _dests = makeLegalMoves(widget.position);
       _selected = null;
       _dragFrom = null;
+      final still = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+      _slideFrom = _handMoved || still
+          ? const {}
+          : _slides(old.position.board, widget.position.board);
+      if (_slideFrom.isNotEmpty) _slide.forward(from: 0);
     }
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  /// For one move (or castling): where each piece that arrived came from.
+  /// Bigger jumps just show the new position.
+  static Map<Square, Square> _slides(Board a, Board b) {
+    final gone = <Square>[], came = <Square>[];
+    for (final s in Square.values) {
+      final pa = a.pieceAt(s), pb = b.pieceAt(s);
+      if (pa == pb) continue;
+      if (pa != null) gone.add(s);
+      if (pb != null) came.add(s);
+    }
+    if (came.isEmpty || came.length > 2) return const {};
+    final out = <Square, Square>{};
+    for (final to in came) {
+      final piece = b.pieceAt(to);
+      for (final from in gone) {
+        if (a.pieceAt(from) == piece && !out.containsValue(from)) {
+          out[to] = from;
+          break;
+        }
+      }
+    }
+    return out;
   }
 
   bool get _interactive => widget.onMove != null && !widget.position.isGameOver;
@@ -133,6 +182,8 @@ class _ChessBoardState extends State<ChessBoard> {
       if (promotion == null) return;
     }
     setState(() => _selected = null);
+    _handMoved = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handMoved = false);
     widget.onMove!(NormalMove(from: from, to: to, promotion: promotion));
   }
 
@@ -209,7 +260,15 @@ class _ChessBoardState extends State<ChessBoard> {
           ];
           for (final (s, p) in pos.board.pieces) {
             if (s == _dragFrom && _dragPos != null) continue;
-            final o = _origin(s, sq);
+            var o = _origin(s, sq);
+            final from = _slideFrom[s];
+            if (from != null && _slide.isAnimating) {
+              o = Offset.lerp(
+                _origin(from, sq),
+                o,
+                Curves.easeOut.transform(_slide.value),
+              )!;
+            }
             children.add(
               Positioned(
                 left: o.dx,
