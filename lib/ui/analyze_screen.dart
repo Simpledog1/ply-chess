@@ -237,7 +237,9 @@ class _BoardArea extends StatelessWidget {
               );
 
         final arrows = <BoardArrow>[];
-        if (a.preview == null && s.settings.arrows != ArrowMode.off) {
+        if (a.preview == null &&
+            !a.hidesAnswer &&
+            s.settings.arrows != ArrowMode.off) {
           final lines = a.liveHere?.lines ?? const [];
           final firsts = lines.isNotEmpty
               ? [for (final l in lines) l.pv.firstOrNull]

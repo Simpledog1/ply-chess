@@ -63,6 +63,7 @@ class _MoveFeedback extends StatelessWidget {
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     if (a.preview != null) return const _PreviewBanner();
+    if (a.retry != null) return const _RetryCard();
 
     Widget card({required Widget child, Color? accent}) => AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -692,6 +693,20 @@ class _GameReview extends StatelessWidget {
               style: muted,
             ),
           for (final m in moments) _MomentRow(m),
+          if (a.canRetry)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.tonalIcon(
+                  onPressed: a.startRetry,
+                  icon: const Icon(Icons.psychology_alt_outlined, size: 18),
+                  label: Text(
+                    'Learn from your mistakes (${a.retryCandidates.length})',
+                  ),
+                ),
+              ),
+            ),
           if (strong.isNotEmpty) ...[
             heading('Well played'),
             for (final m in strong) _MomentRow(m),
@@ -873,7 +888,9 @@ class _MomentRow extends StatelessWidget {
                     tooltip:
                         'Go to the position before it and find the '
                         'better move',
-                    onPressed: () => a.goToGame(m.ply),
+                    onPressed: () => m.cls.isSerious
+                        ? a.startRetry(at: m)
+                        : a.goToGame(m.ply),
                     icon: const Icon(Icons.lightbulb_outline, size: 20),
                   ),
               ],
@@ -934,4 +951,124 @@ class _LinkRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Retry mode: find the better move in the positions where a mistake or
+/// blunder was played, like a puzzle.
+class _RetryCard extends StatelessWidget {
+  const _RetryCard();
+
+  static const _pieces = {
+    'K': 'king',
+    'Q': 'queen',
+    'R': 'rook',
+    'B': 'bishop',
+    'N': 'knight',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final a = watchAnalysis(context);
+    final r = a.retry!;
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    final side = a.orientation == Side.white ? 'White' : 'Black';
+
+    var title = '', text = '';
+    final actions = <Widget>[];
+    Widget button(String label, VoidCallback f, {bool primary = false}) =>
+        primary
+        ? FilledButton(onPressed: f, child: Text(label))
+        : OutlinedButton(onPressed: f, child: Text(label));
+
+    if (r.finished) {
+      title = 'Finished';
+      text =
+          'You found the better move in ${r.found} of ${r.moves.length} '
+          'positions.';
+      actions.add(button('Done', a.exitRetry, primary: true));
+    } else {
+      final m = r.current;
+      final best = m.bestSan!;
+      final intro = 'You played ${m.san} (${m.cls.label.toLowerCase()}) here.';
+      title = 'Find a better move · ${r.index + 1} of ${r.moves.length}';
+      switch (r.phase) {
+        case RetryPhase.asking:
+          text = '$intro Play the best move for $side.';
+        case RetryPhase.wrong:
+          text = r.wrongSan == m.san
+              ? 'That is the move you played. Try another one.'
+              : '${r.wrongSan} is not the best move. Try again.';
+        case RetryPhase.solved:
+          text = 'Correct! $best was the best move.';
+        case RetryPhase.shown:
+          text = 'The best move was $best.';
+      }
+      if (r.awaitingMove) {
+        if (r.hinted) {
+          final piece =
+              _pieces[best[0]] ?? (best.startsWith('O') ? null : 'pawn');
+          text = '$text Hint: ${piece == null ? 'castle' : 'move a $piece'}.';
+        }
+        actions
+          ..add(button('Hint', r.hinted ? () {} : a.retryHint))
+          ..add(button('Show solution', a.retryShowSolution))
+          ..add(button('Skip', a.retryNext));
+      } else {
+        actions.add(
+          button(
+            r.index + 1 < r.moves.length ? 'Next' : 'Finish',
+            a.retryNext,
+            primary: true,
+          ),
+        );
+      }
+    }
+    return _shell(theme, p, a, title, text, muted, actions);
+  }
+
+  Widget _shell(
+    ThemeData theme,
+    PlyPalette p,
+    AnalysisController a,
+    String title,
+    String text,
+    TextStyle? muted,
+    List<Widget> actions,
+  ) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+    decoration: p.cardBox(accent: theme.colorScheme.primary),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.psychology_alt_outlined,
+              size: 22,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+            IconButton(
+              tooltip: 'Back to the game',
+              onPressed: a.exitRetry,
+              icon: const Icon(Icons.close, size: 18),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 8, top: 2),
+          child: Text(text, style: muted),
+        ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Wrap(spacing: 8, runSpacing: 6, children: actions),
+        ),
+      ],
+    ),
+  );
 }

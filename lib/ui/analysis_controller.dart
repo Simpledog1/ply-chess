@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
@@ -80,6 +81,10 @@ class AnalysisController extends ChangeNotifier {
   /// While a review runs the board follows the position being analysed,
   /// until the user moves or navigates themselves.
   bool _followReview = false;
+
+  /// Retry mode: the user's own mistakes, one at a time, as puzzles.
+  RetryState? retry;
+  bool _engineWasOn = false;
 
   /// Profile key of the site account the game was loaded for, if any.
   String? gameProfile;
@@ -284,7 +289,21 @@ class AnalysisController extends ChangeNotifier {
     final next = line.play(ply, move);
     if (next == null) return null;
     _followReview = false;
-    unawaited(sound?.play(moveSound(position, move)));
+    var sfx = moveSound(position, move);
+    final r = retry;
+    if (r != null && r.awaitingMove) {
+      if (position.makeSan(move).$2 != r.current.bestSan) {
+        r.phase = RetryPhase.wrong;
+        r.wrongSan = position.makeSan(move).$2;
+        unawaited(sound?.play(Sfx.wrong));
+        notifyListeners();
+        return null; // the board keeps the position; try again
+      }
+      r.phase = RetryPhase.solved;
+      r.found++;
+      sfx = Sfx.correct;
+    }
+    unawaited(sound?.play(sfx));
     if (!freePlay) {
       _setLine(next, ply + 1);
       return null;
@@ -676,6 +695,81 @@ class AnalysisController extends ChangeNotifier {
   double get reviewProgress =>
       review == null ? 0 : review!.analysedCount / review!.positions.length;
 
+  // --- learn from your mistakes ----------------------------------------------
+
+  /// The player's own mistakes and blunders that have a known better move.
+  List<MoveReview> get retryCandidates {
+    final r = review;
+    if (r == null) return const [];
+    final me = saved?.myColor ?? GameStore.detectColor(game, settings.myNames);
+    return [
+      for (final m in moveReviews)
+        if (m != null &&
+            m.cls.isSerious &&
+            m.bestSan != null &&
+            (me == null || m.mover == me))
+          m,
+    ];
+  }
+
+  bool get canRetry => !reviewing && retryCandidates.isNotEmpty;
+
+  /// True while the answer must stay hidden (arrows, engine line).
+  bool get hidesAnswer => retry?.awaitingMove ?? false;
+
+  /// Starts at [at] (a mistake from the list) or the first one.
+  void startRetry({MoveReview? at}) {
+    final c = retryCandidates;
+    if (c.isEmpty || reviewing) return;
+    _stopAutoplay();
+    _followReview = false;
+    _engineWasOn = engineOn;
+    if (engineOn) toggleEngine();
+    live = null;
+    _liveFen = null;
+    retry = RetryState(c);
+    _retryShow(at == null ? 0 : max(0, c.indexWhere((m) => m.ply == at.ply)));
+  }
+
+  void _retryShow(int i) {
+    final r = retry!;
+    r.index = i;
+    r.phase = RetryPhase.asking;
+    r.wrongSan = null;
+    r.hinted = false;
+    if (!r.finished) {
+      orientation = r.current.mover;
+      goToGame(r.current.ply);
+    }
+    notifyListeners();
+  }
+
+  void retryNext() => _retryShow(retry!.index + 1);
+
+  void retryHint() {
+    retry!.hinted = true;
+    notifyListeners();
+  }
+
+  /// Plays the best move on the board.
+  void retryShowSolution() {
+    final r = retry!;
+    final uci = review!.positions[r.current.ply]!.bestMove!;
+    final g = line.playUci(ply, uci);
+    final m = Move.parse(uci);
+    if (g == null || m == null) return;
+    r.phase = RetryPhase.shown;
+    unawaited(sound?.play(moveSound(position, m)));
+    _setLine(g, ply + 1);
+  }
+
+  void exitRetry() {
+    if (retry == null) return;
+    retry = null;
+    if (_engineWasOn && !engineOn) toggleEngine();
+    notifyListeners();
+  }
+
   // --- engine line preview -------------------------------------------------
 
   void previewLine(List<String> ucis, int index) {
@@ -739,4 +833,29 @@ class AnalysisController extends ChangeNotifier {
     _debounce?.cancel();
     super.dispose();
   }
+}
+
+enum RetryPhase { asking, wrong, solved, shown }
+
+/// Progress through the player's mistakes in retry mode.
+class RetryState {
+  RetryState(this.moves);
+
+  final List<MoveReview> moves;
+  int index = 0;
+  RetryPhase phase = RetryPhase.asking;
+
+  /// The wrong move just tried, in SAN.
+  String? wrongSan;
+  bool hinted = false;
+
+  /// Positions solved so far.
+  int found = 0;
+
+  bool get finished => index >= moves.length;
+  MoveReview get current => moves[index];
+
+  /// The board waits for the player's answer.
+  bool get awaitingMove =>
+      !finished && (phase == RetryPhase.asking || phase == RetryPhase.wrong);
 }

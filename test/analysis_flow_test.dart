@@ -2,6 +2,7 @@
 // following a running review, and retrying your own mistakes as puzzles.
 import 'dart:io';
 
+import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/audio/sound_service.dart';
 import 'package:ply/chess/chess_game.dart';
@@ -10,7 +11,7 @@ import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/ui/analysis_controller.dart';
 
-import 'move_feedback_test.dart' show FakeEngine;
+import 'move_feedback_test.dart' show FakeEngine, mv;
 import 'sound_test.dart' show FakeAudio;
 
 void main() {
@@ -87,5 +88,53 @@ void main() {
     });
     await a.startReview(depth: 14);
     expect(a.ply, 0);
+  });
+
+  group('learn from your mistakes', () {
+    setUp(() async {
+      a.load(ChessGame.fromPgn('1. e4 e5 2. f3'));
+      await a.startReview(depth: 14);
+      audio.played.clear();
+    });
+
+    test('the blunder becomes a puzzle at the position before it', () {
+      expect(a.canRetry, isTrue);
+      a.startRetry();
+      final r = a.retry!;
+      expect(r.moves.single.san, 'f3');
+      expect(r.phase, RetryPhase.asking);
+      expect(a.ply, 2);
+      expect(a.orientation, Side.white);
+      expect(a.hidesAnswer, isTrue);
+    });
+
+    test('a wrong move is refused, the right one solves it', () async {
+      a.startRetry();
+      a.userMove(mv('a2a3'));
+      expect(a.retry!.phase, RetryPhase.wrong);
+      expect(a.retry!.wrongSan, 'a3');
+      expect(a.ply, 2);
+      expect(a.variation, isNull); // the board did not take the move
+      await settle(2);
+      a.userMove(mv('g1f3'));
+      expect(a.retry!.phase, RetryPhase.solved);
+      expect(a.retry!.found, 1);
+      expect(a.hidesAnswer, isFalse);
+      expect(a.ply, 3);
+      await settle(2);
+      expect(audio.names, ['wrong', 'correct']);
+      a.retryNext();
+      expect(a.retry!.finished, isTrue);
+      a.exitRetry();
+      expect(a.retry, isNull);
+    });
+
+    test('showing the solution plays it without counting it', () {
+      a.startRetry();
+      a.retryShowSolution();
+      expect(a.retry!.phase, RetryPhase.shown);
+      expect(a.retry!.found, 0);
+      expect(a.variation!.plies.last.san, 'Nf3');
+    });
   });
 }

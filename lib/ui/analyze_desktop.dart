@@ -589,7 +589,10 @@ class _NextMove extends StatelessWidget {
     final p = PlyPalette.of(context);
     final pos = a.position;
     final here = a.analysisAt(a.ply);
-    if (a.preview != null || pos.isGameOver || here?.bestMove == null) {
+    if (a.preview != null ||
+        a.retry != null && !a.retry!.finished && a.hidesAnswer ||
+        pos.isGameOver ||
+        here?.bestMove == null) {
       return const SizedBox.shrink();
     }
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
