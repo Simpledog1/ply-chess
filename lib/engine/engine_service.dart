@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -21,19 +22,49 @@ class ProcessTransport implements EngineTransport {
   @override
   final Stream<String> lines;
 
-  static Future<ProcessTransport> start(String path) async =>
-      ProcessTransport._(
-        await Process.start(
-          path,
-          const [],
-          // On Windows a console program started from a GUI app would get its
-          // own console window; a detached process with pipes gets none.
-          // Stockfish still exits when Ply closes (its stdin reaches EOF).
-          mode: Platform.isWindows
-              ? ProcessStartMode.detachedWithStdio
-              : ProcessStartMode.normal,
-        ),
-      );
+  static Future<ProcessTransport> start(String path) async {
+    final process = await Process.start(
+      path,
+      const [],
+      // On Windows a console program started from a GUI app would get its
+      // own console window; a detached process with pipes gets none.
+      // Stockfish still exits when Ply closes (its stdin reaches EOF).
+      mode: Platform.isWindows
+          ? ProcessStartMode.detachedWithStdio
+          : ProcessStartMode.normal,
+    );
+    if (Platform.isWindows) _useIdleCpu(process.pid);
+    return ProcessTransport._(process);
+  }
+
+  /// Runs the engine at idle priority so a game or video in front always
+  /// gets the CPU first; analysis only uses what is left over. Best effort.
+  static void _useIdleCpu(int pid) {
+    try {
+      final k32 = DynamicLibrary.open('kernel32.dll');
+      final open = k32
+          .lookupFunction<
+            IntPtr Function(Uint32, Int32, Uint32),
+            int Function(int, int, int)
+          >('OpenProcess');
+      final setClass = k32
+          .lookupFunction<
+            Int32 Function(IntPtr, Uint32),
+            int Function(int, int)
+          >('SetPriorityClass');
+      final close = k32
+          .lookupFunction<Int32 Function(IntPtr), int Function(int)>(
+            'CloseHandle',
+          );
+      const processSetInformation = 0x0200, idlePriorityClass = 0x40;
+      final h = open(processSetInformation, 0, pid);
+      if (h == 0) return;
+      setClass(h, idlePriorityClass);
+      close(h);
+    } catch (_) {
+      // Keep the normal priority; analysis still works.
+    }
+  }
 
   @override
   void send(String command) {

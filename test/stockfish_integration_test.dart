@@ -31,6 +31,15 @@ void main() {
     expect(engine.name, startsWith('Stockfish'));
   }, skip: skip);
 
+  test('runs at idle priority on Windows so games keep the CPU', () {
+    final r = Process.runSync('powershell', [
+      '-NoProfile',
+      '-Command',
+      '(Get-Process -Name stockfish | Select-Object -First 1).PriorityClass',
+    ]);
+    expect(r.stdout.toString().trim(), 'Idle');
+  }, skip: !Platform.isWindows ? 'Windows only' : skip);
+
   test('finds mate in one for White', () async {
     final g = ChessGame.fromPgn('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6');
     final r = await engine.search(
