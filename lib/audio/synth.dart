@@ -1,11 +1,14 @@
-/// Ply's sounds are generated here from simple waveforms, so they are
-/// original, need no audio files and work offline.
+/// Ply's sounds are generated here from simple waveforms (and, for the Board
+/// theme's pieces, from one recorded tap), so they need no audio files and
+/// work offline.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'sounds.dart';
+import 'wood_tap.dart';
 
 const sampleRate = 44100;
 
@@ -47,6 +50,10 @@ bool _isPieceSound(Sfx s) => s.category == SoundCategory.moves;
 double _wave(SoundTheme theme, double hz, double t, double len) {
   final phase = 2 * math.pi * hz * t;
   switch (theme) {
+    case SoundTheme.board:
+      // Alerts and puzzle cues: a soft mallet on wood.
+      return (math.sin(phase) + 0.2 * math.sin(4 * phase) * math.exp(-t * 20)) *
+          math.exp(-t * 13);
     case SoundTheme.classic:
       return (math.sin(phase) + 0.35 * math.sin(2.7 * phase)) *
           math.exp(-t * 22);
@@ -69,8 +76,35 @@ double _wave(SoundTheme theme, double hz, double t, double len) {
   }
 }
 
+/// When the recorded tap lands (seconds) and how loud, for each piece sound.
+const _taps = <Sfx, List<(double, double)>>{
+  Sfx.move: [(0, 1)],
+  Sfx.capture: [(0, 1), (0.035, 0.8)],
+  Sfx.castle: [(0, 0.85), (0.11, 1)],
+  Sfx.promote: [(0, 0.7), (0.07, 0.85), (0.14, 1)],
+};
+
+Float64List _recorded(List<(double, double)> taps) {
+  final tap = base64Decode(woodTap).buffer.asInt16List();
+  final out = Float64List((taps.last.$1 * sampleRate).round() + tap.length);
+  for (final (at, amp) in taps) {
+    final start = (at * sampleRate).round();
+    for (var i = 0; i < tap.length; i++) {
+      out[start + i] += tap[i] / 32768 * amp;
+    }
+  }
+  final peak = out.fold(0.0, (m, v) => math.max(m, v.abs()));
+  for (var i = 0; i < out.length; i++) {
+    out[i] *= 0.85 / peak;
+  }
+  return out;
+}
+
 /// The samples of [sfx] in [theme], each between −1 and 1.
 Float64List synthesize(SoundTheme theme, Sfx sfx) {
+  if (theme == SoundTheme.board && _isPieceSound(sfx)) {
+    return _recorded(_taps[sfx]!);
+  }
   final hits = _melody(sfx);
   final end = hits.map((h) => h.$1 + h.$3).reduce(math.max) + 0.03;
   final out = Float64List((end * sampleRate).round());

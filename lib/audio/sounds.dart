@@ -30,6 +30,7 @@ enum Sfx {
 }
 
 enum SoundTheme {
+  board('Board', 'A real piece set down on a board'),
   classic('Classic', 'Crisp piece taps'),
   wooden('Wooden', 'Softer, deeper wood'),
   electronic('Electronic', 'Clean modern tones'),

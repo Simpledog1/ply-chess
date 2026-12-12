@@ -111,7 +111,7 @@ you switch it on.
 
 ### Make it yours
 Light or dark theme, four board colours, and sounds for moves, captures,
-check, mate and puzzles in six styles.
+check, mate and puzzles in seven styles.
 
 ## Install Ply
 

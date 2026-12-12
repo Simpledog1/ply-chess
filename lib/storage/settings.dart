@@ -91,7 +91,7 @@ class Settings extends ChangeNotifier {
   bool soundOn = true;
   double soundVolume = 0.7;
   double effectVolume = 1;
-  SoundTheme soundTheme = SoundTheme.classic;
+  SoundTheme soundTheme = SoundTheme.board;
   Set<SoundCategory> mutedSounds = {};
 
   /// Library practice positions solved (puzzle ids).

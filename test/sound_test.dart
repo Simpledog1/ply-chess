@@ -98,7 +98,7 @@ void main() {
     settings.soundVolume = 0.5;
     settings.effectVolume = 0.5;
     await sound.play(Sfx.move);
-    expect(audio.played.single, ('classic_move.wav', 0.25));
+    expect(audio.played.single, ('board_move.wav', 0.25));
     settings.soundTheme = SoundTheme.retro;
     await sound.play(Sfx.move);
     expect(audio.played.last.$1, 'retro_move.wav');
@@ -122,7 +122,7 @@ void main() {
     expect(audio.played, hasLength(1));
     await sound.play(Sfx.move);
     await sound.play(Sfx.move);
-    expect(audio.loaded.where((n) => n == 'classic_move.wav'), hasLength(2));
+    expect(audio.loaded.where((n) => n == 'board_move.wav'), hasLength(2));
   });
 
   test('rapid sounds: only the newest of a pending batch plays', () async {
