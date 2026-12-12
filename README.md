@@ -82,7 +82,9 @@ profile: title, name and current ratings, plus the profile picture on
 Chess.com. Games from other sources show a plain silhouette.
 
 ### Analyse with Stockfish
-- Press **Analyse game** to rate every move.
+- Press **Analyse game** to rate every move; the board follows along.
+- **Learn from your mistakes:** go back to your mistakes and blunders and find
+  the better move, like a puzzle.
 - Read the **Report**: accuracy for both players, a count of each kind of
   move, a graph of how the game swung, key moments and learning points.
 - Step through the **Analysis** view: the rating of each move, the best move

@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.0 — Learn from your mistakes
+
+### Added
+- **Learn from your mistakes:** after a review, replay the positions where
+  you made a mistake or blunder and find the better move, with a hint, the
+  solution or skip.
+- The board follows the game while it is being analysed, until you move or
+  navigate yourself.
+- Pieces slide to their new square instead of jumping.
+- Board sound theme, a recorded piece tap, now the default for new installs.
+- Stepping through a game plays the sound of each move.
+
+### Changed
+- Stockfish runs at idle CPU priority on Windows, so games and other apps
+  get the processor first.
+- Live analysis pauses while Ply is not the window in front and resumes when
+  you return.
+
 ## 1.5.1 — Sound reliability
 
 ### Fixed
