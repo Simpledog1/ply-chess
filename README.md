@@ -80,6 +80,8 @@ including Paul Morphy's famous 1858 game at the Paris Opera.</sub>
 **Player database** looks up any public player: their openings and results with
 each colour, and every game to open and analyse.
 
+![A player lookup: results per opening as White and Black, then the games](docs/screenshots/player_database.png)
+
 For games from Chess.com or Lichess, Ply also shows both players' public
 profile: title, name and current ratings, plus the profile picture on
 Chess.com. Games from other sources show a plain silhouette.
@@ -108,10 +110,14 @@ that patterns become second nature.
 Learn square names, colours and notation with a labelled board and short timed
 drills.
 
+![A board with every square named, beside a short guide to chess notation](docs/screenshots/board.png)
+
 ### Openings and endings
 - **Opening trainer:** practise the openings from your own games and see where
   you leave known theory.
 - **Endgame drills:** play textbook endings against Stockfish.
+
+![The Lucena position, ready to be played against Stockfish](docs/screenshots/endgame.png)
 
 ### Study
 - Eight lessons: loose pieces, forks, pins, skewers, discovered attacks,

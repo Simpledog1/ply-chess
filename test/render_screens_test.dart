@@ -10,6 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/online/player_database.dart';
+import 'package:ply/training/endgames.dart';
+import 'package:ply/ui/endgame_screen.dart';
+import 'package:ply/ui/player_database_screen.dart';
 import 'package:ply/analysis/openings.dart';
 import 'package:ply/analysis/review_runner.dart';
 import 'package:ply/chess/chess_game.dart';
@@ -64,6 +68,33 @@ Future<void> _loadFonts() async {
   await (FontLoader(
     'MaterialIcons',
   )..addFont(f('materialicons-regular.otf'))).load();
+}
+
+/// A made-up Lichess account, so no real player appears in the screenshots.
+Future<HttpReply> _samplePlayer(Uri uri, String accept) async {
+  if (uri.path.startsWith('/api/user/')) {
+    return const HttpReply(200, '{"username":"SamplePlayer"}');
+  }
+  const openings = [
+    'Sicilian Defense: Najdorf',
+    'Italian Game',
+    'French Defense',
+    'Caro-Kann Defense',
+  ];
+  return HttpReply(
+    200,
+    [
+      for (var i = 0; i < 60; i++)
+        '[Event "g$i"]\n[Site "https://lichess.org/sample$i"]\n'
+            '[White "${i.isEven ? 'SamplePlayer' : 'Opponent$i'}"]\n'
+            '[Black "${i.isEven ? 'Opponent$i' : 'SamplePlayer'}"]\n'
+            '[Result "${const ['1-0', '0-1', '1/2-1/2', '1-0', '1-0'][i % 5]}"]\n'
+            '[UTCDate "2026.11.${(28 - i % 28).toString().padLeft(2, '0')}"]\n'
+            '[WhiteElo "${1500 + i % 9 * 7}"]\n[BlackElo "${1480 + i % 7 * 9}"]\n'
+            '[TimeControl "${i % 3 == 0 ? '180+2' : '600+0'}"]\n'
+            '[Opening "${openings[i % 7 % 4]}"]\n\n1. e4 e5 *',
+    ].join('\n\n'),
+  );
 }
 
 void main() {
@@ -309,6 +340,32 @@ void main() {
     await shot('desktop_insights');
     services.tab.value = 4;
     await shot('settings_desktop');
+    services.tab.value = 6;
+    await shot('board');
+
+    // Screens opened on top: an endgame, and a lookup with made-up games.
+    services.tab.value = 1;
+    await tester.pump();
+    final nav = Navigator.of(tester.element(find.byType(Scaffold).first));
+    nav.push(
+      MaterialPageRoute<void>(builder: (_) => EndgameScreen(endgameDrills[5])),
+    );
+    await shot('endgame');
+    nav.pop();
+    await tester.pump(const Duration(seconds: 1));
+    final players = PlayerDatabase(get: _samplePlayer);
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlayerDatabaseScreen(database: players),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(
+      () => players.download(ChessSite.lichess, 'SamplePlayer', 500),
+    );
+    await shot('player_database');
+    nav.pop();
+    await tester.pump(const Duration(seconds: 1));
     // Let the last saves finish before the folder is deleted.
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
