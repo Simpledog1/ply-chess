@@ -24,6 +24,7 @@ import 'move_text.dart';
 import 'move_words.dart';
 import 'online_game_list.dart';
 import 'player_avatar.dart';
+import 'player_database_screen.dart';
 import 'eval_graph.dart';
 import 'services.dart';
 import 'theme.dart';

@@ -277,6 +277,11 @@ class _GamesView extends StatelessWidget {
             spacing: 2,
             children: [
               TextButton.icon(
+                onPressed: () => openPlayerDatabase(context),
+                icon: const Icon(Icons.person_search_outlined, size: 18),
+                label: const Text('Player database'),
+              ),
+              TextButton.icon(
                 onPressed: () => pastePgn(context),
                 icon: const Icon(Icons.content_paste, size: 18),
                 label: const Text('Paste PGN'),

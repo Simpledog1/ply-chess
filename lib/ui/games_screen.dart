@@ -6,6 +6,7 @@ import '../online/online_games.dart';
 import '../storage/game_store.dart';
 import 'board/chess_board.dart';
 import 'import_export.dart';
+import 'player_database_screen.dart';
 import 'services.dart';
 
 class GamesScreen extends StatefulWidget {
@@ -60,7 +61,17 @@ class _GamesScreenState extends State<GamesScreen> {
               ..sort();
         final theme = Theme.of(context);
         return Scaffold(
-          appBar: AppBar(title: const Text('History')),
+          appBar: AppBar(
+            title: const Text('History'),
+            actions: [
+              TextButton.icon(
+                onPressed: () => openPlayerDatabase(context),
+                icon: const Icon(Icons.person_search_outlined, size: 18),
+                label: const Text('Player database'),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
           floatingActionButton: s.settings.saveHistory
               ? FloatingActionButton.extended(
                   onPressed: () => showImportSheet(context, saveSingle: true),

@@ -77,6 +77,9 @@ including Paul Morphy's famous 1858 game at the Paris Opera.</sub>
 - Set up any position from a **FEN** code, or play moves on an empty board.
 - Save or copy a game as PGN, including the move ratings.
 
+**Player database** looks up any public player: their openings and results with
+each colour, and every game to open and analyse.
+
 For games from Chess.com or Lichess, Ply also shows both players' public
 profile: title, name and current ratings, plus the profile picture on
 Chess.com. Games from other sources show a plain silhouette.

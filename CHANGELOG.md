@@ -12,6 +12,9 @@
   Lichess games and see where you most often leave known theory.
 - **Endgame drills:** seven textbook endings to play against Stockfish.
 - **Show the threat** in analysis (button or T).
+- **Player database:** type a Lichess or Chess.com name to see their openings
+  and results as White and Black, and open any of their games. Choose the
+  last 100, 500, 2,000 or all games.
 - **Analyse this puzzle** after solving or giving up.
 
 ### Changed

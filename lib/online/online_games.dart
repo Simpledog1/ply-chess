@@ -152,13 +152,18 @@ class GameFeed {
     _validated = true;
   }
 
-  /// Fetches the next page of games. Returns how many were added.
-  Future<int> loadMore() async {
-    if (!hasMore) return 0;
+  /// The next page of games as PGN text, unparsed.
+  Future<List<String>> nextPgns() async {
+    if (!hasMore) return const [];
     await validate();
-    final pgns = site == ChessSite.lichess
+    return site == ChessSite.lichess
         ? await _lichessPage()
         : await _chessComPage();
+  }
+
+  /// Fetches the next page of games. Returns how many were added.
+  Future<int> loadMore() async {
+    final pgns = await nextPgns();
     var added = 0;
     for (final p in pgns) {
       try {
