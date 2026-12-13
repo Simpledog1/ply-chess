@@ -90,6 +90,21 @@ void main() {
     expect(a.ply, 0);
   });
 
+  test('the threat is the opponent\'s move if it were their turn', () async {
+    // Black to move: ask what White would do. The scripted engine says e4.
+    a.load(
+      ChessGame.fromFen(
+        'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1',
+      ),
+    );
+    await a.toggleThreat();
+    expect(a.threat!.san, 'e4');
+    await a.toggleThreat();
+    expect(a.threat, isNull);
+    a.load(ChessGame.fromFen('4k3/8/8/8/8/8/4r3/4K3 w - - 0 1'));
+    expect(a.canShowThreat, isFalse); // in check
+  });
+
   group('learn from your mistakes', () {
     setUp(() async {
       a.load(ChessGame.fromPgn('1. e4 e5 2. f3'));

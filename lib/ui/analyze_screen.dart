@@ -90,6 +90,8 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
         a.goTo(a.line.length);
       case LogicalKeyboardKey.keyF when e is KeyDownEvent:
         a.flip();
+      case LogicalKeyboardKey.keyT when e is KeyDownEvent:
+        a.toggleThreat();
       case LogicalKeyboardKey.space when e is KeyDownEvent:
         if (a.line.length > 0) a.toggleAutoplay();
       case LogicalKeyboardKey.keyE when e is KeyDownEvent:
@@ -259,6 +261,16 @@ class _BoardArea extends StatelessWidget {
               ),
             );
           }
+        }
+        final threat = a.preview == null ? a.threat : null;
+        if (threat != null) {
+          arrows.add(
+            BoardArrow(
+              threat.move.from,
+              threat.move.to,
+              const Color(0xD9E5403A),
+            ),
+          );
         }
         final mr = a.preview == null && !s.settings.hideClassifications
             ? a.lastMoveReview
@@ -870,6 +882,22 @@ class _EnginePanel extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           ),
+        Tooltip(
+          message: 'What the opponent wants to do next (T)',
+          child: TextButton.icon(
+            onPressed: a.threat != null || a.canShowThreat
+                ? a.toggleThreat
+                : null,
+            icon: const Icon(Icons.warning_amber_rounded, size: 18),
+            label: Text(
+              a.findingThreat
+                  ? 'Looking…'
+                  : a.threat != null
+                  ? 'Threat: ${a.threat!.san}'
+                  : 'Threat',
+            ),
+          ),
+        ),
         Tooltip(
           message: a.reviewing
               ? 'Available when the game analysis is done'

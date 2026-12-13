@@ -703,6 +703,68 @@ class AnalysisController extends ChangeNotifier {
   double get reviewProgress =>
       review == null ? 0 : review!.analysedCount / review!.positions.length;
 
+  // --- threats ----------------------------------------------------------------
+
+  Threat? _threat;
+  bool findingThreat = false;
+
+  /// What the opponent would play in the shown position if it were their
+  /// turn, once asked for.
+  Threat? get threat => _threat?.fen == position.fen ? _threat : null;
+
+  /// Passing is impossible while in check, so there is no threat to show.
+  bool get canShowThreat =>
+      !reviewing &&
+      !findingThreat &&
+      retry == null &&
+      preview == null &&
+      !position.isCheck &&
+      !position.isGameOver;
+
+  Future<void> toggleThreat() async {
+    if (threat != null) {
+      _threat = null;
+      notifyListeners();
+      return;
+    }
+    if (!canShowThreat) return;
+    final fen = position.fen;
+    // The same position with the other side to move.
+    final parts = fen.split(' ');
+    parts[1] = parts[1] == 'w' ? 'b' : 'w';
+    parts[3] = '-';
+    final Position passed;
+    try {
+      passed = Chess.fromSetup(Setup.parseFen(parts.join(' ')));
+    } on PositionSetupException {
+      return;
+    }
+    _debounce?.cancel();
+    final token = ++_liveToken;
+    engine.stop();
+    findingThreat = true;
+    notifyListeners();
+    try {
+      final e = await engine.engine;
+      final r = await e.search(
+        fen: passed.fen,
+        turn: passed.turn,
+        depth: checkDepth,
+      );
+      final m = r.bestMove == null ? null : Move.parse(r.bestMove!);
+      if (token == _liveToken && m is NormalMove && passed.isLegal(m)) {
+        _threat = Threat(fen, m, passed.makeSan(m).$2);
+      }
+    } on EngineException catch (e) {
+      engineError = e.message;
+    } finally {
+      findingThreat = false;
+      notifyListeners();
+      // Live analysis was interrupted for this; pick it up again.
+      if (token == _liveToken) _scheduleLive();
+    }
+  }
+
   // --- learn from your mistakes ----------------------------------------------
 
   /// The side the player had in this game, when it can be told.
@@ -869,4 +931,12 @@ class RetryState {
   /// The board waits for the player's answer.
   bool get awaitingMove =>
       !finished && (phase == RetryPhase.asking || phase == RetryPhase.wrong);
+}
+
+/// The opponent's intended [move] in the position [fen].
+class Threat {
+  const Threat(this.fen, this.move, this.san);
+  final String fen;
+  final NormalMove move;
+  final String san;
 }
