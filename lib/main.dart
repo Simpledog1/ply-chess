@@ -13,6 +13,7 @@ import 'online/games_browser.dart';
 import 'online/profiles.dart';
 import 'storage/game_store.dart';
 import 'storage/settings.dart';
+import 'ui/board_drills_screen.dart';
 import 'ui/analysis_controller.dart';
 import 'ui/analyze_screen.dart';
 import 'ui/board/chess_board.dart';
@@ -161,10 +162,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     InsightsScreen(),
     SettingsScreen(),
     LibraryScreen(),
+    BoardDrillsScreen(),
   ];
 
   /// The order sections are listed in (the numbers are tab indices).
-  static const _order = [0, 1, 5, 2, 3, 4];
+  static const _order = [0, 1, 6, 5, 2, 3, 4];
   static const _dest = [
     (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Analyze'),
     (Icons.extension_outlined, Icons.extension, 'Training'),
@@ -172,6 +174,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     (Icons.insights_outlined, Icons.insights, 'Insights'),
     (Icons.tune_outlined, Icons.tune, 'Settings'),
     (Icons.menu_book_outlined, Icons.menu_book, 'Library'),
+    (Icons.school_outlined, Icons.school, 'Board'),
   ];
 
   @override
