@@ -16,6 +16,7 @@ import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
 import '../board/chess_board.dart';
 import '../endgame_screen.dart';
+import '../opening_trainer_screen.dart';
 import '../services.dart';
 import '../theme.dart';
 
@@ -106,6 +107,21 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 if ((t.blunders?.length ?? 0) > 0) const _BlunderCard(),
                 body,
                 const SizedBox(height: 12),
+                _Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.account_tree_outlined),
+                    title: const Text('Opening trainer'),
+                    subtitle: const Text(
+                      'Practise the openings from your own games.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const OpeningTrainerScreen(),
+                      ),
+                    ),
+                  ),
+                ),
                 const _EndgameCard(),
               ],
             ),

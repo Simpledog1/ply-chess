@@ -1,0 +1,240 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter/material.dart';
+
+import '../analysis/openings.dart';
+import '../audio/sounds.dart';
+import '../online/online_games.dart';
+import '../storage/game_store.dart';
+import '../training/opening_drill.dart';
+import 'board/chess_board.dart';
+import 'services.dart';
+import 'theme.dart';
+
+/// Drills the openings from the player's own recent games.
+class OpeningTrainerScreen extends StatefulWidget {
+  const OpeningTrainerScreen({super.key, this.loadGames});
+
+  /// Replaces the download of the player's games in tests.
+  final Future<List<OnlineGame>> Function()? loadGames;
+
+  @override
+  State<OpeningTrainerScreen> createState() => _OpeningTrainerScreenState();
+}
+
+class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
+  Side _side = Side.white;
+  List<OnlineGame>? _games;
+  OpeningBook? _book;
+  Repertoire? _repertoire;
+  OpeningDrill? _drill;
+  bool _loading = false;
+  String? _error;
+
+  Future<void> _load() async {
+    final services = Services.of(context);
+    final profile = services.settings.profile;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final book = services.analysis.book ?? await OpeningBook.load();
+      final List<OnlineGame> games;
+      if (widget.loadGames != null) {
+        games = await widget.loadGames!();
+      } else {
+        final feed = GameFeed(profile!.site, profile.username, pageSize: 100);
+        await feed.loadMore();
+        games = feed.games;
+      }
+      if (!mounted) return;
+      _book = book;
+      _games = games;
+      _build();
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not load your games: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// The repertoire for the chosen side, from the loaded games.
+  void _build() {
+    final names = Services.of(context).settings.myNames;
+    setState(() {
+      _repertoire = Repertoire(
+        [
+          for (final g in _games!)
+            if (GameStore.detectColor(g.game, names) == _side) g.game,
+        ],
+        _side,
+        _book!,
+      );
+      _drill = null;
+    });
+  }
+
+  void _start([Position? from]) =>
+      setState(() => _drill = OpeningDrill(_repertoire!, from: from));
+
+  void _move(NormalMove m) {
+    final before = _drill!.position;
+    final right = _drill!.play(m);
+    unawaited(
+      Services.of(context).sound
+          ?.play(right ? moveSound(before, m) : Sfx.wrong),
+    );
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = Services.of(context);
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    final profile = services.settings.profile;
+    final drill = _drill;
+    final r = _repertoire;
+    final last = drill?.lastMove;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Opening trainer')),
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final wide = c.maxWidth >= 760;
+          final size = max(
+            240.0,
+            min(
+              wide ? c.maxWidth - 412 : c.maxWidth - 32,
+              wide ? c.maxHeight - 32 : c.maxHeight * 0.55,
+            ),
+          );
+          final board = SizedBox.square(
+            dimension: size,
+            child: ChessBoard(
+              position: drill?.position ?? Chess.initial,
+              orientation: _side,
+              showCoordinates: services.settings.showCoordinates,
+              lastMove: last is NormalMove ? (last.from, last.to) : null,
+              onMove: drill != null && drill.finished == null ? _move : null,
+            ),
+          );
+          final panel = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<Side>(
+                segments: const [
+                  ButtonSegment(value: Side.white, label: Text('As White')),
+                  ButtonSegment(value: Side.black, label: Text('As Black')),
+                ],
+                selected: {_side},
+                onSelectionChanged: (s) {
+                  _side = s.first;
+                  _games == null ? setState(() {}) : _build();
+                },
+              ),
+              const SizedBox(height: 12),
+              if (profile == null && widget.loadGames == null)
+                Text(
+                  'Load your Chess.com or Lichess games on the Analyze screen '
+                  'first, so Ply knows which games are yours.',
+                  style: muted,
+                )
+              else if (_games == null)
+                FilledButton.icon(
+                  onPressed: _loading ? null : _load,
+                  icon: const Icon(Icons.download, size: 18),
+                  label: Text(
+                    _loading
+                        ? 'Loading your games…'
+                        : 'Load my recent games'
+                              '${profile == null ? '' : ' (${profile.username})'}',
+                  ),
+                ),
+              if (_error != null)
+                Text(
+                  _error!,
+                  style: muted?.copyWith(color: theme.colorScheme.error),
+                ),
+              if (r != null) ...[
+                Text(
+                  r.count == 0
+                      ? 'No games with this colour among the recent ones.'
+                      : 'Built from ${r.count} of your games.',
+                  style: muted,
+                ),
+                const SizedBox(height: 10),
+                if (r.count > 0)
+                  FilledButton.icon(
+                    onPressed: _start,
+                    icon: const Icon(Icons.play_arrow),
+                    label: Text(
+                      drill == null ? 'Drill my openings' : 'New line',
+                    ),
+                  ),
+              ],
+              if (drill != null) ...[
+                const SizedBox(height: 12),
+                if (drill.openingName != null)
+                  Text(drill.openingName!, style: theme.textTheme.titleSmall),
+                if (drill.message != null)
+                  Text(
+                    drill.message!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: drill.lastWrong ? theme.colorScheme.error : null,
+                    ),
+                  ),
+                Text(
+                  drill.finished ?? 'Your move.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+              if (r != null && r.leaks.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Where you leave theory first',
+                  style: theme.textTheme.titleSmall,
+                ),
+                for (final e in r.leaks.take(5))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${e.before.fullmoves}${_side == Side.white ? '.' : '…'} '
+                      '${e.san}',
+                    ),
+                    subtitle: Text(
+                      '${e.count} game${e.count == 1 ? '' : 's'} · '
+                      '${r.book.openingOf(e.game)?.$2 ?? 'unnamed line'}',
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => _start(e.before),
+                      child: const Text('Practise'),
+                    ),
+                  ),
+              ],
+            ],
+          );
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      board,
+                      const SizedBox(width: 24),
+                      SizedBox(width: 340, child: panel),
+                    ],
+                  )
+                : Column(children: [board, const SizedBox(height: 16), panel]),
+          );
+        },
+      ),
+    );
+  }
+}
