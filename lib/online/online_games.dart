@@ -42,7 +42,8 @@ class HttpReply {
 /// Minimal GET used for all API calls, swappable in tests.
 typedef HttpGet = Future<HttpReply> Function(Uri uri, String accept);
 
-const _agent = 'Ply/1.1 (personal chess analysis app)';
+// Tells the sites which app is asking and where to reach its author.
+const _agent = 'Ply (+https://github.com/Simpledog1/ply-chess)';
 const _timeout = Duration(seconds: 20);
 
 /// The real HTTP GET (Ply user agent, 20 s timeouts). Tests pass fakes.
