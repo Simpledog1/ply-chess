@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../chess/chess_game.dart';
+import '../../training/endgames.dart';
 import '../../training/puzzle.dart';
 import '../../training/puzzle_solver.dart';
 import '../../training/recommender.dart';
@@ -14,6 +15,7 @@ import '../../training/training_controller.dart';
 import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
 import '../board/chess_board.dart';
+import '../endgame_screen.dart';
 import '../services.dart';
 import '../theme.dart';
 
@@ -103,6 +105,8 @@ class _TrainingScreenState extends State<TrainingScreen> {
               children: [
                 if ((t.blunders?.length ?? 0) > 0) const _BlunderCard(),
                 body,
+                const SizedBox(height: 12),
+                const _EndgameCard(),
               ],
             ),
           );
@@ -143,6 +147,35 @@ class _BlunderCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Textbook endings to play out against Stockfish.
+class _EndgameCard extends StatelessWidget {
+  const _EndgameCard();
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    child: ExpansionTile(
+      leading: const Icon(Icons.emoji_events_outlined),
+      title: const Text('Endgame drills'),
+      subtitle: const Text('Play key endings against Stockfish.'),
+      shape: const Border(),
+      children: [
+        for (final d in endgameDrills)
+          ListTile(
+            title: Text(d.title),
+            subtitle: Text(
+              '${d.goal.label} · you are '
+              '${d.player == Side.white ? 'White' : 'Black'}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => EndgameScreen(d))),
+          ),
+      ],
+    ),
+  );
 }
 
 /// A centred, scrolling page with the Training heading.
