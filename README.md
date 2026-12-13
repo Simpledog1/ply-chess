@@ -101,6 +101,15 @@ that patterns become second nature.
 - Use hints when stuck, or have wrong moves show the solution.
 - About 7,900 puzzles are included, and you can download more.
 
+### Know the board
+Learn square names, colours and notation with a labelled board and short timed
+drills.
+
+### Openings and endings
+- **Opening trainer:** practise the openings from your own games and see where
+  you leave known theory.
+- **Endgame drills:** play textbook endings against Stockfish.
+
 ### Study
 - Eight lessons: loose pieces, forks, pins, skewers, discovered attacks,
   back-rank mate, deflection and mate in two. Each has four positions to solve.

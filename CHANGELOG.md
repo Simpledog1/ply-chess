@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.0 — Train the board, openings and endings
+
+### Added
+- **Board** section: study a labelled board and the notation, then drill
+  finding squares, naming them, their colours and reading moves.
+- **Your own blunders:** mistakes and blunders from games you analyse become
+  puzzles in Training and come back at growing intervals. They are saved on
+  this PC, even with history off.
+- **Opening trainer:** practise the openings from your recent Chess.com or
+  Lichess games and see where you most often leave known theory.
+- **Endgame drills:** seven textbook endings to play against Stockfish.
+- **Show the threat** in analysis (button or T).
+- **Analyse this puzzle** after solving or giving up.
+
+### Changed
+- The puzzle "Solution" button is now **Give up**.
+
 ## 1.6.0 — Learn from your mistakes
 
 ### Added
