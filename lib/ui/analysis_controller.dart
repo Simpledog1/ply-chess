@@ -16,6 +16,7 @@ import '../engine/uci.dart';
 import '../online/online_games.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
+import '../training/blunder_store.dart';
 
 /// State of the Analyze screen: the game, the shown ply, live engine output
 /// and the game review.
@@ -25,12 +26,16 @@ class AnalysisController extends ChangeNotifier {
     required this.store,
     required this.settings,
     this.sound,
+    this.blunders,
   }) {
     settings.addListener(_onSettings);
   }
 
   /// Silent when null (tests).
   final SoundService? sound;
+
+  /// Where reviewed games leave the player's mistakes, as puzzles.
+  final BlunderStore? blunders;
 
   final EngineService engine;
   final GameStore store;
@@ -669,6 +674,9 @@ class AnalysisController extends ChangeNotifier {
       if (identical(game, reviewedGame)) {
         review = result;
         _refreshReview();
+        if (result.complete && me != null) {
+          await blunders?.addFrom(game, retryCandidates, result);
+        }
         final s = saved;
         if (s != null && settings.saveHistory) {
           await store.upsert(s.copyWith(review: result));
@@ -697,11 +705,14 @@ class AnalysisController extends ChangeNotifier {
 
   // --- learn from your mistakes ----------------------------------------------
 
+  /// The side the player had in this game, when it can be told.
+  Side? get me =>
+      saved?.myColor ?? GameStore.detectColor(game, settings.myNames);
+
   /// The player's own mistakes and blunders that have a known better move.
   List<MoveReview> get retryCandidates {
-    final r = review;
-    if (r == null) return const [];
-    final me = saved?.myColor ?? GameStore.detectColor(game, settings.myNames);
+    if (review == null) return const [];
+    final me = this.me;
     return [
       for (final m in moveReviews)
         if (m != null &&

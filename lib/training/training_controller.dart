@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../audio/sound_service.dart';
 import '../audio/sounds.dart';
 import '../online/online_games.dart';
+import 'blunder_store.dart';
 import 'puzzle.dart';
 import 'puzzle_catalogue.dart';
 import 'puzzle_solver.dart';
@@ -16,7 +17,7 @@ import 'recommender.dart';
 import 'training_stats.dart';
 import 'training_store.dart';
 
-enum SessionKind { calibration, collection }
+enum SessionKind { calibration, collection, blunder }
 
 /// The puzzle on the board right now.
 class PuzzleSession {
@@ -96,6 +97,7 @@ class TrainingController extends ChangeNotifier {
     this.wrongDelay = const Duration(milliseconds: 900),
     this.stepDelay = const Duration(milliseconds: 700),
     this.sound,
+    this.blunders,
   }) : _get = httpGet ?? defaultHttpGet {
     store.addListener(notifyListeners);
     catalogue.addListener(notifyListeners);
@@ -124,6 +126,9 @@ class TrainingController extends ChangeNotifier {
       notifyListeners();
     });
   }
+
+  /// Positions from the player's own games; absent in some tests.
+  final BlunderStore? blunders;
 
   /// Silent when null (tests).
   final SoundService? sound;
@@ -277,6 +282,26 @@ class TrainingController extends ChangeNotifier {
     final id = cycle?.nextPuzzleId;
     if (c == null || cycle == null || id == null) return false;
     _open(SessionKind.collection, c.puzzle(id)!, cycle.done + 1, c.size);
+    return true;
+  }
+
+  // --- your own blunders ----------------------------------------------------
+
+  List<Blunder> _run = const [];
+  int _runAt = 0;
+
+  /// Practises the positions that are due; false when there are none.
+  bool startBlunders() {
+    _run = blunders?.due ?? const [];
+    _runAt = 0;
+    return nextBlunder();
+  }
+
+  /// The next position of this run; false when the run is over.
+  bool nextBlunder() {
+    if (_runAt >= _run.length) return false;
+    final b = _run[_runAt++];
+    _open(SessionKind.blunder, b.puzzle, _runAt, _run.length);
     return true;
   }
 
@@ -455,6 +480,11 @@ class TrainingController extends ChangeNotifier {
   }
 
   Future<void> _record(SessionKind kind, Attempt a) async {
+    // Own blunders have their own schedule and need no training profile.
+    if (kind == SessionKind.blunder) {
+      await blunders?.record(a.puzzleId, firstTry: a.firstTryCorrect);
+      return;
+    }
     final p = profile!;
     if (kind == SessionKind.calibration) {
       p.calibration.add(a);

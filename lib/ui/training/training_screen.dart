@@ -61,7 +61,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
     return _Scope(
       notifier: t,
       child: ListenableBuilder(
-        listenable: t,
+        listenable: Listenable.merge([t, ?t.blunders]),
         builder: (context, _) {
           if (!t.catalogue.loaded) {
             return const Center(child: CircularProgressIndicator());
@@ -97,8 +97,49 @@ class _TrainingScreenState extends State<TrainingScreen> {
               body = _Dashboard(a);
             }
           }
-          return _Page(child: body);
+          return _Page(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if ((t.blunders?.length ?? 0) > 0) const _BlunderCard(),
+                body,
+              ],
+            ),
+          );
         },
+      ),
+    );
+  }
+}
+
+/// The player's own blunders, offered above the collections.
+class _BlunderCard extends StatelessWidget {
+  const _BlunderCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _watch(context);
+    final theme = Theme.of(context);
+    final blunders = t.blunders!;
+    final due = blunders.due.length;
+    final next = blunders.nextDue;
+    return _Card(
+      accent: theme.colorScheme.primary,
+      child: ListTile(
+        leading: const Icon(Icons.psychology_alt_outlined),
+        title: const Text('Your own blunders'),
+        subtitle: Text(
+          due > 0
+              ? '$due of ${blunders.length} positions from your games to '
+                    'solve now.'
+              : 'All ${blunders.length} done for now. The next one comes back '
+                    'on ${next!.year}-${next.month.toString().padLeft(2, '0')}-'
+                    '${next.day.toString().padLeft(2, '0')}.',
+        ),
+        trailing: FilledButton(
+          onPressed: due > 0 ? t.startBlunders : null,
+          child: const Text('Practise'),
+        ),
       ),
     );
   }

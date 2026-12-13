@@ -24,6 +24,7 @@ import 'ui/services.dart';
 import 'ui/settings_screen.dart';
 import 'ui/theme.dart';
 import 'ui/training/training_screen.dart';
+import 'training/blunder_store.dart';
 import 'training/puzzle_catalogue.dart';
 import 'training/training_controller.dart';
 import 'training/training_store.dart';
@@ -52,7 +53,9 @@ Future<void> main() async {
   final sound = SoundService(settings, SoloudBackend());
   final profiles = ProfileStore(dir);
   await profiles.load();
+  final blunders = BlunderStore(dir);
   final analysis = AnalysisController(
+    blunders: blunders,
     engine: engine,
     store: store,
     settings: settings,
@@ -70,6 +73,7 @@ Future<void> main() async {
       analysis: analysis,
       browser: GamesBrowser(settings: settings),
       training: TrainingController(
+        blunders: blunders,
         catalogue: catalogue,
         store: trainingStore,
         sound: sound,

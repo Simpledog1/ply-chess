@@ -220,6 +220,7 @@ class _SolvePanel extends StatelessWidget {
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     final calibration = s.kind == SessionKind.calibration;
+    final own = s.kind == SessionKind.blunder;
     final c = t.active;
     final side = s.solver.solver == Side.white ? 'White' : 'Black';
     return Column(
@@ -234,7 +235,11 @@ class _SolvePanel extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            calibration ? 'Calibration' : 'Puzzle Training',
+            own
+                ? 'Your Blunders'
+                : calibration
+                ? 'Calibration'
+                : 'Puzzle Training',
             style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
           ),
         ),
@@ -243,7 +248,7 @@ class _SolvePanel extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             children: [
               Text(
-                calibration
+                calibration || own
                     ? 'Puzzle ${s.number} of ${s.total}'
                     : 'Collection ${c?.number} · Cycle '
                           '${c?.currentCycle?.number ?? c?.cycles.length} of '
@@ -251,15 +256,16 @@ class _SolvePanel extends StatelessWidget {
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 6),
-              _ResultStrip(
-                attempts: calibration
-                    ? t.profile!.calibration
-                    : c?.currentCycle?.attempts ??
-                          c?.cycles.lastOrNull?.attempts ??
-                          const [],
-                number: s.number,
-                total: s.total,
-              ),
+              if (!own)
+                _ResultStrip(
+                  attempts: calibration
+                      ? t.profile!.calibration
+                      : c?.currentCycle?.attempts ??
+                            c?.cycles.lastOrNull?.attempts ??
+                            const [],
+                  number: s.number,
+                  total: s.total,
+                ),
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -286,7 +292,7 @@ class _SolvePanel extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   const _Clock(),
-                  _Stat('Puzzle rating', '${s.puzzle.rating}'),
+                  if (!own) _Stat('Puzzle rating', '${s.puzzle.rating}'),
                   if (s.puzzle.playerMoves > 1)
                     _Stat('Moves to find', '${s.puzzle.playerMoves}'),
                 ],
@@ -481,7 +487,10 @@ class _Result extends StatelessWidget {
         ? 'Skipped'
         : 'Not solved';
     final motifs = s.puzzle.motifs;
-    final next = s.kind == SessionKind.calibration
+    final own = s.kind == SessionKind.blunder;
+    final next = own
+        ? (s.number < s.total ? 'Next puzzle' : 'Done')
+        : s.kind == SessionKind.calibration
         ? (t.profile!.calibration.length >= t.config.calibrationLength
               ? 'Finish calibration'
               : 'Next puzzle')
@@ -497,7 +506,10 @@ class _Result extends StatelessWidget {
           Text(title, style: theme.textTheme.titleMedium),
           const SizedBox(height: 6),
           Text(
-            motifs.isEmpty
+            own
+                ? 'In the game you played '
+                      '${t.blunders?.byId(s.puzzle.id)?.played ?? 'another move'}.'
+                : motifs.isEmpty
                 ? 'Idea: ${s.puzzle.themes.contains('mate') ? 'a forced checkmate' : 'the most forcing continuation'}.'
                 : 'Idea: ${motifs.map(themeName).join(', ')}.',
             style: theme.textTheme.bodyMedium,
@@ -527,7 +539,9 @@ class _Result extends StatelessWidget {
           FilledButton.icon(
             autofocus: true,
             onPressed: () {
-              final more = s.kind == SessionKind.calibration
+              final more = own
+                  ? t.nextBlunder()
+                  : s.kind == SessionKind.calibration
                   ? t.nextCalibration()
                   : t.nextInCycle();
               if (!more) t.closeSession();
