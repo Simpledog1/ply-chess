@@ -86,6 +86,13 @@ pictures. Ply is not affiliated with either site.
   `COPYING.md` lists its standard sounds as non-free and several other sets
   as AGPLv3+.)
 
+## Microsoft Visual C++ runtime
+
+The Windows installer places Microsoft's Visual C++ runtime DLLs
+(`msvcp140*.dll`, `vcruntime140*.dll`, `concrt140.dll`) next to `Ply.exe`,
+unmodified, as permitted by the Visual Studio licence terms for
+redistributable code.
+
 ## Audio engine
 
 - [flutter_soloud](https://pub.dev/packages/flutter_soloud) 5.5.2, MIT. It

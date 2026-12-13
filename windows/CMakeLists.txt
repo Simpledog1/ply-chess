@@ -107,6 +107,14 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
 
+# === Visual C++ runtime ===
+# Shipped next to Ply.exe so it starts on PCs that never installed the
+# redistributable.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+include(InstallRequiredSystemLibraries)
+install(PROGRAMS ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS}
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+
 # === Stockfish ===
 # Official Stockfish 19 Windows build (release tag sf_19), downloaded and
 # checksum-verified at configure time and shipped unmodified as

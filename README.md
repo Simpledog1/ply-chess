@@ -130,9 +130,7 @@ check, mate and puzzles in seven styles.
 ## Install Ply
 
 **You need:** a 64-bit Windows 10 or 11 PC (tested on Windows 11) with about
-150 MB of free space, and the free
-[Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe),
-which most PCs already have. Stockfish comes with Ply.
+150 MB of free space. Stockfish comes with Ply.
 
 ### ⬇️ [Download the latest version](https://github.com/Simpledog1/ply-chess/releases/latest)
 
