@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../chess/chess_game.dart';
 import '../../training/puzzle.dart';
 import '../../training/puzzle_solver.dart';
 import '../../training/recommender.dart';

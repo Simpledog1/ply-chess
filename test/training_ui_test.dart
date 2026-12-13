@@ -33,6 +33,7 @@ void main() {
             .readAsStringSync(),
       ),
     );
+    final tab = ValueNotifier(0);
     final training = TrainingController(
       catalogue: catalogue,
       store: TrainingStore(dir),
@@ -53,7 +54,7 @@ void main() {
         ),
         browser: GamesBrowser(settings: settings),
         training: training,
-        tab: ValueNotifier(0),
+        tab: tab,
         child: const PlyApp(),
       ),
     );
@@ -171,6 +172,18 @@ void main() {
     expect(find.text('Puzzle solved (with help).'), findsOneWidget);
     expect(find.textContaining('Solution: '), findsOneWidget);
     expect(c.currentCycle!.done, 1);
+
+    // The finished puzzle opens on the analysis board; coming back keeps it.
+    final trainingTab = tab.value;
+    await tester.tap(find.text('Analyse this puzzle'));
+    await tester.pump(const Duration(seconds: 1));
+    final analysis = Services.of(tester.element(find.byType(Scaffold).first))
+        .analysis;
+    expect(tab.value, 0);
+    expect(analysis.ply, 1);
+    expect(analysis.game.length, s.puzzle.moves.length);
+    tab.value = trainingTab;
+    await tester.pump(const Duration(seconds: 1));
 
     // 4. Puzzle 2, solved first try: a green tick and a clear message.
     await tester.tap(find.text('Next puzzle'));

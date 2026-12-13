@@ -335,12 +335,12 @@ class _SolvePanel extends StatelessWidget {
                     ),
                     Tooltip(
                       message:
-                          'Show the solution; the puzzle counts as not '
-                          'solved',
+                          'The solution is played for you; the puzzle counts '
+                          'as not solved',
                       child: OutlinedButton.icon(
                         onPressed: s.busy ? null : t.showSolution,
-                        icon: const Icon(Icons.visibility_outlined, size: 18),
-                        label: const Text('Solution'),
+                        icon: const Icon(Icons.flag_outlined, size: 18),
+                        label: const Text('Give up'),
                       ),
                     ),
                     Tooltip(
@@ -516,6 +516,14 @@ class _Result extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
           ),
           const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton.icon(
+              onPressed: () => _analyse(context, s.puzzle),
+              icon: const Icon(Icons.manage_search, size: 18),
+              label: const Text('Analyse this puzzle'),
+            ),
+          ),
           FilledButton.icon(
             autofocus: true,
             onPressed: () {
@@ -531,4 +539,18 @@ class _Result extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Opens the puzzle in the analysis board with the engine on. The finished
+/// puzzle stays in Training for when the player comes back.
+void _analyse(BuildContext context, Puzzle puzzle) {
+  final services = Services.of(context);
+  var g = ChessGame.fromFen(puzzle.fen);
+  for (final uci in puzzle.moves) {
+    g = g.playUci(g.length, uci) ?? g;
+  }
+  // Start where the puzzle started, seen from the solver's side.
+  services.analysis.load(g, atPly: 1, orientation: puzzle.solver);
+  if (!services.analysis.engineOn) services.analysis.toggleEngine();
+  services.tab.value = 0;
 }
