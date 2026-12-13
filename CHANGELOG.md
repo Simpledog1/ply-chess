@@ -19,6 +19,8 @@
 
 ### Changed
 - The puzzle "Solution" button is now **Give up**.
+- The installer includes the Microsoft Visual C++ runtime, so there is
+  nothing else to install first.
 
 ## 1.6.0 — Learn from your mistakes
 
