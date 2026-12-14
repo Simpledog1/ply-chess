@@ -19,6 +19,8 @@ is no account to create and nothing to pay.
 - ♟️ **Understand your games:** every move rated, with the better move shown
 - 🔀 **Try "what if?":** move a piece and find out whether your idea works
 - 🧩 **Train tactics:** solve the same puzzles three times until you see them instantly
+- 🔁 **Learn from your own blunders:** they come back as puzzles until you stop repeating them
+- 📖 **Practise openings and endings:** drill the openings you really play, and textbook endgames against Stockfish
 - 📚 **Study:** short lessons with positions to solve, plus your own PGN studies
 - 🔒 **Private:** your analysis stays on your PC; no account, no tracking
 
@@ -94,7 +96,8 @@ Chess.com. Games from other sources show a plain silhouette.
   move, a graph of how the game swung, key moments and learning points.
 - Step through the **Analysis** view: the rating of each move, the best move
   and the line the engine expects.
-- Turn on the **live engine** to see its thinking for any position.
+- Turn on the **live engine** to see its thinking for any position, and
+  press **T** to show the opponent's threat.
 - Run a **deeper review** when you want more certainty.
 
 ### Train tactics
@@ -103,7 +106,10 @@ that patterns become second nature.
 
 - Choose 50, 100 or 200 puzzles; a short test finds your level first.
 - Solve the set three times. Ply tracks accuracy, time and streaks.
-- Use hints when stuck, or have wrong moves show the solution.
+- Use hints when stuck, or **give up** to see the solution, then analyse the
+  puzzle on the board.
+- Mistakes and blunders from games you analyse become puzzles too, and come
+  back at growing intervals until you get them right.
 - About 7,900 puzzles are included, and you can download more.
 
 ### Know the board
@@ -174,6 +180,7 @@ To **update**, run the newer installer; your settings and history stay. To
 | F | Flip the board |
 | Space | Play through the game |
 | E | Live engine on or off |
+| T | Show the opponent's threat |
 | Backspace / Esc | Take back a tried move / return to the game |
 
 ## Chess words in plain English
@@ -222,13 +229,14 @@ puzzles need it.
 
 **Where are my games kept?** On your PC, in `%APPDATA%\Simpledog1\Ply` (paste
 that into File Explorer's address bar). Games are kept only if you turn on
-history. Settings, training progress and cached player profiles are kept
-either way. Settings → Profiles & privacy can delete history, cached player
+history. Settings, training progress, your saved blunders and cached player
+profiles are kept either way. Settings → Profiles & privacy can delete history, cached player
 pictures and training data.
 
 **What does Ply send over the internet?** Usernames, to the official
-Chess.com and Lichess services: the one you type, and those of the two players
-in a game from that site. No passwords, no tracking.
+Chess.com and Lichess services: the ones you type, and those of the two players
+in a game from that site. Ply also tells those sites its name and this
+project's address, as the sites ask apps to do. No passwords, no tracking.
 
 **Is there a phone version?** Not one that is ready to use.
 
@@ -240,7 +248,7 @@ main line). Moves you try are not saved.
 
 | Problem | What to try |
 |---|---|
-| Ply will not start, or `VCRUNTIME140.dll` / `MSVCP140.dll` is missing | Install the [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) |
+| Ply will not start, or `VCRUNTIME140.dll` / `MSVCP140.dll` is missing | Run the latest installer again; it includes the Visual C++ runtime |
 | "Stockfish is missing from the Ply folder" | Your antivirus may have removed it: restore the file or reinstall |
 | The engine seems stuck or slow | Settings → Engine → **Check engine**; lower the analysis depth or raise Threads |
 | No player found | Check the spelling and that the right site is selected |
