@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.8.0 — Your own collections, and Insights that set themselves up
+
+### Added
+- **Custom collection:** build your own puzzle collection in Training. Choose
+  how many puzzles, the lowest and highest rating, the themes and whether
+  puzzles from earlier collections may come back. Ply shows how many puzzles
+  match before you start; you still solve the collection three times.
+- **Review my games** in the player database: Ply reviews the last 25, 50,
+  100 or 200 games with the engine in the background, with progress and Stop.
+  Finished games stay saved on this PC (this turns on local history).
+- **Guided Insights set-up:** pick your Lichess or Chess.com account and how
+  many games, press Start, and Ply downloads, reviews and shows the report.
+  Later, **Update** reviews only the new games.
+- **Train this:** a recurring weakness in Insights opens a custom collection
+  with matching themes and your puzzle rating filled in.
+
 ## 1.7.0 — Train the board, openings and endings
 
 ### Added

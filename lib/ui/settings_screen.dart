@@ -10,7 +10,7 @@ import 'import_export.dart' show snack;
 import 'services.dart';
 import 'sound_settings.dart';
 
-const appVersion = '1.7.0';
+const appVersion = '1.8.0';
 const tagline = 'Every move teaches.';
 
 class SettingsScreen extends StatelessWidget {

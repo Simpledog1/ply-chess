@@ -62,7 +62,12 @@ unchanged.
 ![Lesson cards in the Chess Library](docs/screenshots/library.png)
 ![A lesson about forks next to a practice position](docs/screenshots/library_lesson.png)
 
-**Insights.** Patterns across the games you have reviewed. This example has
+**Custom collections.** Besides the 50, 100 and 200 puzzle sets Ply builds for
+you, choose your own: how many puzzles, how hard, which themes.
+
+**Insights.** Patterns across the games you have reviewed. Type your Lichess or
+Chess.com name once and Ply downloads and reviews your recent games for you;
+a recurring weakness has a **Train this** button that opens matching puzzles. This example has
 only one game, so Ply says it needs more before naming a weakness.
 
 ![The Insights page after one reviewed game](docs/screenshots/desktop_insights.png)
@@ -133,7 +138,8 @@ drills.
 ### Track your habits
 Turn on **local history** to keep reviewed games, search them, and let
 **Insights** point out mistakes that keep coming back. History is off until
-you switch it on.
+you switch it on; **Review my games** and the Insights set-up switch it on for
+you because they save the games they review.
 
 ### Make it yours
 Light or dark theme, four board colours, and sounds for moves, captures,

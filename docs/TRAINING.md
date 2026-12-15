@@ -14,6 +14,8 @@ implementation as it is, for maintainers.
 | `lib/training/puzzle_solver.dart` | Solving one puzzle: moves, replies, wrong moves, hints |
 | `lib/training/training_store.dart` | Profile, collections, cycles, attempts (`training.json`) |
 | `lib/training/training_stats.dart` | Summaries, theme statistics, mastery rule, `TrainingInsightsSource` |
+| `lib/training/custom_collection.dart` | The player's own criteria (size, rating range, themes, reuse) → plan or shortage |
+| `lib/training/weakness_themes.dart` | Insights weakness → puzzle themes and a pre-filled custom collection |
 | `lib/training/recommender.dart` | Rating estimate, calibration, weak themes, collections, cycle order |
 | `lib/training/training_controller.dart` | Glue for the screens; downloads and CSV import |
 | `lib/ui/training/` | Screens: set-up, calibration, planning, dashboard, solving, results, dialogs |
@@ -168,6 +170,34 @@ These are Ply's own, explainable rules, not a published standard.
 
 **Mastery** (`MasteryRules`): a puzzle is *provisionally mastered* when its
 last two attempts were first-try solves within 60 s. A rough guide only.
+
+## Custom collections
+
+Training → *Custom collection* (or *Train this* in Insights) builds a
+collection from `CustomCriteria`: size 10–1000, ratings 400–3200 (lowest not
+above highest), any themes (empty means any theme; a puzzle needs at least
+one chosen theme) and whether earlier puzzles may return. `matchingPuzzles`
+is the live count; `buildCustomCollection` returns a `CollectionPlan` of
+exactly the size asked or a `Shortage` with the real counts, never a smaller
+collection. With no themes chosen no main theme goes above about 12%. The
+collection is saved like any other (`meta.reason` = "Custom collection") and
+runs the same three cycles.
+
+`themesForWeakness` maps Insights weaknesses to Lichess themes: Tactics (fork,
+pin, skewer, discoveredAttack, hangingPiece, mate, doubleCheck), Defence
+(defensiveMove, escape, trappedPiece), Converting advantages (advantage,
+crushing), Opening, Quiet middlegames (quietMove, middlegame), Endgame.
+`criteriaForWeakness` asks for 50 puzzles from 200 below to 100 above the
+puzzle rating, rounded to 50.
+
+## Reviewing games for Insights
+
+`BulkReviewer` (`lib/analysis/bulk_review.dart`) downloads up to N games of an
+account with `GameFeed`, saves new ones to `GameStore` with the account's
+profile key and colour, then reviews each game that has no complete review
+with `runReview`, one after another. A stopped search is never stored as a
+review. It refuses while the Analyse screen is reviewing (one engine). Saved
+games persist, so the entry points (`startBulkReview`) turn local history on.
 
 ## Statistics
 
