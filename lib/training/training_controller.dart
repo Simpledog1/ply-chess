@@ -10,6 +10,7 @@ import '../audio/sound_service.dart';
 import '../audio/sounds.dart';
 import '../online/online_games.dart';
 import 'blunder_store.dart';
+import 'custom_collection.dart';
 import 'puzzle.dart';
 import 'puzzle_catalogue.dart';
 import 'puzzle_solver.dart';
@@ -240,8 +241,26 @@ class TrainingController extends ChangeNotifier {
     );
   }
 
+  /// Plans a collection from the player's own [criteria]: a
+  /// [CollectionPlan] or a [Shortage].
+  Object planCustom(CustomCriteria criteria, {int? seed}) =>
+      buildCustomCollection(
+        catalogue: catalogue.all,
+        criteria: criteria,
+        used: store.usedPuzzleIds,
+        seed: seed ?? DateTime.now().millisecondsSinceEpoch,
+      );
+
+  /// How many puzzles fit [criteria] right now (for a live preview).
+  int countMatching(CustomCriteria criteria) =>
+      matchingPuzzles(catalogue.all, criteria, store.usedPuzzleIds).length;
+
   /// Saves [plan] as the new collection and starts its first cycle.
-  Future<TrainingCollection> createCollection(CollectionPlan plan) async {
+  /// [reason] replaces the automatic explanation (custom collections).
+  Future<TrainingCollection> createCollection(
+    CollectionPlan plan, {
+    String? reason,
+  }) async {
     final number = store.collections.length + 1;
     final seed = DateTime.now().millisecondsSinceEpoch & 0x7fffffff;
     final c = TrainingCollection(
@@ -249,7 +268,7 @@ class TrainingController extends ChangeNotifier {
       number: number,
       puzzles: plan.puzzles,
       targetRating: plan.center,
-      meta: plan.toMeta(nextAdjustment.reason),
+      meta: plan.toMeta(reason ?? nextAdjustment.reason),
       cycles: [
         TrainingCycle(
           number: 1,
