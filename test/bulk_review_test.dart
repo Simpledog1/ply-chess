@@ -123,4 +123,42 @@ void main() {
     expect(r.message, contains('Analyse'));
     expect(store.games, isEmpty);
   });
+
+  test('a search stopped by other analysis is retried, not skipped', () async {
+    final r = reviewer(api([games.first]));
+    transport.holdSearch = true;
+    final run = r.start(ChessSite.lichess, 'Ply_Tester', 10);
+    // Wait for the first search, then interrupt it as live analysis would.
+    while (!transport.sent.any((c) => c.startsWith('go'))) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    // Only the first search is held: release as soon as it is stopped.
+    transport.lines.listen((l) {
+      if (l == 'bestmove d2d4') transport.holdSearch = false;
+    });
+    engine.stop();
+    await run;
+    expect(r.phase, BulkPhase.done);
+    expect(r.reviewed, 1);
+    expect(store.games.single.review?.complete, isTrue);
+  });
+
+  test('a game that keeps being interrupted ends as a failure', () async {
+    final r = reviewer(api([games.first]));
+    transport.holdSearch = true;
+    final run = r.start(ChessSite.lichess, 'Ply_Tester', 10);
+    var seen = 0;
+    while (r.running) {
+      final goes = transport.sent.where((c) => c.startsWith('go')).length;
+      if (goes > seen) {
+        seen = goes;
+        engine.stop();
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    await run;
+    expect(r.phase, BulkPhase.failed);
+    expect(r.message, contains('another analysis'));
+    expect(store.games.where((g) => g.review != null), isEmpty);
+  });
 }

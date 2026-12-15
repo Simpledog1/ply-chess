@@ -4,7 +4,11 @@ import '../chess/chess_game.dart';
 import '../engine/uci.dart';
 import '../online/online_games.dart';
 import '../storage/game_store.dart';
+import 'review.dart';
 import 'review_runner.dart';
+
+/// Tries per game when its search is interrupted by something else.
+const _attempts = 3;
 
 enum BulkPhase { idle, downloading, reviewing, done, stopped, failed }
 
@@ -91,15 +95,28 @@ class BulkReviewer extends ChangeNotifier {
       final e = _running = await engine();
       for (final g in todo) {
         if (_cancel) break;
-        final result = await runReview(
-          engine: e,
-          game: g.game,
-          depth: depth(),
-          resume: g.review,
-          isCancelled: () => _cancel,
-        );
-        // A stopped search leaves a partial review: never store it as done.
-        if (!result.complete) break;
+        // Live analysis on the Analyse screen can stop a search that is not
+        // ours: continue the same game a few times before giving up.
+        GameReview? partial = g.review;
+        GameReview? result;
+        for (var attempt = 0; attempt < _attempts && !_cancel; attempt++) {
+          result = await runReview(
+            engine: e,
+            game: g.game,
+            depth: depth(),
+            resume: partial,
+            isCancelled: () => _cancel,
+          );
+          if (result.complete) break;
+          partial = result;
+        }
+        if (_cancel) break;
+        if (result == null || !result.complete) {
+          return _end(
+            BulkPhase.failed,
+            'The engine was busy with another analysis. Try again.',
+          );
+        }
         await store.upsert(g.copyWith(review: result));
         reviewed++;
         notifyListeners();
