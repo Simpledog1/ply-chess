@@ -17,8 +17,8 @@ class BulkReviewer extends ChangeNotifier {
     required this.engine,
     required this.depth,
     this.busy,
-    HttpGet? get,
-  }) : _get = get;
+    this._get,
+  });
 
   final GameStore store;
   final Future<UciEngine> Function() engine;
