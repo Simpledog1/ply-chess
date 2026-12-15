@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../analysis/insights.dart';
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
+import '../training/weakness_themes.dart';
 import 'insights_setup.dart';
+import 'training/training_screen.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -538,6 +540,44 @@ class _WeaknessTile extends StatelessWidget {
   final WeaknessStat w;
   final int games;
 
+  /// Opens a custom puzzle collection for this weakness.
+  void _train(BuildContext context) {
+    final s = Services.of(context);
+    final t = s.training;
+    final prof = t.profile;
+    final messenger = ScaffoldMessenger.of(context);
+    if (prof == null || !prof.calibrated) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Set up Puzzle Training first, then come back and press Train this.',
+          ),
+        ),
+      );
+      s.tab.value = 1;
+      return;
+    }
+    if (t.active != null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Finish your current collection in Training before starting '
+            'another.',
+          ),
+        ),
+      );
+      s.tab.value = 1;
+      return;
+    }
+    final criteria = criteriaForWeakness(w.title, prof.estimate);
+    if (criteria == null) return;
+    openCustomCollection(
+      context,
+      initial: criteria,
+      onCreated: () => s.tab.value = 1,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -590,6 +630,15 @@ class _WeaknessTile extends StatelessWidget {
             ),
           ],
           Text(w.description, style: theme.textTheme.bodySmall),
+          if (ev == Evidence.recurring && themesForWeakness(w.title).isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _train(context),
+                icon: const Icon(Icons.extension_outlined, size: 18),
+                label: const Text('Train this'),
+              ),
+            ),
         ],
       ),
     );

@@ -32,8 +32,19 @@ Future<void> settle(WidgetTester tester, bool Function() done) async {
   await tester.pump();
 }
 
+/// The report's stat tiles overflow in the test font (Ahem): not what these
+/// tests are about.
+void ignoreOverflow() {
+  final onError = FlutterError.onError;
+  FlutterError.onError = (d) {
+    if (!d.exceptionAsString().contains('overflowed')) onError!(d);
+  };
+  addTearDown(() => FlutterError.onError = onError);
+}
+
 void main() {
   late Directory dir;
+  late ValueNotifier<int> tab;
   setUp(() => dir = Directory.systemTemp.createTempSync('ply_ins_setup'));
   tearDown(() => dir.deleteSync(recursive: true));
 
@@ -41,6 +52,7 @@ void main() {
     WidgetTester tester, {
     int reviewed = 0,
     Profile? profile,
+    TrainingController? training,
   }) async {
     tester.view.physicalSize = const Size(1400, 1400);
     tester.view.devicePixelRatio = 1;
@@ -57,6 +69,7 @@ void main() {
       ]);
     });
     final spy = SpyReviewer(store);
+    tab = ValueNotifier(3);
     await tester.pumpWidget(
       Services(
         store: store,
@@ -68,11 +81,13 @@ void main() {
           settings: settings,
         ),
         browser: GamesBrowser(settings: settings),
-        training: TrainingController(
-          catalogue: PuzzleCatalogue(dir),
-          store: TrainingStore(dir),
-        ),
-        tab: ValueNotifier(3),
+        training:
+            training ??
+            TrainingController(
+              catalogue: PuzzleCatalogue(dir),
+              store: TrainingStore(dir),
+            ),
+        tab: tab,
         bulk: spy,
         child: const MaterialApp(home: Scaffold(body: InsightsScreen())),
       ),
@@ -150,13 +165,7 @@ void main() {
   testWidgets('with enough reviewed games the report shows and Update is offered', (
     tester,
   ) async {
-    // The report's stat tiles overflow in the test font (Ahem): not what is
-    // being tested here.
-    final onError = FlutterError.onError;
-    FlutterError.onError = (d) {
-      if (!d.exceptionAsString().contains('overflowed')) onError!(d);
-    };
-    addTearDown(() => FlutterError.onError = onError);
+    ignoreOverflow();
     final (spy, _, _) = await open(
       tester,
       reviewed: 5,
@@ -167,5 +176,87 @@ void main() {
     await tester.tap(find.text('Update'));
     await settle(tester, () => spy.calls.isNotEmpty);
     expect(spy.calls, [(ChessSite.lichess, 'Ann', 100)]);
+  });
+
+  group('Train this', () {
+    Future<TrainingController> trained(
+      WidgetTester tester, {
+      required bool profile,
+    }) async {
+      // Built in real time: its save queue must not live in fake time.
+      late TrainingController c;
+      await tester.runAsync(() async {
+        final catalogue = PuzzleCatalogue(dir);
+        c = TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        );
+        await catalogue.load(
+          starterCsv: File(
+            'assets/puzzles/lichess_starter.csv',
+          ).readAsStringSync(),
+        );
+        if (profile) {
+          await c.createProfile(source: RatingSource.lichess, rating: 1500);
+          await c.skipCalibration();
+        }
+      });
+      return c;
+    }
+
+    testWidgets('a recurring weakness opens the builder pre-filled', (
+      tester,
+    ) async {
+      ignoreOverflow();
+      final c = await trained(tester, profile: true);
+      await open(
+        tester,
+        reviewed: 40,
+        training: c,
+        profile: Profile(site: ChessSite.lichess, username: 'Ann'),
+      );
+      await tester.ensureVisible(find.text('Train this'));
+      await tester.tap(find.text('Train this'));
+      await tester.pumpAndSettle();
+      expect(find.text('Custom collection'), findsWidgets);
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Defensive move'))
+            .selected,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('custom-size')))
+            .controller!
+            .text,
+        '50',
+      );
+    });
+
+    testWidgets('only recurring weaknesses offer Train this', (tester) async {
+      ignoreOverflow();
+      final c = await trained(tester, profile: true);
+      await open(tester, reviewed: 5, training: c);
+      expect(find.text('Train this'), findsNothing);
+    });
+
+    testWidgets('without a training profile it explains and goes to Training', (
+      tester,
+    ) async {
+      ignoreOverflow();
+      final c = await trained(tester, profile: false);
+      await open(
+        tester,
+        reviewed: 40,
+        training: c,
+        profile: Profile(site: ChessSite.lichess, username: 'Ann'),
+      );
+      await tester.ensureVisible(find.text('Train this'));
+      await tester.tap(find.text('Train this'));
+      await tester.pump();
+      expect(find.textContaining('Set up Puzzle Training first'), findsOneWidget);
+      expect(tab.value, 1);
+    });
   });
 }
