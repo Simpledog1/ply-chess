@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../analysis/insights.dart';
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
+import 'insights_setup.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -215,12 +216,22 @@ class InsightsScreen extends StatelessWidget {
                           style: muted,
                         ),
                         const SizedBox(height: 14),
-                        if (ins.reviewedGames == 0) ...[
-                          _EmptyInsights(
-                            hasGames: s.store.games.isNotEmpty,
-                            hasNames: s.settings.myNames.isNotEmpty,
-                          ),
+                        if (s.bulk != null)
+                          if (ins.reviewedGames < minGamesForInsights)
+                            const InsightsSetupCard()
+                          else
+                            InsightsUpdateRow(reviewedGames: ins.reviewedGames),
+                        if (s.bulk != null &&
+                            (ins.reviewedGames < minGamesForInsights ||
+                                s.settings.profile != null))
                           const SizedBox(height: 12),
+                        if (ins.reviewedGames == 0) ...[
+                          if (s.bulk == null)
+                            _EmptyInsights(
+                              hasGames: s.store.games.isNotEmpty,
+                              hasNames: s.settings.myNames.isNotEmpty,
+                            ),
+                          if (s.bulk == null) const SizedBox(height: 12),
                           pinned,
                         ] else ...[
                           _Focus(ins),

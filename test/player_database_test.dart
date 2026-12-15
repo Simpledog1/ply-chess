@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ply/analysis/bulk_review.dart';
 import 'package:ply/engine/engine_service.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/online/online_games.dart';
@@ -17,6 +16,8 @@ import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
 import 'package:ply/ui/player_database_screen.dart';
 import 'package:ply/ui/services.dart';
+
+import 'bulk_spy.dart';
 
 String pgn(int i, String white, String black, String result, String extra) =>
     '[Event "g$i"]\n[White "$white"]\n[Black "$black"]\n[Result "$result"]\n'
@@ -132,8 +133,23 @@ void main() {
       await tester.tap(find.text('Review my games'), warnIfMissed: false);
       await tester.pumpAndSettle();
       await tester.tap(find.text('50 games'));
-      await tester.pump();
+      // Turning on local history writes a file: real time, not fake time.
+      for (var i = 0; i < 100 && spy.calls.isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
       expect(spy.calls, [(ChessSite.lichess, 'Ann', 50)]);
+      expect(Settings(dir).saveHistory, isFalse); // a fresh object: not loaded
+      expect(
+        (await tester.runAsync(() async {
+          final s = Settings(dir);
+          await s.load();
+          return s.saveHistory;
+        })),
+        isTrue,
+      );
     });
 
     testWidgets('is disabled while the Analyse screen is reviewing', (
@@ -153,20 +169,4 @@ void main() {
       expect(spy.calls, isEmpty);
     });
   });
-}
-
-/// Records what the screen asks for instead of reviewing anything.
-class SpyReviewer extends BulkReviewer {
-  SpyReviewer(GameStore store)
-    : super(
-        store: store,
-        engine: () async => throw StateError('not used'),
-        depth: () => 8,
-      );
-  final calls = <(ChessSite, String, int)>[];
-
-  @override
-  Future<void> start(ChessSite site, String username, int games) async {
-    calls.add((site, username, games));
-  }
 }

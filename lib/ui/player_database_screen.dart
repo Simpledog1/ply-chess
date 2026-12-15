@@ -6,6 +6,7 @@ import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import '../online/online_games.dart';
 import '../online/player_database.dart';
+import 'insights_setup.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -212,27 +213,13 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
     final waiting = s.analysis.reviewing;
     return [
       const SizedBox(height: 12),
-      if (bulk.running) ...[
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                bulk.phase == BulkPhase.downloading
-                    ? 'Getting games…'
-                    : 'Reviewing game ${bulk.reviewed + 1} of ${bulk.total}',
-              ),
-            ),
-            TextButton(onPressed: bulk.stop, child: const Text('Stop')),
-          ],
-        ),
-        LinearProgressIndicator(
-          value: bulk.total == 0 ? null : bulk.reviewed / bulk.total,
-        ),
-      ] else ...[
+      if (bulk.running)
+        BulkProgress(bulk: bulk)
+      else ...[
         PopupMenuButton<int>(
           enabled: !waiting,
           tooltip: 'Review my games',
-          onSelected: (n) => bulk.start(_db.site, name, n),
+          onSelected: (n) => startBulkReview(s, _db.site, name, n),
           itemBuilder: (_) => [
             for (final n in const [25, 50, 100, 200])
               PopupMenuItem(value: n, child: Text('$n games')),
@@ -259,7 +246,8 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
         else
           Text(
             'Reviews the games with the engine so Insights can find '
-            'patterns. This takes a few minutes.',
+            'patterns, and saves them on this PC (turns on local history). '
+            'This takes a few minutes.',
             style: muted,
           ),
       ],
