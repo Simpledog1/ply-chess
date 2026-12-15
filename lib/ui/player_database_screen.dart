@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/material.dart';
 
+import '../analysis/bulk_review.dart';
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import '../online/online_games.dart';
@@ -74,7 +75,11 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Player database')),
       body: ListenableBuilder(
-        listenable: _db,
+        listenable: Listenable.merge([
+          _db,
+          Services.of(context).bulk,
+          Services.of(context).analysis,
+        ]),
         builder: (context, _) {
           final all = [
             for (final g in _db.games)
@@ -189,8 +194,76 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
             _db.error!,
             style: muted?.copyWith(color: theme.colorScheme.error),
           ),
+        ..._reviewRow(context, muted),
       ],
     );
+  }
+
+  /// "Review my games": engine-reviews the downloaded player's recent games
+  /// so Insights can use them.
+  List<Widget> _reviewRow(BuildContext context, TextStyle? muted) {
+    final s = Services.of(context);
+    final bulk = s.bulk;
+    final name = _db.name;
+    if (bulk == null || name == null || _db.loading || _db.games.isEmpty) {
+      return const [];
+    }
+    final theme = Theme.of(context);
+    final waiting = s.analysis.reviewing;
+    return [
+      const SizedBox(height: 12),
+      if (bulk.running) ...[
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                bulk.phase == BulkPhase.downloading
+                    ? 'Getting games…'
+                    : 'Reviewing game ${bulk.reviewed + 1} of ${bulk.total}',
+              ),
+            ),
+            TextButton(onPressed: bulk.stop, child: const Text('Stop')),
+          ],
+        ),
+        LinearProgressIndicator(
+          value: bulk.total == 0 ? null : bulk.reviewed / bulk.total,
+        ),
+      ] else ...[
+        PopupMenuButton<int>(
+          enabled: !waiting,
+          tooltip: 'Review my games',
+          onSelected: (n) => bulk.start(_db.site, name, n),
+          itemBuilder: (_) => [
+            for (final n in const [25, 50, 100, 200])
+              PopupMenuItem(value: n, child: Text('$n games')),
+          ],
+          child: IgnorePointer(
+            child: FilledButton.tonalIcon(
+              onPressed: waiting ? null : () {},
+              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              label: const Text('Review my games'),
+            ),
+          ),
+        ),
+        if (waiting)
+          Text('Finish the review on the Analyse screen first.', style: muted)
+        else if (bulk.message != null)
+          Text(
+            bulk.message!,
+            style: muted?.copyWith(
+              color: bulk.phase == BulkPhase.failed
+                  ? theme.colorScheme.error
+                  : null,
+            ),
+          )
+        else
+          Text(
+            'Reviews the games with the engine so Insights can find '
+            'patterns. This takes a few minutes.',
+            style: muted,
+          ),
+      ],
+    ];
   }
 
   List<Widget> _report(BuildContext context, List<PlayerGame> games) {

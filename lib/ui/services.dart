@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../analysis/bulk_review.dart';
 import '../audio/sound_service.dart';
 import '../engine/engine_service.dart';
 import '../online/games_browser.dart';
@@ -22,11 +23,15 @@ class Services extends InheritedWidget {
     required this.tab,
     this.sound,
     this.profiles,
+    this.bulk,
     required super.child,
   });
 
   /// Cached public player profiles (null in most tests).
   final ProfileStore? profiles;
+
+  /// Reviews downloaded games in the background (null in most tests).
+  final BulkReviewer? bulk;
 
   /// The app's sound player (null in tests).
   final SoundService? sound;
