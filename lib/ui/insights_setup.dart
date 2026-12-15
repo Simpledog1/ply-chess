@@ -1,0 +1,333 @@
+import 'package:flutter/material.dart';
+
+import '../analysis/bulk_review.dart';
+import '../online/online_games.dart';
+import 'services.dart';
+import 'theme.dart';
+
+/// Starts a bulk review. Reviewed games are saved on this PC (that is what
+/// feeds Insights), so local history is turned on first.
+Future<void> startBulkReview(
+  Services s,
+  ChessSite site,
+  String username,
+  int games,
+) async {
+  final bulk = s.bulk;
+  if (bulk == null) return;
+  if (!s.settings.saveHistory) {
+    await s.settings.update((x) => x.saveHistory = true);
+  }
+  await bulk.start(site, username, games);
+}
+
+const _counts = [25, 50, 100, 200];
+
+/// Rough time: about 20 seconds a game at depth 14, scaled by depth.
+int estimateMinutes(int games, int depth) =>
+    (games * 20 * (depth / 14) / 60).ceil().clamp(1, 100000);
+
+/// Insights with nothing to show yet: pick an account, how many games,
+/// press Start. Ply downloads, reviews and saves them.
+class InsightsSetupCard extends StatefulWidget {
+  const InsightsSetupCard({super.key, this.onDone});
+
+  /// Called when a run finishes (used to close "Change account").
+  final VoidCallback? onDone;
+
+  @override
+  State<InsightsSetupCard> createState() => _InsightsSetupCardState();
+}
+
+class _InsightsSetupCardState extends State<InsightsSetupCard> {
+  final _name = TextEditingController();
+  ChessSite _site = ChessSite.chessCom;
+  int _games = 100;
+  String? _error;
+  bool _ready = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_ready) return;
+    _ready = true;
+    final settings = Services.of(context).settings;
+    final p = settings.profile ?? settings.profiles.firstOrNull;
+    if (p != null) {
+      _site = p.site;
+      _name.text = p.username;
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    final s = Services.of(context);
+    final String name;
+    try {
+      name = checkUsername(_name.text);
+    } on OnlineException catch (e) {
+      setState(() => _error = e.message);
+      return;
+    }
+    setState(() => _error = null);
+    await s.settings.useProfile(_site, name);
+    await startBulkReview(s, _site, name, _games);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Services.of(context);
+    final bulk = s.bulk!;
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    return ListenableBuilder(
+      listenable: bulk,
+      builder: (context, _) {
+        final others = [
+          for (final pr in s.settings.profiles)
+            if (pr.site != _site ||
+                pr.username.toLowerCase() != _name.text.trim().toLowerCase())
+              pr,
+        ];
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: p.cardBox(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Set up Insights', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                'Ply downloads your recent public games, reviews them with '
+                'the engine and shows what keeps going wrong. The games and '
+                'reviews are saved on this PC.',
+                style: muted,
+              ),
+              const SizedBox(height: 14),
+              if (bulk.running)
+                BulkProgress(bulk: bulk)
+              else ...[
+                Text('1. Your account', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SegmentedButton<ChessSite>(
+                      showSelectedIcon: false,
+                      segments: [
+                        for (final site in ChessSite.values)
+                          ButtonSegment(value: site, label: Text(site.label)),
+                      ],
+                      selected: {_site},
+                      onSelectionChanged: (v) =>
+                          setState(() => _site = v.first),
+                    ),
+                    SizedBox(
+                      width: 240,
+                      child: TextField(
+                        controller: _name,
+                        decoration: const InputDecoration(
+                          labelText: 'Username',
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => setState(() => _error = null),
+                        onSubmitted: (_) => _go(),
+                      ),
+                    ),
+                  ],
+                ),
+                if (others.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final pr in others)
+                        ActionChip(
+                          label: Text('${pr.username} · ${pr.site.label}'),
+                          onPressed: () => setState(() {
+                            _site = pr.site;
+                            _name.text = pr.username;
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _error!,
+                      style: muted?.copyWith(color: theme.colorScheme.error),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                Text('2. How many games?', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final n in _counts)
+                      ChoiceChip(
+                        label: Text('$n games'),
+                        selected: _games == n,
+                        onSelected: (_) => setState(() => _games = n),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'About ${estimateMinutes(_games, s.settings.reviewDepth)} '
+                  'min. 100 is a good start; you can add more later.',
+                  style: muted,
+                ),
+                const SizedBox(height: 14),
+                Text('3. Start', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _go,
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Start'),
+                    ),
+                    if (bulk.phase == BulkPhase.failed) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: _go,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ],
+                ),
+                if (bulk.message != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      bulk.message!,
+                      style: bulk.phase == BulkPhase.failed
+                          ? muted?.copyWith(color: theme.colorScheme.error)
+                          : muted,
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  'You can also review a game yourself on Analyze.',
+                  style: muted,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// "Reviewing game X of N", a bar and Stop.
+class BulkProgress extends StatelessWidget {
+  const BulkProgress({super.key, required this.bulk});
+  final BulkReviewer bulk;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              bulk.phase == BulkPhase.downloading
+                  ? 'Getting games…'
+                  : 'Reviewing game ${bulk.reviewed + 1} of ${bulk.total}',
+            ),
+          ),
+          TextButton(onPressed: bulk.stop, child: const Text('Stop')),
+        ],
+      ),
+      LinearProgressIndicator(
+        value: bulk.total == 0 ? null : bulk.reviewed / bulk.total,
+      ),
+    ],
+  );
+}
+
+/// Above a working report: whose games it is based on, with Update and
+/// Change account.
+class InsightsUpdateRow extends StatefulWidget {
+  const InsightsUpdateRow({super.key, required this.reviewedGames});
+  final int reviewedGames;
+
+  @override
+  State<InsightsUpdateRow> createState() => _InsightsUpdateRowState();
+}
+
+class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
+  bool _changing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Services.of(context);
+    final bulk = s.bulk!;
+    final profile = s.settings.profile;
+    if (profile == null) return const SizedBox.shrink();
+    if (_changing) {
+      return InsightsSetupCard(
+        onDone: () => setState(() => _changing = false),
+      );
+    }
+    final p = PlyPalette.of(context);
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: p.muted,
+    );
+    return ListenableBuilder(
+      listenable: bulk,
+      builder: (context, _) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: p.cardBox(),
+        child: bulk.running
+            ? BulkProgress(bulk: bulk)
+            : Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Based on ${profile.site.label} · ${profile.username} · '
+                    '${widget.reviewedGames} games',
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        startBulkReview(s, profile.site, profile.username, 100),
+                    child: const Text('Update'),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _changing = true),
+                    child: const Text('Change account'),
+                  ),
+                  if (bulk.message != null)
+                    Text(
+                      bulk.message!,
+                      style: bulk.phase == BulkPhase.failed
+                          ? muted?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            )
+                          : muted,
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}

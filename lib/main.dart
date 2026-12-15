@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'analysis/bulk_review.dart';
 import 'analysis/openings.dart';
 import 'audio/sound_service.dart';
 import 'engine/engine_service.dart';
@@ -62,6 +63,12 @@ Future<void> main() async {
     settings: settings,
     sound: sound,
   );
+  final bulk = BulkReviewer(
+    store: store,
+    engine: () => engine.engine,
+    depth: () => settings.reviewDepth,
+    busy: () => analysis.reviewing,
+  );
   LicenseRegistry.addLicense(bundledLicenses);
   unawaited(precachePieces());
   // Opening names / theory detection load in a background isolate.
@@ -81,6 +88,7 @@ Future<void> main() async {
       ),
       sound: sound,
       profiles: profiles,
+      bulk: bulk,
       tab: ValueNotifier(0),
       child: const PlyApp(),
     ),

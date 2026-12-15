@@ -7,6 +7,7 @@ import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/online/online_games.dart';
 import 'package:ply/training/puzzle.dart';
+import 'package:ply/training/custom_collection.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
 import 'package:ply/training/puzzle_solver.dart';
 import 'package:ply/training/recommender.dart';
@@ -405,6 +406,31 @@ void main() {
         stepDelay: const Duration(milliseconds: 5),
       );
     }
+
+    test('custom: plan, count and create keep the reason', () async {
+      final c = await open();
+      await c.createProfile(source: RatingSource.lichess, rating: 1500);
+      const crit = CustomCriteria(size: 20, minRating: 1000, maxRating: 2000);
+      expect(c.countMatching(crit), greaterThanOrEqualTo(20));
+      expect(
+        c.countMatching(crit),
+        matchingPuzzles(c.catalogue.all, crit, c.store.usedPuzzleIds).length,
+      );
+      final plan = c.planCustom(crit, seed: 3);
+      expect(plan, isA<CollectionPlan>());
+      expect((plan as CollectionPlan).puzzles, hasLength(20));
+      final col = await c.createCollection(plan, reason: 'Custom collection');
+      expect(col.meta['reason'], 'Custom collection');
+      expect(c.active!.cycles, hasLength(1));
+    });
+
+    test('custom: automatic planning keeps its own reason', () async {
+      final c = await open();
+      await c.createProfile(source: RatingSource.lichess, rating: 1500);
+      final plan = c.planCollection(50, seed: 3) as CollectionPlan;
+      final col = await c.createCollection(plan);
+      expect(col.meta['reason'], isNot('Custom collection'));
+    });
 
     test('calibration, a collection, and resuming after restart', () async {
       final c = await open();

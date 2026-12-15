@@ -3,7 +3,7 @@
 ; Then:                 ISCC.exe installer\ply.iss
 ; Output:               build\installer\Ply-Setup-<version>.exe
 
-#define AppVersion "1.7.0"
+#define AppVersion "1.8.0"
 
 [Setup]
 ; Keep this AppId fixed so new versions upgrade the existing install.

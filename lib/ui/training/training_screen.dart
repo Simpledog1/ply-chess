@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../chess/chess_game.dart';
+import '../../training/custom_collection.dart';
 import '../../training/endgames.dart';
 import '../../training/puzzle.dart';
 import '../../training/puzzle_solver.dart';
@@ -24,6 +25,7 @@ part 'training_progress.dart';
 part 'training_solve.dart';
 part 'training_results.dart';
 part 'training_dialogs.dart';
+part 'training_custom.dart';
 
 /// Rebuilds every Training widget that calls [_watch] when training state
 /// changes (const widgets included), like the analysis screen does.
@@ -648,7 +650,19 @@ class _NewCollectionState extends State<_NewCollection> {
                 value: size,
                 onChanged: (v) => setState(() => _size = v),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => openCustomCollection(
+                    context,
+                    onCreated: widget.onCreated,
+                  ),
+                  icon: const Icon(Icons.tune),
+                  label: const Text('Custom collection'),
+                ),
+              ),
+              const SizedBox(height: 4),
               if (plan is CollectionPlan) ...[
                 _PlanPreview(plan),
                 const SizedBox(height: 12),

@@ -219,6 +219,115 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
   });
+  customCollectionTests();
+}
+
+/// Opens Training on a calibrated profile, ready for a new collection.
+Future<(WidgetTester, TrainingController)> _customHarness(
+  WidgetTester tester,
+) async {
+  final dir = Directory.systemTemp.createTempSync('ply_custom_ui');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final settings = Settings(dir);
+  final store = GameStore(dir);
+  final engine = EngineService();
+  final catalogue = PuzzleCatalogue(dir);
+  await tester.runAsync(
+    () => catalogue.load(
+      starterCsv: File('assets/puzzles/lichess_starter.csv').readAsStringSync(),
+    ),
+  );
+  final tab = ValueNotifier(1);
+  final training = TrainingController(
+    catalogue: catalogue,
+    store: TrainingStore(dir),
+    replyDelay: Duration.zero,
+  );
+  tester.view.physicalSize = const Size(1440, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Services(
+      store: store,
+      settings: settings,
+      engine: engine,
+      analysis: AnalysisController(
+        engine: engine,
+        store: store,
+        settings: settings,
+      ),
+      browser: GamesBrowser(settings: settings),
+      training: training,
+      tab: tab,
+      child: const PlyApp(),
+    ),
+  );
+  await tester.runAsync(() async {
+    await training.createProfile(source: RatingSource.lichess, rating: 1500);
+    await training.skipCalibration();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  });
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  return (tester, training);
+}
+
+void customCollectionTests() {
+  testWidgets('custom collection: pick a theme, see the count, create', (
+    tester,
+  ) async {
+    final (_, training) = await _customHarness(tester);
+    await tester.tap(find.text('Custom collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('custom-size')), '20');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
+    expect(find.textContaining(RegExp(r'\d+ puzzles match')), findsOneWidget);
+    await tester.ensureVisible(find.text('Create collection and start cycle 1'));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Create collection and start cycle 1'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    final c = training.active!;
+    expect(c.puzzles, hasLength(20));
+    expect(c.puzzles.every((p) => p.themes.contains('fork')), isTrue);
+    expect(c.meta['reason'], 'Custom collection');
+  });
+
+  testWidgets('custom collection: an invalid range blocks create', (
+    tester,
+  ) async {
+    await _customHarness(tester);
+    await tester.tap(find.text('Custom collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('custom-min')), '2000');
+    await tester.enterText(find.byKey(const Key('custom-max')), '1000');
+    await tester.pump();
+    expect(find.textContaining('lowest rating is above'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Create collection and start cycle 1'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('custom collection: too few puzzles offers a download', (
+    tester,
+  ) async {
+    await _customHarness(tester);
+    await tester.tap(find.text('Custom collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('custom-size')), '1000');
+    await tester.enterText(find.byKey(const Key('custom-min')), '3100');
+    await tester.enterText(find.byKey(const Key('custom-max')), '3200');
+    await tester.pump();
+    expect(find.text('Not enough suitable puzzles'), findsOneWidget);
+    expect(find.text('Download puzzles'), findsOneWidget);
+  });
 }
 
 /// A legal move that is neither the expected move, a checkmate, a
