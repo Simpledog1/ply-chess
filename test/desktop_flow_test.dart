@@ -137,14 +137,16 @@ void main() {
     );
     await tester.pump();
 
-    // 1. Choose Lichess and enter the username, in the Game Analysis panel
+    // 1. Choose Lichess and enter the username, in the analysis panel
     // to the right of the board (not the top bar).
     final boardRect = tester.getRect(find.byType(ChessBoard));
     final loadRect = tester.getRect(find.text('Load games'));
     expect(loadRect.left, greaterThan(boardRect.right));
     expect(
       loadRect.top,
-      greaterThan(tester.getRect(find.text('Game Analysis')).bottom),
+      greaterThan(
+        tester.getRect(find.byTooltip('Your games and imports')).bottom,
+      ),
     );
     await tester.tap(find.text('Lichess'));
     await tester.pump();
@@ -165,7 +167,7 @@ void main() {
     expect(analysis.orientation.name, 'black');
 
     // 3. Analyse with the (scripted) engine.
-    await tester.tap(find.text('Analyse game'));
+    await tester.tap(find.text('Analyse'));
     for (
       var i = 0;
       i < 40 && (analysis.reviewing || analysis.review == null);
@@ -180,18 +182,25 @@ void main() {
     // classification table, key moments and learning points.
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(Tab), findsNothing);
-    expect(find.text('Game Analysis'), findsOneWidget);
+    expect(find.text('Report'), findsOneWidget);
     expect(find.text('Accuracy'), findsOneWidget);
     expect(find.byType(EvalGraph), findsOneWidget);
     final report = find
         .ancestor(of: find.text('Accuracy'), matching: find.byType(Scrollable))
         .first;
     await tester.scrollUntilVisible(
-      find.text('Allowed a forced mate'),
+      find.text('Learning points'),
       150,
       scrollable: report,
     );
     expect(find.text('Key moments'), findsOneWidget);
+    await tester.tap(find.text('Learning points')); // folded by default
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.scrollUntilVisible(
+      find.text('Allowed a forced mate'),
+      150,
+      scrollable: report,
+    );
     expect(find.text('Allowed a forced mate'), findsOneWidget);
 
     // 5. The graph follows navigation, and clicking it navigates.
@@ -215,12 +224,12 @@ void main() {
     expect(analysis.ply, 6);
     await tester.tap(find.text('Analysis'));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Played in the game'), findsOneWidget);
-    expect(find.text('This allows a forced checkmate.'), findsOneWidget);
+    expect(find.byTooltip('Your what-if move'), findsNothing);
+    expect(find.text('Allows a forced mate.'), findsOneWidget);
     analysis.goTo(5);
     await tester.pump(const Duration(milliseconds: 200));
     expect(analysis.lastMoveReview!.san, 'Bc4');
-    expect(find.text('This allows a forced checkmate.'), findsNothing);
+    expect(find.text('Allows a forced mate.'), findsNothing);
 
     // 7. What-if moves are labelled as such, rated in the background, shown
     // in the right panel's move list (not under the board), and can be
@@ -228,8 +237,8 @@ void main() {
     final gameBefore = analysis.game;
     analysis.userMove(Move.parse('g7g6')!);
     await tester.pump();
-    expect(find.text('Your what-if move'), findsOneWidget);
-    expect(find.text('What-if line'), findsOneWidget);
+    expect(find.byTooltip('Your what-if move'), findsOneWidget);
+    expect(find.byTooltip('Back to game (Esc)'), findsOneWidget);
     for (var i = 0; i < 20 && analysis.lastMoveReview == null; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -243,7 +252,7 @@ void main() {
       'Bg7',
     ]);
     final board = tester.getRect(find.byType(ChessBoard));
-    final back = tester.getRect(find.text('Back to game'));
+    final back = tester.getRect(find.byTooltip('Back to game (Esc)'));
     expect(back.left, greaterThan(board.right)); // right-hand panel
     expect(back.top, lessThan(board.bottom)); // not below the board
     // Clicking a what-if move shows its position.
@@ -254,15 +263,15 @@ void main() {
     expect(analysis.ply, 7);
     expect(analysis.position.fen, analysis.variation!.positionAt(7).fen);
     expect(analysis.onWhatIf, isTrue);
-    await tester.ensureVisible(find.text('Back to game'));
+    await tester.ensureVisible(find.byTooltip('Back to game (Esc)'));
     await tester.pump();
-    await tester.tap(find.text('Back to game'));
+    await tester.tap(find.byTooltip('Back to game (Esc)'));
     await tester.pump(const Duration(milliseconds: 200));
     expect(analysis.variation, isNull);
     expect(analysis.ply, 5);
     expect(analysis.game, same(gameBefore));
     expect(analysis.review!.matches(analysis.game), isTrue);
-    expect(find.text('What-if line'), findsNothing);
+    expect(find.byTooltip('Back to game (Esc)'), findsNothing);
 
     // 8. Closing the app shuts the engine down.
     await tester.runAsync(() => engine.engine.then((e) => e.dispose()));

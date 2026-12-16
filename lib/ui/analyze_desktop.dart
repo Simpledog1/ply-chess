@@ -130,75 +130,33 @@ class _SidePanelState extends State<_SidePanel> {
       _lastShown = '';
     }
 
-    final p = PlyPalette.of(context);
-    final theme = Theme.of(context);
     void show(_View v) => setState(() => _view = v);
+    final reviewed = a.review?.analysedCount ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // A. Header.
-        Container(
-          margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: PlyPalette.of(context).raised,
-            borderRadius: BorderRadius.circular(8),
+        _PanelToolbar(
+          games: view == _View.games,
+          onGames: () => show(
+            view == _View.games && a.game.length > 0
+                ? _View.report
+                : _View.games,
           ),
-          child: Text(
-            'Game Analysis',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              color: PlyPalette.of(context).text,
-              fontWeight: FontWeight.w600,
+        ),
+        if (a.reviewing)
+          Tooltip(
+            message:
+                'Analysing $reviewed of ${a.game.length + 1} positions · '
+                'depth ${a.reviewingDepth}',
+            child: LinearProgressIndicator(
+              value: reviewed / (a.game.length + 1),
             ),
           ),
+        PlyTabs<_View>(
+          tabs: const {_View.report: 'Report', _View.analysis: 'Analysis'},
+          selected: view,
+          onSelected: show,
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: 'Your games and imports',
-                isSelected: view == _View.games,
-                onPressed: () => show(
-                  view == _View.games && a.game.length > 0
-                      ? _View.report
-                      : _View.games,
-                ),
-                icon: const Icon(Icons.arrow_back),
-                selectedIcon: const Icon(Icons.list_alt),
-              ),
-              const _ReviewAction(),
-              const Spacer(),
-              const _IconRow(compact: true),
-            ],
-          ),
-        ),
-        // B. Report / Analysis.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
-          child: SegmentedButton<_View>(
-            showSelectedIcon: false,
-            emptySelectionAllowed: true,
-            segments: const [
-              ButtonSegment(
-                value: _View.report,
-                label: Text('Report'),
-                icon: Icon(Icons.assessment_outlined, size: 18),
-              ),
-              ButtonSegment(
-                value: _View.analysis,
-                label: Text('Analysis'),
-                icon: Icon(Icons.manage_search, size: 18),
-              ),
-            ],
-            selected: {if (view != _View.games) view},
-            onSelectionChanged: (v) {
-              if (v.isNotEmpty) show(v.first);
-            },
-          ),
-        ),
-        Divider(height: 1, color: p.line),
         Expanded(
           child: switch (view) {
             _View.games => const _GamesView(),
@@ -206,14 +164,55 @@ class _SidePanelState extends State<_SidePanel> {
             _View.analysis => _AnalysisView(currentKey: _currentKey),
           },
         ),
-        Container(color: p.raised, child: const _Controls()),
+        const Divider(),
+        const _Controls(),
       ],
     );
   }
 }
 
-/// The analysis action that fits the game's state: analyse, resume, stop,
-/// or a deeper review.
+/// The desktop panel's one row of controls: games, the analysis action,
+/// flip, live engine and everything else.
+class _PanelToolbar extends StatelessWidget {
+  const _PanelToolbar({required this.games, required this.onGames});
+  final bool games;
+  final VoidCallback onGames;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = watchAnalysis(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.sm,
+        vertical: Space.xs,
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Your games and imports',
+            isSelected: games,
+            onPressed: onGames,
+            icon: const Icon(Icons.arrow_back),
+            selectedIcon: const Icon(Icons.list_alt),
+          ),
+          const SizedBox(width: Space.xs),
+          const _ReviewAction(),
+          const Spacer(),
+          IconButton(
+            tooltip: 'Flip board (F)',
+            onPressed: a.flip,
+            icon: const Icon(Icons.swap_vert),
+          ),
+          const _EngineToggle(),
+          _MoreMenu(a: a, full: true),
+        ],
+      ),
+    );
+  }
+}
+
+/// The analysis action that fits the game's state: analyse, resume or stop.
+/// A deeper review is in the More menu.
 class _ReviewAction extends StatelessWidget {
   const _ReviewAction();
 
@@ -221,34 +220,25 @@ class _ReviewAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = watchAnalysis(context);
     final r = a.review;
-    final deep = a.settings.deepReviewDepth;
     if (a.reviewing) {
-      return IconButton(
-        tooltip: 'Stop the analysis',
+      return TextButton.icon(
         onPressed: a.cancelReview,
-        icon: const Icon(Icons.stop_circle_outlined),
+        icon: const Icon(Icons.stop, size: 18),
+        label: const Text('Stop'),
       );
     }
-    if (r == null || r.analysedCount == 0) {
-      return IconButton(
-        tooltip: a.game.length == 0 ? 'Open a game first' : 'Analyse game',
-        onPressed: a.game.length == 0 ? null : a.startReview,
-        icon: const Icon(Icons.query_stats),
-      );
-    }
-    if (!r.complete) {
-      return IconButton(
-        tooltip: 'Resume the analysis',
-        onPressed: a.startReview,
-        icon: const Icon(Icons.play_circle_outline),
-      );
-    }
-    return IconButton(
-      tooltip: r.depth < deep
-          ? 'Deeper review (depth $deep, slower)'
-          : 'Analysed at depth ${r.depth}',
-      onPressed: r.depth < deep ? () => a.startReview(depth: deep) : null,
-      icon: const Icon(Icons.refresh),
+    if (r != null && r.complete) return const SizedBox.shrink();
+    final resume = r != null && r.analysedCount > 0;
+    final none = a.game.length == 0;
+    return Tooltip(
+      message: none
+          ? 'Open a game first'
+          : 'Stockfish rates every move at depth ${a.settings.reviewDepth}',
+      child: FilledButton.icon(
+        onPressed: none ? null : a.startReview,
+        icon: const Icon(Icons.query_stats, size: 18),
+        label: Text(resume ? 'Resume' : 'Analyse'),
+      ),
     );
   }
 }
@@ -315,25 +305,17 @@ class _ReportView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = watchAnalysis(context);
-    final theme = Theme.of(context);
-    final p = PlyPalette.of(context);
     final r = a.review;
     final has = r != null && r.analysedCount > 0;
     final hide = a.settings.hideClassifications;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      padding: const EdgeInsets.all(Space.md),
       children: [
         const _GameTitle(),
-        const SizedBox(height: 8),
-        if (a.reviewing || !(r?.complete ?? false)) ...[
-          const _AnalyseButton(),
-          const SizedBox(height: 10),
-        ],
+        const SizedBox(height: Space.sm),
         if (has) ...[
-          Container(
-            height: 96,
-            padding: const EdgeInsets.all(4),
-            decoration: p.cardBox(),
+          SizedBox(
+            height: 88,
             child: Tooltip(
               message:
                   'White\'s winning chances over the game. Dots mark '
@@ -346,17 +328,11 @@ class _ReportView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: Space.md),
           const _Accuracies(),
-          if (!hide) ...[const SizedBox(height: 10), const _ClassTable()],
+          if (!hide) ...[const SizedBox(height: Space.md), const _ClassTable()],
         ],
-        const SizedBox(height: 4),
         const _GameReview(summary: false),
-        if (!has && a.game.length == 0)
-          Text(
-            'Open a game from Your games (the arrow above).',
-            style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
-          ),
       ],
     );
   }
@@ -367,7 +343,7 @@ String _playerName(ChessGame g, Side s) {
   return n == null || n == '?' ? (s == Side.white ? 'White' : 'Black') : n;
 }
 
-/// Each player's accuracy: White on a light cell, Black on a dark one.
+/// Each player's accuracy, side by side.
 class _Accuracies extends StatelessWidget {
   const _Accuracies();
 
@@ -377,56 +353,52 @@ class _Accuracies extends StatelessWidget {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final partial = !(a.review?.complete ?? false);
+    final muted = theme.textTheme.labelMedium?.copyWith(color: p.muted);
     Widget cell(Side s) {
       final acc = summarize(a.moveReviews, s).accuracy;
-      final white = s == Side.white;
-      final fg = white ? const Color(0xFF14181E) : const Color(0xFFE6E9EE);
       return Expanded(
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-          color: white ? const Color(0xFFE3E7EC) : const Color(0xFF0B0E12),
-          child: Column(
-            children: [
-              Text(
-                _playerName(a.game, s),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: fg.withValues(alpha: 0.7),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: s == Side.white ? Colors.white : Colors.black,
+                    border: Border.all(color: p.muted, width: 0.5),
+                  ),
                 ),
-              ),
-              Text(
-                acc == null ? '–' : '${acc.toStringAsFixed(1)}%',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: fg,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                const SizedBox(width: Space.xs),
+                Flexible(
+                  child: Text(
+                    _playerName(a.game, s),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+            Text(
+              acc == null ? '–' : '${acc.toStringAsFixed(1)}%',
+              style: theme.textTheme.headlineSmall,
+            ),
+          ],
         ),
       );
     }
 
-    return Container(
-      decoration: p.cardBox(),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Tooltip(
-              message: accuracyNote,
-              child: Text(
-                partial ? 'Accuracy (partial analysis)' : 'Accuracy',
-                style: theme.textTheme.titleSmall,
-              ),
-            ),
-          ),
-          Row(children: [cell(Side.white), cell(Side.black)]),
-        ],
-      ),
+    return Column(
+      children: [
+        Tooltip(
+          message: partial ? '$accuracyNote\nPartial analysis' : accuracyNote,
+          child: Text('Accuracy', style: muted),
+        ),
+        const SizedBox(height: Space.xs),
+        Row(children: [cell(Side.white), cell(Side.black)]),
+      ],
     );
   }
 }
@@ -445,16 +417,19 @@ class _ClassTable extends StatelessWidget {
     final w = summarize(a.moveReviews, Side.white).counts;
     final b = summarize(a.moveReviews, Side.black).counts;
     final classes = [
-      if (o.brilliant) MoveClass.brilliant,
-      if (o.critical) MoveClass.critical,
-      MoveClass.best,
-      MoveClass.excellent,
-      MoveClass.good,
-      MoveClass.inaccuracy,
-      MoveClass.mistake,
-      MoveClass.blunder,
-      if (o.theory) MoveClass.theory,
-      if (w[MoveClass.forced]! + b[MoveClass.forced]! > 0) MoveClass.forced,
+      for (final c in [
+        if (o.brilliant) MoveClass.brilliant,
+        if (o.critical) MoveClass.critical,
+        MoveClass.best,
+        MoveClass.excellent,
+        MoveClass.good,
+        MoveClass.inaccuracy,
+        MoveClass.mistake,
+        MoveClass.blunder,
+        if (o.theory) MoveClass.theory,
+        MoveClass.forced,
+      ])
+        if (w[c]! + b[c]! > 0) c,
     ];
 
     void next(MoveClass c, Side s) {
@@ -484,7 +459,7 @@ class _ClassTable extends StatelessWidget {
               '$n',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: n == 0 ? p.muted : classColor(c),
+                color: n == 0 ? p.muted : classInk(context, c),
                 fontWeight: n == 0 ? null : FontWeight.w700,
               ),
             ),
@@ -492,9 +467,7 @@ class _ClassTable extends StatelessWidget {
         ),
       ),
     );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: p.cardBox(),
+    return SizedBox(
       child: Column(
         children: [
           Row(
@@ -530,7 +503,7 @@ class _ClassTable extends StatelessWidget {
                   child: Text(
                     c.label,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: classColor(c),
+                      color: classInk(context, c),
                     ),
                   ),
                 ),
@@ -546,122 +519,27 @@ class _ClassTable extends StatelessWidget {
   }
 }
 
-/// The shown move's rating and what to play next, fixed at the top; below,
-/// the live engine and the moves with any what-if line.
+/// The shown move's feedback and the live engine, fixed at the top; below,
+/// the moves with any what-if line.
 class _AnalysisView extends StatelessWidget {
   const _AnalysisView({required this.currentKey});
   final GlobalKey currentKey;
 
   @override
   Widget build(BuildContext context) {
-    final p = PlyPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(10, 10, 10, 6),
-          child: _MoveFeedback(),
-        ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(10, 0, 10, 8),
-          child: _NextMove(),
-        ),
-        Divider(height: 1, color: p.line),
+        const _MoveFeedback(),
+        const Divider(),
+        const _EnginePanel(),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-            children: [
-              const _EnginePanel(),
-              const SizedBox(height: 8),
-              _MoveList(currentKey: currentKey),
-            ],
+            padding: const EdgeInsets.all(Space.sm),
+            children: [_MoveList(currentKey: currentKey)],
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Stockfish's choice in the shown position, with its line, and how the
-/// game's own move compared when it went another way.
-class _NextMove extends StatelessWidget {
-  const _NextMove();
-
-  @override
-  Widget build(BuildContext context) {
-    final a = watchAnalysis(context);
-    final theme = Theme.of(context);
-    final p = PlyPalette.of(context);
-    final pos = a.position;
-    final here = a.analysisAt(a.ply);
-    if (a.preview != null ||
-        a.retry != null && !a.retry!.finished && a.hidesAnswer ||
-        pos.isGameOver ||
-        here?.bestMove == null) {
-      return const SizedBox.shrink();
-    }
-    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
-    final sans = uciLineToSan(
-      pos,
-      here!.pv.isEmpty ? [here.bestMove!] : here.pv,
-    );
-    if (sans.isEmpty) return const SizedBox.shrink();
-    final next = a.ply < a.line.length ? a.line.plies[a.ply] : null;
-    final went = next != null && next.uci != here.bestMove
-        ? a.reviewAt(a.ply + 1)
-        : null;
-    final who = pos.turn == Side.white ? 'White' : 'Black';
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-      decoration: p.cardBox(),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Best for $who now: ',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    MoveText(
-                      sans.first,
-                      simple: a.settings.simpleNotation,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '  ${here.eval.label} · ${evalWords(here.eval)}',
-                      style: muted,
-                    ),
-                  ],
-                ),
-                Text(
-                  formatLine(pos, sans.take(6).toList()),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: muted,
-                ),
-                if (went != null && !a.settings.hideClassifications)
-                  Text(
-                    '${a.isWhatIf(a.ply + 1) ? 'Your line' : 'The game'} '
-                    'went ${went.san} instead (${went.cls.label}, '
-                    '${went.after.label}).',
-                    style: muted,
-                  ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: here.pv.isEmpty ? null : () => a.previewLine(here.pv, 0),
-            child: const Text('Show'),
-          ),
-        ],
-      ),
     );
   }
 }

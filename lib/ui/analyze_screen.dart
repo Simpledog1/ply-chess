@@ -4,7 +4,6 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../analysis/eval.dart';
 import '../analysis/lessons.dart';
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
@@ -28,6 +27,7 @@ import 'player_database_screen.dart';
 import 'eval_graph.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
+import '../theme/widgets.dart';
 
 part 'analyze_desktop.dart';
 part 'analyze_review.dart';
@@ -298,18 +298,8 @@ class _BoardArea extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: gap),
-                  Container(
+                  SizedBox(
                     width: size,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      boxShadow: const [
-                        BoxShadow(
-                          blurRadius: 18,
-                          offset: Offset(0, 6),
-                          color: Color(0x40000000),
-                        ),
-                      ],
-                    ),
                     child: ChessBoard(
                       position: pos,
                       orientation: a.orientation,
@@ -379,6 +369,7 @@ class _PlayerTab extends StatelessWidget {
       for (final r in (profile?.ratings ?? const <String, int>{}).entries)
         '${r.key} ${r.value}',
     ];
+    final muted = theme.textTheme.labelMedium?.copyWith(color: p.muted);
     final card = Row(
       children: [
         PlayerAvatar(
@@ -386,7 +377,7 @@ class _PlayerTab extends StatelessWidget {
           size: height - 8,
           highlight: me,
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: Space.sm),
         Expanded(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -403,28 +394,21 @@ class _PlayerTab extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelLarge,
+                      style: theme.textTheme.titleMedium,
                     ),
                   ),
                   if (elo != null && elo != '?') ...[
                     const SizedBox(width: 6),
-                    Text(
-                      '($elo)',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: p.muted,
-                      ),
-                    ),
+                    Text('($elo)', style: muted),
                   ],
                   if (profile?.name case final real?) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: Space.sm),
                     Flexible(
                       child: Text(
                         real,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: p.muted,
-                        ),
+                        style: muted,
                       ),
                     ),
                   ],
@@ -434,33 +418,24 @@ class _PlayerTab extends StatelessWidget {
                 height: 17,
                 child: Row(
                   children: [
-                    // Captured pieces on a light pill so black ones show.
-                    if (edge.extra.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          color: BoardColors.light,
-                          borderRadius: BorderRadius.circular(4),
+                    // Captured pieces as flat silhouettes, so both colours
+                    // show without a box behind them.
+                    for (final e in edge.extra.entries)
+                      for (var i = 0; i < e.value; i++)
+                        ColorFiltered(
+                          colorFilter: ColorFilter.mode(
+                            p.muted,
+                            BlendMode.srcIn,
+                          ),
+                          child: PieceImage(
+                            Piece(color: side.opposite, role: e.key),
+                            size: 15,
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final e in edge.extra.entries)
-                              for (var i = 0; i < e.value; i++)
-                                PieceImage(
-                                  Piece(color: side.opposite, role: e.key),
-                                  size: 15,
-                                ),
-                          ],
-                        ),
-                      ),
                     if (edge.points > 0)
                       Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: Text(
-                          '+${edge.points}',
-                          style: theme.textTheme.labelSmall,
-                        ),
+                        padding: const EdgeInsets.only(left: Space.xs),
+                        child: Text('+${edge.points}', style: muted),
                       ),
                   ],
                 ),
@@ -469,13 +444,14 @@ class _PlayerTab extends StatelessWidget {
           ),
         ),
         if (toMove)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: p.raised,
-              borderRadius: BorderRadius.circular(6),
+          Tooltip(
+            message: 'To move',
+            child: Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsets.symmetric(horizontal: Space.xs),
+              decoration: BoxDecoration(color: p.text, shape: BoxShape.circle),
             ),
-            child: Text('To move', style: theme.textTheme.labelSmall),
           ),
       ],
     );
@@ -569,7 +545,7 @@ class _PanelState extends State<_Panel> {
                 child: const Row(
                   children: [
                     Expanded(child: _GameTitle()),
-                    _IconRow(compact: true),
+                    _IconRow(),
                   ],
                 ),
               ),
@@ -643,70 +619,101 @@ Future<void> saveToHistory(BuildContext context) async {
   if (context.mounted) snack(context, 'Saved to History');
 }
 
+/// The narrow layout's controls, next to the game title.
 class _IconRow extends StatelessWidget {
-  const _IconRow({this.compact = false});
-  final bool compact;
+  const _IconRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final a = watchAnalysis(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Flip board (F)',
+          onPressed: a.flip,
+          icon: const Icon(Icons.swap_vert),
+        ),
+        const _EngineToggle(),
+        IconButton(
+          tooltip: 'Analysis settings',
+          onPressed: () => showAnalysisSettings(context),
+          icon: const Icon(Icons.settings_outlined),
+        ),
+        IconButton(
+          tooltip: 'Share game',
+          onPressed: () => showShareGame(context),
+          icon: const Icon(Icons.share_outlined),
+        ),
+        IconButton(
+          tooltip: a.savedId == null ? 'Save to History' : 'Save changes',
+          onPressed: () => saveToHistory(context),
+          icon: Badge(
+            isLabelVisible: a.dirty && a.savedId != null,
+            smallSize: 7,
+            child: Icon(
+              a.savedId == null ? Icons.bookmark_add_outlined : Icons.bookmark,
+            ),
+          ),
+        ),
+        _MoreMenu(a: a),
+      ],
+    );
+  }
+}
+
+class _EngineToggle extends StatelessWidget {
+  const _EngineToggle();
 
   @override
   Widget build(BuildContext context) {
     final a = watchAnalysis(context);
     final p = PlyPalette.of(context);
-    return Container(
-      decoration: compact
-          ? null
-          : BoxDecoration(
-              color: p.raised,
-              borderRadius: BorderRadius.circular(8),
-            ),
-      child: Row(
-        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconButton(
-            tooltip: 'Flip board',
-            onPressed: a.flip,
-            icon: const Icon(Icons.sync),
-          ),
-          IconButton(
-            tooltip: 'Analysis settings',
-            onPressed: () => showAnalysisSettings(context),
-            icon: const Icon(Icons.settings),
-          ),
-          IconButton(
-            tooltip: 'Share game',
-            onPressed: () => showShareGame(context),
-            icon: const Icon(Icons.share),
-          ),
-          IconButton(
-            tooltip: a.savedId == null ? 'Save to History' : 'Save changes',
-            onPressed: () => saveToHistory(context),
-            icon: Badge(
-              isLabelVisible: a.dirty && a.savedId != null,
-              smallSize: 7,
-              child: Icon(
-                a.savedId == null
-                    ? Icons.bookmark_add_outlined
-                    : Icons.bookmark,
-              ),
-            ),
-          ),
-          _MoreMenu(a: a),
-        ],
+    return IconButton(
+      tooltip: a.reviewing
+          ? 'Live engine: available when the analysis is done'
+          : 'Live engine (E)',
+      isSelected: a.engineOn,
+      style: IconButton.styleFrom(
+        backgroundColor: a.engineOn ? p.raised : null,
       ),
+      onPressed: a.reviewing ? null : a.toggleEngine,
+      icon: const Icon(Icons.memory_outlined),
+      selectedIcon: const Icon(Icons.memory),
     );
   }
 }
 
+/// [full] adds what the narrow layout already shows as icons.
 class _MoreMenu extends StatelessWidget {
-  const _MoreMenu({required this.a});
+  const _MoreMenu({required this.a, this.full = false});
   final AnalysisController a;
+  final bool full;
 
   @override
   Widget build(BuildContext context) {
+    final r = a.review;
+    final deep = a.settings.deepReviewDepth;
+    final deeper = full && !a.reviewing && r != null && r.complete;
     return PopupMenuButton<String>(
       tooltip: 'More',
+      icon: Badge(
+        isLabelVisible: full && a.dirty && a.savedId != null,
+        smallSize: 7,
+        child: const Icon(Icons.more_vert),
+      ),
       onSelected: (v) async {
         switch (v) {
+          case 'deeper':
+            a.startReview(depth: deep);
+          case 'threat':
+            a.toggleThreat();
+          case 'share':
+            showShareGame(context);
+          case 'save':
+            await saveToHistory(context);
+          case 'settings':
+            showAnalysisSettings(context);
           case 'details':
             // Save unsaved moves first so editing details cannot discard them.
             final saved = a.dirty || a.saved == null
@@ -731,6 +738,38 @@ class _MoreMenu extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
+        if (deeper)
+          PopupMenuItem(
+            value: 'deeper',
+            enabled: r.depth < deep,
+            child: Text(
+              r.depth < deep
+                  ? 'Deeper review (depth $deep, slower)'
+                  : 'Analysed at depth ${r.depth}',
+            ),
+          ),
+        if (a.threat != null || a.canShowThreat)
+          PopupMenuItem(
+            value: 'threat',
+            child: Text(
+              a.threat != null ? 'Hide threat (T)' : 'Show threat (T)',
+            ),
+          ),
+        if (full) ...[
+          const PopupMenuItem(
+            value: 'share',
+            child: Text('Share / export PGN'),
+          ),
+          PopupMenuItem(
+            value: 'save',
+            child: Text(a.savedId == null ? 'Save to History' : 'Save changes'),
+          ),
+          const PopupMenuItem(
+            value: 'settings',
+            child: Text('Analysis settings'),
+          ),
+          const PopupMenuDivider(),
+        ],
         const PopupMenuItem(value: 'file', child: Text('Open PGN file')),
         // These write to local history, so they only appear when it is on.
         if (a.settings.saveHistory) ...const [
@@ -777,11 +816,7 @@ class _AnalyseButton extends StatelessWidget {
                   const SizedBox(height: 6),
                   LinearProgressIndicator(value: done / total),
                   const SizedBox(height: 4),
-                  Text(
-                    'Stockfish depth ${a.reviewingDepth}. You can keep '
-                    'browsing the moves meanwhile.',
-                    style: muted,
-                  ),
+                  Text('Depth ${a.reviewingDepth}', style: muted),
                 ],
               ),
             ),
@@ -831,6 +866,7 @@ class _AnalyseButton extends StatelessWidget {
   }
 }
 
+/// The live engine: nothing while it is off, else one row per line.
 class _EnginePanel extends StatelessWidget {
   const _EnginePanel();
 
@@ -842,153 +878,105 @@ class _EnginePanel extends StatelessWidget {
     final p = PlyPalette.of(context);
     final pos = a.position;
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
-    Widget box(Widget child) => Container(
-      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-      decoration: p.cardBox(),
-      child: child,
+    final error = a.engineOn ? null : a.engineError;
+    final threat = a.threat != null || a.findingThreat;
+    if (!a.engineOn && error == null && !threat) {
+      return const SizedBox.shrink();
+    }
+
+    Widget bar(List<Widget> children) => Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.md,
+        vertical: Space.xs,
+      ),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     );
 
     if (pos.isGameOver) {
       final text = pos.isCheckmate
-          ? 'Checkmate — ${pos.turn == Side.white ? 'Black' : 'White'} wins'
+          ? 'Checkmate · ${pos.turn == Side.white ? 'Black' : 'White'} wins'
           : pos.isStalemate
-          ? 'Stalemate — draw'
-          : 'Draw by insufficient material';
-      return box(
-        Row(
-          children: [
-            const Icon(Icons.flag_outlined, size: 18),
-            const SizedBox(width: 8),
-            Text(text),
-          ],
-        ),
-      );
+          ? 'Stalemate · draw'
+          : 'Insufficient material · draw';
+      return bar([Text(text, style: theme.textTheme.bodyMedium)]);
     }
-    final header = Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Live engine',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+    if (error != null) {
+      return bar([
+        Text(
+          'Engine unavailable: $error',
+          style: muted?.copyWith(color: theme.colorScheme.error),
         ),
-        if (a.engineOn && (a.liveHere == null || !a.liveHere!.finished))
-          const Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          ),
-        Tooltip(
-          message: 'What the opponent wants to do next (T)',
-          child: TextButton.icon(
-            onPressed: a.threat != null || a.canShowThreat
-                ? a.toggleThreat
-                : null,
-            icon: const Icon(Icons.warning_amber_rounded, size: 18),
-            label: Text(
-              a.findingThreat
-                  ? 'Looking…'
-                  : a.threat != null
-                  ? 'Threat: ${a.threat!.san}'
-                  : 'Threat',
-            ),
-          ),
-        ),
-        Tooltip(
-          message: a.reviewing
-              ? 'Available when the game analysis is done'
-              : 'Live Stockfish analysis of the shown position (E)',
-          child: Switch(
-            value: a.engineOn,
-            onChanged: a.reviewing ? null : (_) => a.toggleEngine(),
-          ),
-        ),
-      ],
-    );
-    if (a.engineError != null && !a.engineOn) {
-      return box(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            header,
-            Text(
-              'Engine unavailable: ${a.engineError}',
-              style: muted?.copyWith(color: theme.colorScheme.error),
-            ),
-          ],
-        ),
-      );
+      ]);
     }
-    if (!a.engineOn) {
-      final r = a.reviewHere;
-      final best = r?.bestMove == null
-          ? ''
-          : ' · best ${uciLineToSan(pos, [r!.bestMove!]).firstOrNull ?? r.bestMove}';
-      return box(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            header,
-            Text(
-              r == null
-                  ? 'Turn on to see Stockfish\'s best lines for this position.'
-                  : 'This position: ${r.eval.label} (${evalWords(r.eval)}) · '
-                        'depth ${r.depth}$best',
-              style: muted,
-            ),
-            const SizedBox(height: 4),
-          ],
-        ),
-      );
-    }
+
     final r = a.liveHere;
     final starting = s.engine.status == EngineStatus.starting;
     final limit = s.settings.timeLimitOn
         ? '${s.settings.timeLimitSec}s'
         : '${s.settings.liveDepth}';
-    final depthText = r == null
+    final depth = !a.engineOn
+        ? 'Live engine off'
+        : r == null
         ? (starting ? 'Starting engine…' : 'Thinking…')
         : r.complete
         ? 'depth ${r.depth}'
         : r.finished
         ? 'depth ${r.depth} · stopped (partial)'
         : 'depth ${r.depth}/$limit';
-    return box(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return bar([
+      Row(
         children: [
-          header,
-          Text(
-            '${s.engine.engineName ?? 'Stockfish'} · $depthText',
-            style: muted,
+          Tooltip(
+            message: s.engine.engineName ?? 'Stockfish',
+            child: Text(depth, style: muted),
           ),
-          if (r != null)
-            for (final line in r.lines)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, right: 8),
-                child: _PvLine(
-                  eval: line.eval.label,
-                  pv: line.pv,
-                  from: pos,
-                  simple: s.settings.simpleNotation,
-                ),
+          if (a.engineOn && (r == null || !r.finished))
+            const Padding(
+              padding: EdgeInsets.only(left: Space.sm),
+              child: SizedBox(
+                width: 10,
+                height: 10,
+                child: CircularProgressIndicator(strokeWidth: 1.5),
               ),
-          const SizedBox(height: 4),
-          Text(
-            '+ favours White, − favours Black',
-            style: muted?.copyWith(fontSize: 10),
+            ),
+          const Spacer(),
+          Tooltip(
+            message: 'What the opponent wants to do next (T)',
+            child: TextButton.icon(
+              onPressed: a.threat != null || a.canShowThreat
+                  ? a.toggleThreat
+                  : null,
+              icon: const Icon(Icons.warning_amber_rounded, size: 16),
+              label: Text(
+                a.findingThreat
+                    ? 'Looking…'
+                    : a.threat != null
+                    ? 'Threat: ${a.threat!.san}'
+                    : 'Threat',
+              ),
+            ),
           ),
         ],
       ),
-    );
+      if (a.engineOn && r != null)
+        for (final line in r.lines)
+          _PvLine(
+            eval: line.eval.label,
+            pv: line.pv,
+            from: pos,
+            simple: s.settings.simpleNotation,
+          ),
+    ]);
   }
 }
 
+/// One engine line: its evaluation, then as many moves as fit on the row.
 class _PvLine extends StatelessWidget {
   const _PvLine({
     required this.eval,
@@ -1001,51 +989,64 @@ class _PvLine extends StatelessWidget {
   final Position from;
   final bool simple;
 
+  static const _height = 22.0;
+
   @override
   Widget build(BuildContext context) {
     final a = watchAnalysis(context);
     final sans = uciLineToSan(from, pv, max: 12);
     final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
     var n = from.fullmoves;
     var white = from.turn == Side.white;
-    final items = <Widget>[
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        margin: const EdgeInsets.only(right: 6),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.primaryContainer,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Text(
-          eval,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onPrimaryContainer,
-          ),
-        ),
-      ),
-    ];
+    final items = <Widget>[];
     for (var i = 0; i < sans.length; i++) {
       final prefix = white ? '$n. ' : (i == 0 ? '$n… ' : '');
       if (!white) n++;
       white = !white;
       items.add(
-        InkWell(
-          borderRadius: BorderRadius.circular(4),
-          onTap: () => a.previewLine(pv, i),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-            child: MoveText(
-              sans[i],
-              simple: simple,
-              prefix: prefix,
-              style: theme.textTheme.bodySmall,
+        SizedBox(
+          height: _height,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(controlRadius),
+            onTap: () => a.previewLine(pv, i),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+              child: MoveText(
+                sans[i],
+                simple: simple,
+                prefix: prefix,
+                style: theme.textTheme.bodySmall,
+              ),
             ),
           ),
         ),
       );
     }
-    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: items);
+    return SizedBox(
+      height: _height,
+      child: Row(
+        children: [
+          Tooltip(
+            message: '+ favours White, − favours Black',
+            child: Container(
+              width: 48,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              decoration: BoxDecoration(
+                color: p.raised,
+                borderRadius: BorderRadius.circular(controlRadius),
+              ),
+              child: Text(eval, style: theme.textTheme.labelMedium),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Wrap(clipBehavior: Clip.hardEdge, children: items),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1056,12 +1057,14 @@ class _PreviewBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = watchAnalysis(context);
     final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
     final sans = a.previewSans!;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(8),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.md,
+        Space.xs,
+        Space.sm,
+        Space.sm,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1104,10 +1107,8 @@ class _PreviewBanner extends StatelessWidget {
                     ),
                     decoration: i == a.previewIndex
                         ? BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.3,
-                            ),
-                            borderRadius: BorderRadius.circular(4),
+                            color: p.raised,
+                            borderRadius: BorderRadius.circular(controlRadius),
                           )
                         : null,
                     child: MoveText(
@@ -1174,7 +1175,7 @@ class _MoveList extends StatelessWidget {
             Text(
               classSymbol(mr.cls),
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: classColor(mr.cls),
+                color: classInk(context, mr.cls),
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1189,7 +1190,7 @@ class _MoveList extends StatelessWidget {
                 color: theme.colorScheme.primary.withValues(
                   alpha: a.onWhatIf ? 0.10 : 0.24,
                 ),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(controlRadius),
                 border: a.onWhatIf
                     ? Border.all(
                         color: theme.colorScheme.primary.withValues(alpha: 0.6),
@@ -1223,8 +1224,8 @@ class _MoveList extends StatelessWidget {
     for (var r = 0; r * 2 - offset < g.length; r++) {
       final w = r * 2 - offset, b = w + 1;
       rows.add(
-        Container(
-          color: r.isOdd ? p.raised.withValues(alpha: 0.5) : null,
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 1),
           child: Row(
             children: [
               SizedBox(
@@ -1258,10 +1259,7 @@ class _MoveList extends StatelessWidget {
         ),
       );
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Column(children: rows),
-    );
+    return Column(children: rows);
   }
 }
 
@@ -1271,41 +1269,39 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = watchAnalysis(context);
-    final p = PlyPalette.of(context);
-    return Container(
-      color: p.raised,
+    final back = a.ply > 0, forward = a.ply < a.line.length;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.xs),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           IconButton(
-            tooltip: 'First move',
-            onPressed: a.ply > 0 ? () => a.goTo(0) : null,
-            icon: const Icon(Icons.first_page, size: 30),
+            tooltip: 'First move (Home)',
+            onPressed: back ? () => a.goTo(0) : null,
+            icon: const Icon(Icons.first_page, size: 24),
           ),
           IconButton(
-            tooltip: 'Previous move',
-            onPressed: a.ply > 0 ? () => a.goTo(a.ply - 1) : null,
-            icon: const Icon(Icons.arrow_back, size: 28),
+            tooltip: 'Previous move (←)',
+            onPressed: back ? () => a.goTo(a.ply - 1) : null,
+            icon: const Icon(Icons.chevron_left, size: 24),
           ),
           IconButton(
-            tooltip: a.autoplaying ? 'Pause' : 'Play through the game',
+            tooltip: a.autoplaying ? 'Pause (Space)' : 'Play (Space)',
             onPressed: a.line.length == 0 ? null : a.toggleAutoplay,
             icon: Icon(
-              a.autoplaying ? Icons.pause : Icons.play_arrow_outlined,
-              size: 30,
+              a.autoplaying ? Icons.pause : Icons.play_arrow,
+              size: 24,
             ),
           ),
           IconButton(
-            tooltip: 'Next move',
-            onPressed: a.ply < a.line.length ? () => a.goTo(a.ply + 1) : null,
-            icon: const Icon(Icons.arrow_forward, size: 28),
+            tooltip: 'Next move (→)',
+            onPressed: forward ? () => a.goTo(a.ply + 1) : null,
+            icon: const Icon(Icons.chevron_right, size: 24),
           ),
           IconButton(
-            tooltip: 'Last move',
-            onPressed: a.ply < a.line.length
-                ? () => a.goTo(a.line.length)
-                : null,
-            icon: const Icon(Icons.last_page, size: 30),
+            tooltip: 'Last move (End)',
+            onPressed: forward ? () => a.goTo(a.line.length) : null,
+            icon: const Icon(Icons.last_page, size: 24),
           ),
         ],
       ),

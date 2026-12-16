@@ -46,6 +46,26 @@ String moveHeadline(MoveReview m) {
   };
 }
 
+/// The verdict in a few words, for the feedback strip.
+String moveVerdict(MoveReview m) {
+  if (m.tags.contains(MoveTag.allowedMate)) return 'Allows a forced mate.';
+  if (m.tags.contains(MoveTag.missedMate)) return 'Misses a forced mate.';
+  final slipped = m.tags.contains(MoveTag.missedWin);
+  return switch (m.cls) {
+    MoveClass.brilliant => 'A sound sacrifice.',
+    MoveClass.critical => 'The only good move.',
+    MoveClass.best => 'Top engine choice.',
+    MoveClass.excellent => 'As good as best.',
+    MoveClass.good => 'Sound, slightly imprecise.',
+    MoveClass.theory => 'Opening book move.',
+    MoveClass.forced => 'Only legal move.',
+    MoveClass.inaccuracy => 'Gives up a little.',
+    MoveClass.mistake => slipped ? 'Lets the win slip.' : 'Loses real ground.',
+    MoveClass.blunder =>
+      slipped ? 'Throws away the win.' : 'Can decide the game.',
+  };
+}
+
 /// Rough words for an evaluation, for readers who don't use pawn units.
 /// shortcut: the cut-offs (0.4 / 1.2 / 3 pawns) are Ply's own wording, not
 /// a chess standard; revisit if users find them misleading.

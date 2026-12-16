@@ -109,14 +109,14 @@ void main() {
     await tapSquare(tester, 'g4');
     expect(services.analysis.game.length, 2);
 
-    await tester.tap(find.byTooltip('Previous move'));
+    await tester.tap(find.byTooltip('Previous move (←)'));
     await tester.pump();
     expect(services.analysis.ply, 1);
     expect(
       services.analysis.position.fen,
       services.analysis.game.plies[0].after.fen,
     );
-    await tester.tap(find.byTooltip('Last move'));
+    await tester.tap(find.byTooltip('Last move (End)'));
     await tester.pump();
     expect(services.analysis.ply, 2);
     // Let the background move check (no engine in this test) settle.
