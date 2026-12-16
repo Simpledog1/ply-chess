@@ -554,7 +554,7 @@ class _WeaknessTile extends StatelessWidget {
           ),
         ),
       );
-      s.tab.value = 1;
+      s.openTraining();
       return;
     }
     if (t.active != null) {
@@ -566,16 +566,12 @@ class _WeaknessTile extends StatelessWidget {
           ),
         ),
       );
-      s.tab.value = 1;
+      s.openTraining();
       return;
     }
     final criteria = criteriaForWeakness(w.title, prof.estimate);
     if (criteria == null) return;
-    openCustomCollection(
-      context,
-      initial: criteria,
-      onCreated: () => s.tab.value = 1,
-    );
+    openCustomCollection(context, initial: criteria, onCreated: s.openTraining);
   }
 
   @override

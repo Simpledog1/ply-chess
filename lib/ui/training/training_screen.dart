@@ -66,12 +66,43 @@ class _TrainingScreenState extends State<TrainingScreen> {
     return _Scope(
       notifier: t,
       child: ListenableBuilder(
-        listenable: Listenable.merge([t, ?t.blunders]),
+        listenable: Listenable.merge([t, t.page, ?t.blunders]),
         builder: (context, _) {
+          final page = t.page.value;
+          if (page == TrainingPage.openings) {
+            return const OpeningTrainerScreen();
+          }
+          if (page == TrainingPage.endgames) {
+            return const _Page(
+              title: 'Endgame drills',
+              subtitle: 'Play key endings against Stockfish.',
+              child: _EndgameList(),
+            );
+          }
           if (!t.catalogue.loaded) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (t.session != null) return const _SolveView();
+          final blunderPage = page == TrainingPage.blunders;
+          final session = t.session;
+          if (session != null &&
+              (session.kind == SessionKind.blunder) == blunderPage) {
+            return const _SolveView();
+          }
+          if (blunderPage) {
+            return _Page(
+              title: 'Your blunders',
+              subtitle: 'Positions from your own games, to solve again.',
+              child: (t.blunders?.length ?? 0) > 0
+                  ? const _BlunderCard()
+                  : const _Note(
+                      icon: Icons.psychology_alt_outlined,
+                      title: 'No blunders yet',
+                      text:
+                          'Analyse one of your games. Mistakes worth another '
+                          'try show up here.',
+                    ),
+            );
+          }
           final p = t.profile;
           final Widget body;
           if (t.store.loadError != null && p == null) {
@@ -103,30 +134,12 @@ class _TrainingScreenState extends State<TrainingScreen> {
             }
           }
           return _Page(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if ((t.blunders?.length ?? 0) > 0) const _BlunderCard(),
-                body,
-                const SizedBox(height: 12),
-                _Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.account_tree_outlined),
-                    title: const Text('Opening trainer'),
-                    subtitle: const Text(
-                      'Practise the openings from your own games.',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const OpeningTrainerScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-                const _EndgameCard(),
-              ],
-            ),
+            title: 'Puzzle Training',
+            subtitle:
+                'Woodpecker method: solve the same puzzles three times to make '
+                'tactics automatic.',
+            tools: true,
+            child: body,
           );
         },
       ),
@@ -168,16 +181,12 @@ class _BlunderCard extends StatelessWidget {
 }
 
 /// Textbook endings to play out against Stockfish.
-class _EndgameCard extends StatelessWidget {
-  const _EndgameCard();
+class _EndgameList extends StatelessWidget {
+  const _EndgameList();
 
   @override
   Widget build(BuildContext context) => _Card(
-    child: ExpansionTile(
-      leading: const Icon(Icons.emoji_events_outlined),
-      title: const Text('Endgame drills'),
-      subtitle: const Text('Play key endings against Stockfish.'),
-      shape: const Border(),
+    child: Column(
       children: [
         for (final d in endgameDrills)
           ListTile(
@@ -196,10 +205,20 @@ class _EndgameCard extends StatelessWidget {
   );
 }
 
-/// A centred, scrolling page with the Training heading.
+/// A centred, scrolling page with a heading.
 class _Page extends StatelessWidget {
-  const _Page({required this.child});
+  const _Page({
+    required this.title,
+    required this.subtitle,
+    required this.child,
+    this.tools = false,
+  });
+  final String title;
+  final String subtitle;
   final Widget child;
+
+  /// Whether to offer puzzle downloads and training settings.
+  final bool tools;
 
   @override
   Widget build(BuildContext context) {
@@ -222,14 +241,13 @@ class _Page extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Puzzle Training',
+                            title,
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           Text(
-                            'Woodpecker method: solve the same puzzles three '
-                            'times to make tactics automatic.',
+                            subtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: p.muted,
                             ),
@@ -237,7 +255,7 @@ class _Page extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (t.profile != null) ...[
+                    if (tools && t.profile != null) ...[
                       IconButton(
                         tooltip: 'Download or import puzzles',
                         onPressed: () => showPuzzleDownloads(context),

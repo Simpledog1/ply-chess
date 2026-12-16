@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/engine/engine_service.dart';
@@ -219,6 +220,35 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
     );
   });
+  testWidgets('hovering Training offers its pages one at a time', (
+    tester,
+  ) async {
+    await _customHarness(tester);
+    expect(find.text('Endgame drills'), findsNothing);
+    expect(find.text('Opening trainer'), findsNothing);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('Training')));
+    await tester.pumpAndSettle();
+    for (final page in TrainingPage.values) {
+      expect(find.widgetWithText(MenuItemButton, page.label), findsOneWidget);
+    }
+
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Endgame drills'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play key endings against Stockfish.'), findsOneWidget);
+    expect(find.text('New collection'), findsNothing);
+
+    // Moving away closes the list.
+    await mouse.moveTo(tester.getCenter(find.text('Training')));
+    await tester.pumpAndSettle();
+    await mouse.moveTo(const Offset(900, 600));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuItemButton), findsNothing);
+  });
   customCollectionTests();
 }
 
@@ -284,7 +314,9 @@ void customCollectionTests() {
     await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
     await tester.pump();
     expect(find.textContaining(RegExp(r'\d+ puzzles match')), findsOneWidget);
-    await tester.ensureVisible(find.text('Create collection and start cycle 1'));
+    await tester.ensureVisible(
+      find.text('Create collection and start cycle 1'),
+    );
     await tester.runAsync(() async {
       await tester.tap(find.text('Create collection and start cycle 1'));
       await Future<void>.delayed(const Duration(milliseconds: 100));

@@ -210,6 +210,29 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
+  /// Narrow windows have no hover menu: the Training pages slide up instead.
+  void _chooseTraining(BuildContext context) {
+    final services = Services.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final page in TrainingPage.values)
+              ListTile(
+                title: Text(page.label),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  services.openTraining(page);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tab = Services.of(context).tab;
@@ -251,7 +274,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 : NavigationBar(
                     selectedIndex: _order.indexOf(i),
                     height: 64,
-                    onDestinationSelected: (v) => tab.value = _order[v],
+                    onDestinationSelected: (v) => _order[v] == trainingTab
+                        ? _chooseTraining(context)
+                        : tab.value = _order[v],
                     destinations: [
                       for (final n in _order)
                         NavigationDestination(

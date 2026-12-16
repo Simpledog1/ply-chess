@@ -10,6 +10,8 @@ import '../storage/settings.dart';
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
+const trainingTab = 1;
+
 /// App-wide objects, available to every screen via [Services.of].
 class Services extends InheritedWidget {
   const Services({
@@ -52,6 +54,12 @@ class Services extends InheritedWidget {
 
   static Services of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Services>()!;
+
+  /// Shows one page of the Training section.
+  void openTraining([TrainingPage page = TrainingPage.puzzles]) {
+    training.page.value = page;
+    tab.value = trainingTab;
+  }
 
   /// Opens a saved game on the Analyze tab.
   void open(SavedGame g, {int atPly = 0}) {

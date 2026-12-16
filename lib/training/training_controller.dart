@@ -86,6 +86,17 @@ class DownloadProgress {
   final int fetched, wanted;
 }
 
+/// The pages of the Training section, in menu order.
+enum TrainingPage {
+  puzzles('Puzzles'),
+  blunders('Your blunders'),
+  openings('Opening trainer'),
+  endgames('Endgame drills');
+
+  const TrainingPage(this.label);
+  final String label;
+}
+
 /// Glue between the training screens and the catalogue, store, solver and
 /// recommender. The rules themselves live in those files.
 class TrainingController extends ChangeNotifier {
@@ -114,6 +125,9 @@ class TrainingController extends ChangeNotifier {
   final Duration wrongDelay;
   final Duration stepDelay;
   final HttpGet _get;
+
+  /// The Training page on screen.
+  final page = ValueNotifier(TrainingPage.puzzles);
 
   PuzzleSession? session;
   Timer? _reply;

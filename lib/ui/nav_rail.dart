@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../training/training_controller.dart';
 import 'logo.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -23,14 +27,32 @@ class NavRail extends StatelessWidget {
     final s = Services.of(context);
     final p = PlyPalette.of(context);
     final theme = Theme.of(context);
-    return ValueListenableBuilder<int>(
-      valueListenable: s.tab,
-      builder: (context, tab, _) {
-        Widget item(NavItem n) => _RailButton(
-          item: n,
-          selected: tab == n.$1,
-          onTap: () => s.tab.value = n.$1,
-        );
+    return ListenableBuilder(
+      listenable: Listenable.merge([s.tab, s.training.page]),
+      builder: (context, _) {
+        final tab = s.tab.value;
+        Widget item(NavItem n) {
+          final button = _RailButton(
+            item: n,
+            selected: tab == n.$1,
+            onTap: n.$1 == trainingTab
+                ? s.openTraining
+                : () => s.tab.value = n.$1,
+          );
+          if (n.$1 != trainingTab) return button;
+          return _HoverMenu(
+            entries: [
+              for (final page in TrainingPage.values)
+                (
+                  page.label,
+                  tab == trainingTab && s.training.page.value == page,
+                  () => s.openTraining(page),
+                ),
+            ],
+            child: button,
+          );
+        }
+
         return Material(
           color: p.panel,
           child: SizedBox(
@@ -69,6 +91,93 @@ class NavRail extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Opens a list of pages beside [child] while the pointer is over it, or with
+/// the right arrow key.
+class _HoverMenu extends StatefulWidget {
+  const _HoverMenu({required this.entries, required this.child});
+
+  /// Label, whether it is the page on screen, and what opening it does.
+  final List<(String, bool, VoidCallback)> entries;
+  final Widget child;
+
+  @override
+  State<_HoverMenu> createState() => _HoverMenuState();
+}
+
+class _HoverMenuState extends State<_HoverMenu> {
+  final _menu = MenuController();
+  final _first = FocusNode();
+  Timer? _closing;
+
+  void _open() {
+    _closing?.cancel();
+    if (!_menu.isOpen) _menu.open();
+  }
+
+  /// A short delay lets the pointer cross from the button to the list.
+  void _leave() {
+    _closing?.cancel();
+    _closing = Timer(const Duration(milliseconds: 150), () {
+      if (_menu.isOpen) _menu.close();
+    });
+  }
+
+  @override
+  void dispose() {
+    _closing?.cancel();
+    _first.dispose();
+    super.dispose();
+  }
+
+  Widget _hover(Widget child) => MouseRegion(
+    onEnter: (_) => _open(),
+    onExit: (_) => _leave(),
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    return MenuAnchor(
+      controller: _menu,
+      alignmentOffset: const Offset(8, 0),
+      style: MenuStyle(
+        alignment: AlignmentDirectional.topEnd,
+        backgroundColor: WidgetStatePropertyAll(p.panelHigh),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      ),
+      menuChildren: [
+        for (final (i, (label, current, open)) in widget.entries.indexed)
+          _hover(
+            MenuItemButton(
+              focusNode: i == 0 ? _first : null,
+              onPressed: open,
+              style: MenuItemButton.styleFrom(
+                minimumSize: const Size(190, 44),
+                foregroundColor: current ? p.text : p.muted,
+                textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              child: Text(label),
+            ),
+          ),
+      ],
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+            _open();
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _first.requestFocus(),
+            );
+          },
+        },
+        child: _hover(widget.child),
+      ),
     );
   }
 }
