@@ -144,7 +144,7 @@ class _LessonReaderState extends State<_LessonReader> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: p.cardBox(
-                  accent: s.solved ? const Color(0xFF7FB13D) : null,
+                  accent: s.solved ? const Color(0xFF7FA650) : null,
                 ),
                 child: Text(_message!, style: theme.textTheme.titleSmall),
               ),

@@ -116,11 +116,7 @@ class _Shelf extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          Text(
-                            'Short lessons with positions to solve, and your '
-                            'own annotated studies.',
-                            style: muted,
-                          ),
+                          Text('Lessons and your own studies', style: muted),
                         ],
                       ),
                     ),
@@ -176,12 +172,9 @@ class _LessonCard extends StatelessWidget {
     return SizedBox(
       width: 256,
       child: Material(
-        color: p.raised,
+        color: p.panel,
+        borderRadius: BorderRadius.circular(panelRadius),
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: p.line),
-        ),
         child: InkWell(
           onTap: onTap,
           child: Column(

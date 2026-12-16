@@ -151,7 +151,6 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Username',
                   isDense: true,
-                  border: OutlineInputBorder(),
                 ),
                 onSubmitted: (_) => _search(),
               ),
@@ -327,7 +326,7 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
     final (label, color) = switch (g.outcome) {
       Outcome.win => ('Won', classColor(MoveClass.best)),
       Outcome.draw => ('Draw', PlyPalette.of(context).muted),
-      Outcome.loss => ('Lost', Theme.of(context).colorScheme.error),
+      Outcome.loss => ('Lost', classColor(MoveClass.blunder)),
     };
     return ListTile(
       dense: true,
@@ -420,7 +419,7 @@ class _ScoreRow extends StatelessWidget {
                       children: [
                         part(score.wins, classColor(MoveClass.best)),
                         part(score.draws, p.muted),
-                        part(score.losses, theme.colorScheme.error),
+                        part(score.losses, classColor(MoveClass.blunder)),
                       ],
                     ),
                   ),

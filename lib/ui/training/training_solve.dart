@@ -50,7 +50,7 @@ class _SolveView extends StatelessWidget {
   }
 }
 
-const _wrongColor = Color(0xFFE5403A);
+const _wrongColor = Color(0xFFD0514B);
 
 (Square, Square)? _squares(String? uci) => uci == null
     ? null
@@ -105,7 +105,7 @@ class _PuzzleBoard extends StatelessWidget {
             hint!.from!,
             Container(
               decoration: const BoxDecoration(
-                color: Color(0xFFF2BE2B),
+                color: Color(0xFFD9AE3A),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -218,7 +218,6 @@ class _SolvePanel extends StatelessWidget {
     final s = t.session!;
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     final calibration = s.kind == SessionKind.calibration;
     final own = s.kind == SessionKind.blunder;
     final c = t.active;
@@ -226,22 +225,16 @@ class _SolvePanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: PlyPalette.of(context).raised,
-            borderRadius: BorderRadius.circular(8),
-          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, Space.md, 14, 0),
           child: Text(
             own
                 ? 'Your Blunders'
                 : calibration
                 ? 'Calibration'
                 : 'Puzzle Training',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: PlyPalette.of(context).text,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: PlyPalette.of(context).muted,
             ),
           ),
         ),
@@ -279,18 +272,22 @@ class _SolvePanel extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      s.over
-                          ? 'You played $side'
-                          : '$side to move: find the best move',
-                      style: theme.textTheme.bodyMedium,
+                    child: Tooltip(
+                      message:
+                          'Checked against the full Lichess solution; any '
+                          'checkmate also counts',
+                      child: Text(
+                        s.over
+                            ? 'You played $side'
+                            : '$side to move: find the best move',
+                        style: theme.textTheme.bodyMedium,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Wrap(
-                spacing: 8,
                 runSpacing: 8,
                 children: [
                   const _Clock(),
@@ -362,25 +359,18 @@ class _SolvePanel extends StatelessWidget {
                 )
               else
                 _Result(s),
-              const SizedBox(height: 16),
-              Text(
-                'Moves are checked against the full solution from the '
-                'Lichess puzzle database; any checkmate also counts.',
-                style: muted?.copyWith(fontSize: 11),
-              ),
             ],
           ),
         ),
         Divider(height: 1, color: p.line),
         Padding(
           padding: const EdgeInsets.all(6),
-          child: TextButton.icon(
-            onPressed: t.closeSession,
-            icon: const Icon(Icons.pause, size: 18),
-            label: Text(
-              s.over
-                  ? 'Back to the overview'
-                  : 'Pause (this puzzle starts again later)',
+          child: Tooltip(
+            message: s.over ? '' : 'This puzzle starts again later',
+            child: TextButton.icon(
+              onPressed: t.closeSession,
+              icon: Icon(s.over ? Icons.arrow_back : Icons.pause, size: 18),
+              label: Text(s.over ? 'Back to the overview' : 'Pause'),
             ),
           ),
         ),
@@ -435,19 +425,15 @@ class _Feedback extends StatelessWidget {
     final color = good
         ? classColorGood
         : bad
-        ? const Color(0xFFE5403A)
+        ? const Color(0xFFD0514B)
         : theme.colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
+      decoration: PlyPalette.of(context).cardBox(accent: color),
       child: Row(
         children: [
           Icon(
-            size: good || bad ? 30 : 20,
+            size: good || bad ? 22 : 18,
             good
                 ? Icons.check_circle
                 : bad

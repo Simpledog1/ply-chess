@@ -58,15 +58,15 @@ class PlyPalette extends ThemeExtension<PlyPalette> {
     muted: Color(0xFF635F56),
   );
 
-  /// The side panel: a flat surface, no border.
-  BoxDecoration panelBox() => BoxDecoration(
-    color: panel,
-    borderRadius: BorderRadius.circular(panelRadius),
-  );
+  /// A side panel or page section: flat, no border.
+  BoxDecoration panelBox({Color? accent}) => _box(panel, accent);
 
-  /// A flat raised block. [accent] marks it with a thin left bar.
-  BoxDecoration cardBox({Color? accent}) => BoxDecoration(
-    color: raised,
+  /// A block raised inside a panel.
+  BoxDecoration cardBox({Color? accent}) => _box(raised, accent);
+
+  /// [accent] marks the box with a thin left bar.
+  BoxDecoration _box(Color color, Color? accent) => BoxDecoration(
+    color: color,
     borderRadius: BorderRadius.circular(panelRadius),
     border: accent == null
         ? null
