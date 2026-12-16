@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../analysis/review.dart';
 import '../../chess/chess_game.dart';
 import '../../training/custom_collection.dart';
 import '../../training/endgames.dart';
@@ -17,6 +18,7 @@ import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
 import '../board/chess_board.dart';
 import '../endgame_screen.dart';
+import '../insights_charts.dart';
 import '../opening_trainer_screen.dart';
 import '../services.dart';
 import '../../theme/ply_theme.dart';
@@ -135,9 +137,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
           }
           return _Page(
             title: 'Puzzle Training',
-            subtitle:
-                'Woodpecker method: solve the same puzzles three times to make '
-                'tactics automatic.',
+            subtitle: 'Woodpecker method · three cycles',
             tools: true,
             child: body,
           );
@@ -288,18 +288,23 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
+    final bar = accent;
     // A Material (not a coloured box) so list tiles show hover and ripples.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: Space.md),
       child: Material(
-        color: p.raised,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? p.line),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: SizedBox(width: double.infinity, child: child),
+        color: p.panel,
+        borderRadius: BorderRadius.circular(panelRadius),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(Space.lg),
+          decoration: bar == null
+              ? null
+              : BoxDecoration(
+                  border: Border(left: BorderSide(color: bar, width: 3)),
+                ),
+          child: child,
         ),
       ),
     );
@@ -347,13 +352,8 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
-    final w = Container(
-      constraints: const BoxConstraints(minWidth: 120),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: p.background,
-        borderRadius: BorderRadius.circular(8),
-      ),
+    final w = Padding(
+      padding: const EdgeInsets.only(right: Space.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -411,14 +411,10 @@ class _SetupState extends State<_Setup> {
               Text('How it works', style: theme.textTheme.titleMedium),
               const SizedBox(height: 6),
               Text(
-                '1. Ply builds a collection of 50, 100 or 200 tactics puzzles '
-                'at your level, with mixed themes.\n'
-                '2. You solve the whole collection three times (three '
-                'cycles). Each time, patterns come back faster.\n'
-                '3. Then Ply looks at your results and builds a new '
-                'collection, a bit harder or more focused where needed.\n'
-                'Puzzles come from the Lichess puzzle database and work '
-                'offline. Your progress is saved on this PC.',
+                '1. Ply picks 50, 100 or 200 puzzles at your level.\n'
+                '2. Solve the whole set three times.\n'
+                '3. Ply builds the next set from your results.\n'
+                'Lichess puzzles, offline, saved on this PC.',
                 style: theme.textTheme.bodyMedium,
               ),
             ],
@@ -823,98 +819,240 @@ class _Dashboard extends StatelessWidget {
     final t = _watch(context);
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     final cycle = c.currentCycle!;
     final sum = AttemptSummary(cycle.attempts);
+
+    final progress = _Card(
+      child: Row(
+        children: [
+          Ring(
+            parts: [(cycle.done.toDouble(), chartColor(context))],
+            total: c.size.toDouble(),
+            size: 112,
+            center: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${cycle.done}', style: theme.textTheme.headlineSmall),
+                Text('of ${c.size}', style: muted),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.xl),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Collection ${c.number} · ${c.size} puzzles',
+                  style: theme.textTheme.titleMedium,
+                ),
+                Text(
+                  'Cycle ${cycle.number} of ${c.plannedCycles} · '
+                  '${cycle.remaining} to go',
+                  style: muted,
+                ),
+                const SizedBox(height: Space.md),
+                Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: t.nextInCycle,
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(
+                        cycle.done == 0
+                            ? 'Start cycle ${cycle.number}'
+                            : 'Continue training',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _confirmAbandon(context, c),
+                      child: const Text('Abandon collection'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    Widget rate(String label, double? value, String tooltip) => Tooltip(
+      message: tooltip,
+      child: Column(
+        children: [
+          Ring(
+            parts: [(value ?? 0, classColor(MoveClass.best))],
+            total: 100,
+            size: 88,
+            center: Text(_pct(value), style: theme.textTheme.titleMedium),
+          ),
+          const SizedBox(height: Space.sm),
+          Text(label, style: muted),
+        ],
+      ),
+    );
+
+    final rates = _Card(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          rate(
+            'First try',
+            sum.firstTryRate,
+            'Solved with no wrong move and no hint, this cycle so far.',
+          ),
+          rate('Solved', sum.solvedRate, 'Solved at all, with or without help'),
+        ],
+      ),
+    );
+
+    final figures = _Card(
+      child: Wrap(
+        alignment: WrapAlignment.spaceAround,
+        spacing: Space.md,
+        runSpacing: Space.lg,
+        children: [
+          _Figure(
+            Icons.local_fire_department,
+            classColor(MoveClass.mistake),
+            '${_streak(c)}',
+            'First-try streak',
+          ),
+          _Figure(
+            Icons.timer_outlined,
+            chartColor(context),
+            _time(sum.averageTime),
+            'Average time',
+          ),
+          _Figure(
+            Icons.calendar_today_outlined,
+            chartColor(context),
+            '${_trainingDays(c)}',
+            'Training days',
+          ),
+          _Figure(
+            Icons.emoji_events_outlined,
+            classColor(MoveClass.inaccuracy),
+            '${t.profile!.estimate.round()}',
+            'Puzzle level',
+            tooltip:
+                'Estimated Lichess puzzle rating '
+                '(confidence: ${confidenceLabel(t.profile!.deviation)}).',
+          ),
+          if (c.cycles.length > 1)
+            _Figure(
+              Icons.verified_outlined,
+              classColor(MoveClass.best),
+              '${masteredCount(c)}',
+              'Mastered',
+              tooltip: const MasteryRulesNote().text,
+            ),
+        ],
+      ),
+    );
+
+    Widget legend(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: Space.xs),
+        Text(label, style: muted),
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        progress,
+        LayoutBuilder(
+          builder: (context, box) => box.maxWidth < 640
+              ? Column(children: [rates, figures])
+              : IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: rates),
+                      const SizedBox(width: Space.md),
+                      Expanded(child: figures),
+                    ],
+                  ),
+                ),
+        ),
+        _Card(child: _CyclePath(c)),
         _Card(
-          accent: theme.colorScheme.primary,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Collection ${c.number} · ${c.size} puzzles',
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 10),
-              _CyclePath(c),
-              const SizedBox(height: 12),
-              const SizedBox(height: 4),
-              Text(
-                'Cycle ${cycle.number} of ${c.plannedCycles} · '
-                '${cycle.done} done, ${cycle.remaining} to go',
-                style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
-              ),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(value: cycle.done / c.size),
-              const SizedBox(height: 10),
-              _CycleMap(cycle),
-              const SizedBox(height: 12),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _Stat(
-                    'First-try accuracy',
-                    _pct(sum.firstTryRate),
-                    tooltip:
-                        'Solved with no wrong move and no hint, this '
-                        'cycle so far.',
-                  ),
-                  _Stat('Solved', _pct(sum.solvedRate)),
-                  _Stat('Average time', _time(sum.averageTime)),
-                  _Stat(
-                    'First-try streak',
-                    '${_streak(c)}',
-                    tooltip: 'Puzzles solved first try in a row, up to now.',
-                  ),
-                  _Stat('Training days', '${_trainingDays(c)}'),
-                  _Stat(
-                    'Puzzle level',
-                    '${t.profile!.estimate.round()}',
-                    tooltip:
-                        'Estimated Lichess puzzle rating '
-                        '(confidence: ${confidenceLabel(t.profile!.deviation)}).',
-                  ),
-                  if (c.cycles.length > 1)
-                    _Stat(
-                      'Provisionally mastered',
-                      '${masteredCount(c)} of ${c.size}',
-                      tooltip: const MasteryRulesNote().text,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: Space.md,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(220, 48),
-                    ),
-                    onPressed: t.nextInCycle,
-                    icon: const Icon(Icons.play_arrow),
-                    label: Text(
-                      cycle.done == 0
-                          ? 'Start cycle ${cycle.number}'
-                          : 'Continue training',
-                    ),
+                  Text(
+                    'Cycle ${cycle.number} puzzles',
+                    style: theme.textTheme.titleSmall,
                   ),
-                  TextButton(
-                    onPressed: () => _confirmAbandon(context, c),
-                    child: const Text('Abandon collection'),
-                  ),
+                  legend(classColorGood, 'First try'),
+                  legend(classColor(MoveClass.inaccuracy), 'With help'),
+                  legend(classColor(MoveClass.blunder), 'Missed'),
+                  legend(classColor(MoveClass.forced), 'Skipped'),
                 ],
               ),
+              const SizedBox(height: Space.md),
+              _CycleMap(cycle),
             ],
           ),
         ),
         const _History(),
       ],
     );
+  }
+}
+
+/// A figure with an icon above it.
+class _Figure extends StatelessWidget {
+  const _Figure(this.icon, this.color, this.value, this.label, {this.tooltip});
+  final IconData icon;
+  final Color color;
+  final String value;
+  final String label;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final figure = SizedBox(
+      width: 92,
+      child: Column(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+          const SizedBox(height: Space.sm),
+          Text(value, style: theme.textTheme.titleLarge),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+          ),
+        ],
+      ),
+    );
+    return tooltip == null ? figure : Tooltip(message: tooltip!, child: figure);
   }
 }
 
@@ -927,7 +1065,7 @@ class MasteryRulesNote {
       'last ${rules.cycles} cycles. A rough guide, not a measure of skill.';
 }
 
-const classColorGood = Color(0xFF7FB13D);
+const classColorGood = Color(0xFF7FA650);
 
 Future<void> _confirmAbandon(BuildContext context, TrainingCollection c) async {
   final ok = await showDialog<bool>(
@@ -974,6 +1112,20 @@ class _History extends StatelessWidget {
           for (final c in list)
             ListTile(
               contentPadding: EdgeInsets.zero,
+              leading: Ring(
+                parts: [
+                  (
+                    c.cycles.isEmpty
+                        ? 0
+                        : AttemptSummary(c.cycles.last.attempts).firstTryRate ??
+                              0,
+                    classColor(MoveClass.best),
+                  ),
+                ],
+                total: 100,
+                size: 36,
+                center: const SizedBox.shrink(),
+              ),
               title: Text(
                 'Collection ${c.number} · ${c.size} puzzles · '
                 '${switch (c.status) {

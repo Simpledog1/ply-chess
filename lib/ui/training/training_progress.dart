@@ -4,10 +4,10 @@ part of 'training_screen.dart';
 (Color, IconData, String) _outcome(Attempt a) => a.firstTryCorrect
     ? (classColorGood, Icons.check, 'solved first try')
     : a.solved
-    ? (const Color(0xFFF2BE2B), Icons.check, 'solved with help')
+    ? (const Color(0xFFD9AE3A), Icons.check, 'solved with help')
     : a.skipped
-    ? (const Color(0xFF8C939B), Icons.skip_next, 'skipped')
-    : (const Color(0xFFE5403A), Icons.close, 'not solved');
+    ? (const Color(0xFF888D93), Icons.skip_next, 'skipped')
+    : (const Color(0xFFD0514B), Icons.close, 'not solved');
 
 /// One square of a cycle's results; empty for puzzles still to come.
 class _ResultSquare extends StatelessWidget {
@@ -36,7 +36,7 @@ class _ResultSquare extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           color: o?.$1 ?? p.background,
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(controlRadius),
           border: Border.all(
             color: current ? Theme.of(context).colorScheme.primary : p.line,
             width: current ? 2 : 1,
@@ -107,48 +107,52 @@ class _CyclePath extends StatelessWidget {
           ? classColorGood
           : current
           ? theme.colorScheme.primary
-          : p.line;
+          : null;
+      final started = sum != null && sum.attempted > 0;
       return Expanded(
         child: Container(
-          margin: EdgeInsets.only(left: n == 1 ? 0 : 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: p.background,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: color, width: current ? 2 : 1),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          margin: EdgeInsets.only(left: n == 1 ? 0 : Space.sm),
+          padding: const EdgeInsets.all(Space.md),
+          decoration: p.cardBox(accent: color),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Icon(
-                    done
-                        ? Icons.check_circle
-                        : current
-                        ? Icons.play_circle
-                        : Icons.lock_outline,
-                    size: 18,
-                    color: done || current ? color : p.muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text('Cycle $n', style: theme.textTheme.titleSmall),
-                  ),
-                ],
+              Ring(
+                parts: [if (started) (sum.firstTryRate ?? 0, classColorGood)],
+                total: 100,
+                size: 44,
+                center: Icon(
+                  done
+                      ? Icons.check
+                      : current
+                      ? Icons.play_arrow
+                      : Icons.lock_outline,
+                  size: 18,
+                  color: color ?? p.muted,
+                ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                sum == null || sum.attempted == 0
-                    ? (current ? 'Not started' : 'Opens after cycle ${n - 1}')
-                    : '${_pct(sum.firstTryRate)} first try',
-                style: theme.textTheme.bodyMedium,
-              ),
-              Text(
-                sum == null || sum.attempted == 0
-                    ? ' '
-                    : '${_time(sum.averageTime)} average',
-                style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Cycle $n', style: theme.textTheme.titleSmall),
+                    Text(
+                      started
+                          ? '${_pct(sum.firstTryRate)} first try'
+                          : current
+                          ? 'Not started'
+                          : 'Opens after cycle ${n - 1}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    if (started)
+                      Text(
+                        '${_time(sum.averageTime)} average',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.muted,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
