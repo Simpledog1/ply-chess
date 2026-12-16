@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:dartchess/dartchess.dart' show Position;
+
 import '../analysis/insights.dart';
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import '../training/weakness_themes.dart';
+import 'insights_charts.dart';
 import 'insights_setup.dart';
 import 'training/training_screen.dart';
 import 'services.dart';
@@ -33,86 +36,148 @@ class InsightsScreen extends StatelessWidget {
           color: theme.colorScheme.onSurfaceVariant,
         );
         final p = PlyPalette.of(context);
-        final progress = _Section('Accuracy over time', [
-          if (ins.trend.length >= 2)
-            SizedBox(
-              height: 110,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _Sparkline(
-                  ins.trend.map((t) => t.$2).toList(),
-                  theme.colorScheme.primary,
-                ),
+        final (recent, prev) = ins.recentVsPrevious;
+        final progress = _Section(
+          'Accuracy over time',
+          about: recent == null
+              ? 'Review more than 10 games to compare recent and earlier '
+                    'accuracy.'
+              : null,
+          [
+            if (ins.trend.length >= 2)
+              TrendChart(ins.trend)
+            else
+              Text('Review one more game to see a trend.', style: muted),
+            if (recent != null && prev != null) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                'Last 10 games ${recent.toStringAsFixed(1)}% · previous 10 '
+                '${prev.toStringAsFixed(1)}% '
+                '(${recent >= prev ? '+' : ''}'
+                '${(recent - prev).toStringAsFixed(1)})',
+                style: muted,
               ),
-            ),
-          const SizedBox(height: 8),
-          Builder(
-            builder: (_) {
-              final (recent, prev) = ins.recentVsPrevious;
-              if (recent == null || prev == null) {
-                return Text(
-                  'Review more than 10 games to compare recent and earlier accuracy.',
-                  style: muted,
-                );
-              }
-              final diff = recent - prev;
-              return Text(
-                'Last 10 games: ${recent.toStringAsFixed(1)}% · previous 10: ${prev.toStringAsFixed(1)}% '
-                '(${diff >= 0 ? '+' : ''}${diff.toStringAsFixed(1)})',
-              );
-            },
+            ],
+          ],
+        );
+        const phasesNote =
+            'Phases are estimated: opening = first 10 moves, endgame = at '
+            'most 6 pieces besides kings and pawns.';
+        final phases = _Section('Accuracy by phase', about: phasesNote, [
+          const SizedBox(height: Space.sm),
+          Row(
+            children: [
+              for (final ph in Phase.values)
+                Expanded(
+                  child: Column(
+                    children: [
+                      Ring(
+                        parts: [
+                          (ins.phaseAccuracy[ph] ?? 0, chartColor(context)),
+                        ],
+                        total: 100,
+                        size: 92,
+                        center: Text(
+                          ins.phaseAccuracy[ph] == null
+                              ? '–'
+                              : '${ins.phaseAccuracy[ph]!.toStringAsFixed(1)}%',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      const SizedBox(height: Space.sm),
+                      Text(
+                        ph.name[0].toUpperCase() + ph.name.substring(1),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text('${ins.phaseMoves[ph]} moves', style: muted),
+                    ],
+                  ),
+                ),
+            ],
           ),
-        ]);
-        final phases = _Section('Accuracy by phase', [
-          for (final ph in Phase.values)
-            _Bar(
-              label: ph.name[0].toUpperCase() + ph.name.substring(1),
-              fraction: (ins.phaseAccuracy[ph] ?? 0) / 100,
-              value: ins.phaseAccuracy[ph] == null
-                  ? '–'
-                  : '${ins.phaseAccuracy[ph]!.toStringAsFixed(1)}%',
-              note: '${ins.phaseMoves[ph]} moves',
-              color: theme.colorScheme.primary,
-            ),
-          Text(
-            'Phases are estimated: opening = first 10 moves, endgame = at most 6 pieces besides kings and pawns.',
-            style: muted,
-          ),
+          const SizedBox(height: Space.sm),
         ]);
         final lessons = ins.lessons.entries.toList()
           ..sort((a, b) => b.value.$2.compareTo(a.value.$2));
-        final learning = _Section('Learning points across games', [
-          Text(
-            'From ${ins.reviewedGames} reviewed game(s). Marked recurring only '
-            'when seen in $minGamesForPattern+ games out of '
-            '$minGamesForInsights+ reviewed.',
-            style: muted,
-          ),
-          const SizedBox(height: 6),
-          if (lessons.isEmpty) Text('None yet.', style: muted),
-          for (final e in lessons)
-            _Bar(
-              label: e.key.label,
-              fraction: ins.reviewedGames == 0
-                  ? 0
-                  : e.value.$2 / ins.reviewedGames,
-              value: ins.isRecurring(e.key) ? 'Recurring' : '',
-              note: '${e.value.$1}× in ${e.value.$2} game(s)',
-              color: ins.isRecurring(e.key)
-                  ? classColor(MoveClass.mistake)
-                  : p.muted,
-            ),
-        ]);
+        final learning = _Section(
+          'Learning points across games',
+          about:
+              'From ${ins.reviewedGames} reviewed game(s). Marked recurring only '
+              'when seen in $minGamesForPattern+ games out of '
+              '$minGamesForInsights+ reviewed.',
+          [
+            if (lessons.isEmpty) Text('None yet.', style: muted),
+            for (final e in lessons)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ins.isRecurring(e.key)
+                            ? classColor(MoveClass.mistake)
+                                  .withValues(alpha: 0.18)
+                            : p.raised,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${e.value.$1}×',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: _Bar(
+                        label: e.key.label,
+                        fraction: ins.reviewedGames == 0
+                            ? 0
+                            : e.value.$2 / ins.reviewedGames,
+                        value: ins.isRecurring(e.key) ? 'Recurring' : '',
+                        note:
+                            '${e.value.$2} of ${ins.reviewedGames} '
+                            '${ins.reviewedGames == 1 ? 'game' : 'games'}',
+                        color: ins.isRecurring(e.key)
+                            ? classColor(MoveClass.mistake)
+                            : chartColor(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
         final weaknesses = _Section('Possible weaknesses', [
-          Text(
-            ins.reviewedGames < minGamesForInsights
-                ? 'Patterns need at least $minGamesForInsights reviewed games; you have ${ins.reviewedGames}.'
-                : ins.reviewedGames < 10
-                ? 'Based on ${ins.reviewedGames} games — treat these as tentative.'
-                : 'Based on ${ins.reviewedGames} reviewed games.',
-            style: muted,
-          ),
-          const SizedBox(height: 6),
+          if (ins.reviewedGames < minGamesForInsights)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Row(
+                children: [
+                  for (var i = 0; i < minGamesForInsights; i++)
+                    Container(
+                      width: 8,
+                      height: 8,
+                      margin: const EdgeInsets.only(right: Space.xs),
+                      decoration: BoxDecoration(
+                        color: i < ins.reviewedGames
+                            ? chartColor(context)
+                            : p.raised,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  const SizedBox(width: Space.xs),
+                  Text(
+                    '${ins.reviewedGames} of $minGamesForInsights games for a '
+                    'verdict',
+                    style: muted,
+                  ),
+                ],
+              ),
+            )
+          else if (ins.reviewedGames < 10)
+            Text('${ins.reviewedGames} games: still tentative.', style: muted),
           for (final w
               in [...ins.weaknesses]..sort(
                 (a, b) => b
@@ -125,65 +190,67 @@ class InsightsScreen extends StatelessWidget {
         final tactics = _Section('Missed tactics to review', [
           if (ins.missedTactics.isEmpty)
             Text('None found in your reviewed games.', style: muted),
-          for (final m in ins.missedTactics.take(20))
-            Material(
-              color: Colors.transparent,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                leading: ClassBadge(m.review.cls, size: 26),
-                title: Text(
-                  '${m.game.title} · move ${m.game.game.positionAt(m.review.ply).fullmoves}',
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              for (final m in ins.missedTactics.take(20))
+                PositionCard(
+                  position: m.game.game.positionAt(m.review.ply),
+                  badge: ClassBadge(m.review.cls, size: 18),
+                  title:
+                      'Move '
+                      '${m.game.game.positionAt(m.review.ply).fullmoves}',
+                  subtitle: m.game.title,
+                  onTap: () => s.open(m.game, atPly: m.review.ply),
                 ),
-                subtitle: Text(
-                  'Find the better move (${m.review.mover.label} to play)',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => s.open(m.game, atPly: m.review.ply),
-              ),
-            ),
+            ],
+          ),
         ]);
+        Position? fromFen(String fen) {
+          try {
+            return ChessGame.fromFen(fen).initial;
+          } catch (_) {
+            return null;
+          }
+        }
+
         final pinned = _Section('Positions to revisit', [
           if (s.store.positions.isEmpty)
             Text(
               'Pin positions from the Analyze screen menu or from a reviewed mistake.',
               style: muted,
             ),
-          for (final pos in s.store.positions.reversed)
-            Material(
-              color: Colors.transparent,
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                leading: const Icon(Icons.push_pin_outlined),
-                title: Text(pos.note.isEmpty ? 'Position' : pos.note),
-                subtitle: Text(
-                  pos.fen,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              for (final pos in s.store.positions.reversed)
+                PositionCard(
+                  position: fromFen(pos.fen),
+                  title: pos.note.isEmpty ? 'Position' : pos.note,
+                  subtitle: fromFen(pos.fen)?.turn == null
+                      ? pos.fen
+                      : '${fromFen(pos.fen)!.turn.label} to move',
+                  onRemove: () => s.store.removePosition(pos.id),
+                  onTap: () {
+                    final g = pos.gameId == null
+                        ? null
+                        : s.store.byId(pos.gameId!);
+                    if (g != null &&
+                        pos.ply != null &&
+                        pos.ply! <= g.game.length &&
+                        g.game.positionAt(pos.ply!).fen == pos.fen) {
+                      s.open(g, atPly: pos.ply!);
+                    } else {
+                      final game = ChessGame.fromFen(pos.fen);
+                      s.analysis.load(game, orientation: game.initial.turn);
+                      s.tab.value = 0;
+                    }
+                  },
                 ),
-                onTap: () {
-                  final g = pos.gameId == null
-                      ? null
-                      : s.store.byId(pos.gameId!);
-                  if (g != null &&
-                      pos.ply != null &&
-                      pos.ply! <= g.game.length &&
-                      g.game.positionAt(pos.ply!).fen == pos.fen) {
-                    s.open(g, atPly: pos.ply!);
-                  } else {
-                    final game = ChessGame.fromFen(pos.fen);
-                    s.analysis.load(game, orientation: game.initial.turn);
-                    s.tab.value = 0;
-                  }
-                },
-                trailing: IconButton(
-                  tooltip: 'Remove',
-                  icon: const Icon(Icons.close),
-                  onPressed: () => s.store.removePosition(pos.id),
-                ),
-              ),
-            ),
+            ],
+          ),
         ]);
         return Scaffold(
           body: SafeArea(
@@ -255,7 +322,9 @@ class InsightsScreen extends StatelessWidget {
                             ]),
                           ],
                           const SizedBox(height: 12),
-                          pair(tactics, pinned),
+                          tactics,
+                          const SizedBox(height: 12),
+                          pinned,
                         ],
                       ],
                     ),
@@ -338,19 +407,18 @@ class _Focus extends StatelessWidget {
                 'in general, across ${recurring.first.games} games.',
           );
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: p.cardBox(accent: color),
+      padding: const EdgeInsets.all(Space.md),
+      decoration: p.panelBox(accent: color),
       child: Row(
         children: [
-          Icon(icon, size: 36, color: color),
-          const SizedBox(width: 16),
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: Space.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(text, style: theme.textTheme.bodyMedium),
+                Text(title, style: theme.textTheme.titleMedium),
+                Text(text, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
@@ -368,89 +436,136 @@ class _Overview extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     final n = ins.reviewedGames;
-    String perGame(MoveClass c) => (ins.count(c) / n).toStringAsFixed(1);
-    Widget tile(String value, String label, {Color? color, Widget? extra}) =>
-        Container(
-          width: 160,
-          height: 96,
-          padding: const EdgeInsets.all(12),
-          decoration: p.cardBox(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: theme.textTheme.labelMedium?.copyWith(color: p.muted),
-              ),
-              Text(
-                value,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: color,
-                ),
-              ),
-              ?extra,
-            ],
-          ),
-        );
     final w = ins.results['win']!,
         d = ins.results['draw']!,
         l = ins.results['loss']!;
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        tile('$n', 'Reviewed games'),
-        tile(
-          ins.averageAccuracy == null
-              ? '–'
-              : '${ins.averageAccuracy!.toStringAsFixed(1)}%',
-          'Average accuracy',
-        ),
-        tile(
-          '$w / $d / $l',
-          'Wins / draws / losses',
-          extra: w + d + l == 0
-              ? null
-              : ClipRRect(
-                  borderRadius: BorderRadius.circular(3),
-                  child: SizedBox(
-                    height: 6,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (w > 0)
-                          Expanded(
-                            flex: w,
-                            child: ColoredBox(
-                              color: classColor(MoveClass.best),
-                            ),
-                          ),
-                        if (d > 0)
-                          Expanded(
-                            flex: d,
-                            child: ColoredBox(color: p.muted),
-                          ),
-                        if (l > 0)
-                          Expanded(
-                            flex: l,
-                            child: ColoredBox(
-                              color: classColor(MoveClass.blunder),
-                            ),
-                          ),
-                      ],
-                    ),
+    final played = w + d + l;
+    final accuracy = ins.averageAccuracy;
+
+    Widget legend(String label, int count, Color color) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: Space.sm),
+          Expanded(child: Text(label, style: muted)),
+          Text('$count', style: theme.textTheme.titleMedium),
+        ],
+      ),
+    );
+
+    Widget errors(MoveClass c, String label) => Expanded(
+      child: Column(
+        children: [
+          ClassBadge(c, size: 28),
+          const SizedBox(height: Space.sm),
+          Text(
+            (ins.count(c) / n).toStringAsFixed(1),
+            style: theme.textTheme.headlineSmall,
+          ),
+          Text(label, style: muted),
+        ],
+      ),
+    );
+
+    final accuracyPanel = _Section('Average accuracy', [
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Ring(
+            parts: [(accuracy ?? 0, chartColor(context))],
+            total: 100,
+            center: Text(
+              accuracy == null ? '–' : '${accuracy.toStringAsFixed(1)}%',
+              style: theme.textTheme.titleLarge,
+            ),
+          ),
+          const SizedBox(width: Space.lg),
+          Text('$n reviewed\n${n == 1 ? 'game' : 'games'}', style: muted),
+        ],
+      ),
+    ]);
+
+    final resultsPanel = _Section(
+      'Results',
+      about: 'Score counts a win as 1 and a draw as ½.',
+      [
+        Row(
+          children: [
+            Ring(
+              parts: [
+                (w.toDouble(), classColor(MoveClass.best)),
+                (d.toDouble(), p.muted),
+                (l.toDouble(), classColor(MoveClass.blunder)),
+              ],
+              total: played.toDouble(),
+              center: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    played == 0
+                        ? '–'
+                        : '${((w + d / 2) / played * 100).round()}%',
+                    style: theme.textTheme.titleLarge,
                   ),
-                ),
+                  Text('score', style: muted),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.xl),
+            Expanded(
+              child: Column(
+                children: [
+                  legend('Wins', w, classColor(MoveClass.best)),
+                  legend('Draws', d, p.muted),
+                  legend('Losses', l, classColor(MoveClass.blunder)),
+                ],
+              ),
+            ),
+          ],
         ),
-        for (final c in [
-          (MoveClass.inaccuracy, 'Inaccuracies per game'),
-          (MoveClass.mistake, 'Mistakes per game'),
-          (MoveClass.blunder, 'Blunders per game'),
-        ])
-          tile(perGame(c.$1), c.$2, color: classColor(c.$1)),
       ],
+    );
+
+    final errorsPanel = _Section('Errors per game', [
+      const SizedBox(height: Space.xs),
+      Row(
+        children: [
+          errors(MoveClass.inaccuracy, 'Inaccuracies'),
+          errors(MoveClass.mistake, 'Mistakes'),
+          errors(MoveClass.blunder, 'Blunders'),
+        ],
+      ),
+    ]);
+
+    final panels = [accuracyPanel, resultsPanel, errorsPanel];
+    return LayoutBuilder(
+      builder: (context, c) => c.maxWidth < 800
+          ? Column(
+              children: [
+                for (final (i, panel) in panels.indexed) ...[
+                  if (i > 0) const SizedBox(height: Space.md),
+                  panel,
+                ],
+              ],
+            )
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, panel) in panels.indexed) ...[
+                    if (i > 0) const SizedBox(width: Space.md),
+                    Expanded(child: panel),
+                  ],
+                ],
+              ),
+            ),
     );
   }
 }
@@ -500,13 +615,13 @@ class _Bar extends StatelessWidget {
           const SizedBox(height: 4),
           LayoutBuilder(
             builder: (context, c) => SizedBox(
-              height: 8,
+              height: 6,
               child: Stack(
                 children: [
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: p.background,
+                        color: p.raised,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -539,6 +654,15 @@ class _WeaknessTile extends StatelessWidget {
   const _WeaknessTile(this.w, this.games);
   final WeaknessStat w;
   final int games;
+
+  static const _icons = {
+    'Tactics': Icons.bolt,
+    'Defence': Icons.shield_outlined,
+    'Converting advantages': Icons.trending_up,
+    'Opening': Icons.menu_book_outlined,
+    'Quiet middlegames': Icons.balance,
+    'Endgame': Icons.flag_outlined,
+  };
 
   /// Opens a custom puzzle collection for this weakness.
   void _train(BuildContext context) {
@@ -595,29 +719,50 @@ class _WeaknessTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (ev == Evidence.insufficient) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(w.title, style: theme.textTheme.titleSmall),
-                ),
-                Text(
-                  ev.label,
-                  style: theme.textTheme.labelSmall?.copyWith(color: p.muted),
-                ),
-              ],
-            ),
-            Text(
-              '${w.sample} relevant moves so far (need $minSampleMoves).',
-              style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+            Tooltip(
+              message: w.description,
+              child: Row(
+                children: [
+                  Icon(_icons[w.title], size: 18, color: p.muted),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Text(w.title, style: theme.textTheme.titleSmall),
+                  ),
+                  SizedBox(
+                    width: 96,
+                    child: LinearProgressIndicator(
+                      value: (w.sample / minSampleMoves).clamp(0, 1),
+                      minHeight: 6,
+                      color: chartColor(context),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 76,
+                    child: Text(
+                      w.sample >= minSampleMoves
+                          ? '${w.sample} moves'
+                          : '${w.sample}/$minSampleMoves',
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: p.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ] else ...[
-            _Bar(
-              label: w.title,
-              fraction: w.rate / scale,
-              marker: w.baselineRate / scale,
-              value: ev.label,
-              note: '',
-              color: color,
+            Tooltip(
+              message: w.description,
+              child: _Bar(
+                label: w.title,
+                fraction: w.rate / scale,
+                marker: w.baselineRate / scale,
+                value: ev.label,
+                note: '',
+                color: color,
+              ),
             ),
             Text(
               '${w.occurrences} of ${w.sample} moves ($rate%) in ${w.games} '
@@ -625,7 +770,6 @@ class _WeaknessTile extends StatelessWidget {
               style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
             ),
           ],
-          Text(w.description, style: theme.textTheme.bodySmall),
           if (ev == Evidence.recurring && themesForWeakness(w.title).isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,
@@ -642,24 +786,30 @@ class _WeaknessTile extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section(this.title, this.children);
+  const _Section(this.title, this.children, {this.about});
   final String title;
   final List<Widget> children;
 
+  /// How the figures are worked out, shown on the title.
+  final String? about;
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: PlyPalette.of(context).cardBox(),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        ...children,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final heading = Text(title, style: Theme.of(context).textTheme.titleMedium);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: PlyPalette.of(context).panelBox(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          about == null ? heading : Tooltip(message: about!, child: heading),
+          const SizedBox(height: Space.sm),
+          ...children,
+        ],
+      ),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -684,40 +834,4 @@ class _Row extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Sparkline extends CustomPainter {
-  _Sparkline(this.values, this.color);
-  final List<double> values;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final lo = values.reduce((a, b) => a < b ? a : b) - 2;
-    final hi = values.reduce((a, b) => a > b ? a : b) + 2;
-    double x(int i) => size.width * i / (values.length - 1);
-    double y(double v) => size.height * (1 - (v - lo) / (hi - lo));
-    final p = Path()..moveTo(0, y(values.first));
-    for (var i = 1; i < values.length; i++) {
-      p.lineTo(x(i), y(values[i]));
-    }
-    canvas.drawPath(
-      p,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeJoin = StrokeJoin.round,
-    );
-    for (var i = 0; i < values.length; i++) {
-      canvas.drawCircle(
-        Offset(x(i), y(values[i])),
-        2.5,
-        Paint()..color = color,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Sparkline old) => old.values != values;
 }
