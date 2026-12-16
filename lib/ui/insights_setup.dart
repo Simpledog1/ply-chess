@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../analysis/bulk_review.dart';
 import '../online/online_games.dart';
@@ -23,6 +24,9 @@ Future<void> startBulkReview(
 
 const _counts = [25, 50, 100, 200];
 
+/// The most games one typed count can ask for.
+const maxInsightsGames = 2000;
+
 /// Rough time: about 20 seconds a game at depth 14, scaled by depth.
 int estimateMinutes(int games, int depth) =>
     (games * 20 * (depth / 14) / 60).ceil().clamp(1, 100000);
@@ -43,6 +47,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
   final _name = TextEditingController();
   ChessSite _site = ChessSite.chessCom;
   int _games = 100;
+  final _custom = TextEditingController();
   String? _error;
   bool _ready = false;
 
@@ -52,6 +57,8 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
     if (_ready) return;
     _ready = true;
     final settings = Services.of(context).settings;
+    _games = settings.insightsGames.clamp(1, maxInsightsGames);
+    if (!_counts.contains(_games)) _custom.text = '$_games';
     final p = settings.profile ?? settings.profiles.firstOrNull;
     if (p != null) {
       _site = p.site;
@@ -62,6 +69,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
   @override
   void dispose() {
     _name.dispose();
+    _custom.dispose();
     super.dispose();
   }
 
@@ -76,6 +84,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
     }
     setState(() => _error = null);
     await s.settings.useProfile(_site, name);
+    await s.settings.update((x) => x.insightsGames = _games);
     await startBulkReview(s, _site, name, _games);
   }
 
@@ -98,7 +107,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
-          decoration: p.cardBox(),
+          decoration: p.panelBox(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -176,19 +185,51 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     for (final n in _counts)
                       ChoiceChip(
                         label: Text('$n games'),
-                        selected: _games == n,
-                        onSelected: (_) => setState(() => _games = n),
+                        selected: _custom.text.isEmpty && _games == n,
+                        onSelected: (_) => setState(() {
+                          _custom.clear();
+                          _games = n;
+                        }),
                       ),
+                    SizedBox(
+                      width: 130,
+                      child: TextField(
+                        key: const ValueKey('custom-games'),
+                        controller: _custom,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(4),
+                        ],
+                        decoration: const InputDecoration(
+                          hintText: 'Your number',
+                          suffixText: 'games',
+                        ),
+                        onChanged: (v) => setState(() {
+                          final n = int.tryParse(v);
+                          _games = n == null || n == 0
+                              ? 100
+                              : n.clamp(1, maxInsightsGames);
+                          // Show the number that will really be used.
+                          if (n != null && n > maxInsightsGames) {
+                            _custom.text = '$maxInsightsGames';
+                          }
+                        }),
+                        onSubmitted: (_) => _go(),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'About ${estimateMinutes(_games, s.settings.reviewDepth)} '
-                  'min. 100 is a good start; you can add more later.',
+                  '$_games games, about '
+                  '${estimateMinutes(_games, s.settings.reviewDepth)} min.',
                   style: muted,
                 ),
                 const SizedBox(height: 14),
@@ -282,20 +323,17 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
     final profile = s.settings.profile;
     if (profile == null) return const SizedBox.shrink();
     if (_changing) {
-      return InsightsSetupCard(
-        onDone: () => setState(() => _changing = false),
-      );
+      return InsightsSetupCard(onDone: () => setState(() => _changing = false));
     }
     final p = PlyPalette.of(context);
-    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: p.muted,
-    );
+    final muted = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: p.muted);
     return ListenableBuilder(
       listenable: bulk,
       builder: (context, _) => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(12),
-        decoration: p.cardBox(),
+        decoration: p.panelBox(),
         child: bulk.running
             ? BulkProgress(bulk: bulk)
             : Wrap(
@@ -308,8 +346,12 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
                     '${widget.reviewedGames} games',
                   ),
                   TextButton(
-                    onPressed: () =>
-                        startBulkReview(s, profile.site, profile.username, 100),
+                    onPressed: () => startBulkReview(
+                      s,
+                      profile.site,
+                      profile.username,
+                      s.settings.insightsGames,
+                    ),
                     child: const Text('Update'),
                   ),
                   TextButton(

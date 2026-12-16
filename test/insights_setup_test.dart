@@ -119,7 +119,7 @@ void main() {
     final (spy, settings, _) = await open(tester);
     await tester.tap(find.text('Lichess'));
     await tester.pump();
-    await tester.enterText(find.byType(TextField), 'Ann');
+    await tester.enterText(find.byType(TextField).first, 'Ann');
     await tester.tap(find.text('50 games'));
     await tester.pump();
     await tester.tap(find.text('Start'));
@@ -129,9 +129,21 @@ void main() {
     expect(settings.saveHistory, isTrue);
   });
 
+  testWidgets('a typed number of games is used and remembered', (tester) async {
+    final (spy, settings, _) = await open(
+      tester,
+      profile: Profile(site: ChessSite.lichess, username: 'Ann'),
+    );
+    await tester.enterText(find.byKey(const ValueKey('custom-games')), '7');
+    await tester.tap(find.text('Start'));
+    await settle(tester, () => spy.calls.isNotEmpty);
+    expect(spy.calls, [(ChessSite.lichess, 'Ann', 7)]);
+    expect(settings.insightsGames, 7);
+  });
+
   testWidgets('a bad username is explained and nothing starts', (tester) async {
     final (spy, _, _) = await open(tester);
-    await tester.enterText(find.byType(TextField), 'a b');
+    await tester.enterText(find.byType(TextField).first, 'a b');
     await tester.tap(find.text('Start'));
     await tester.pump();
     expect(find.textContaining('Usernames use'), findsOneWidget);
@@ -162,21 +174,22 @@ void main() {
     expect(spy.calls, hasLength(1));
   });
 
-  testWidgets('with enough reviewed games the report shows and Update is offered', (
-    tester,
-  ) async {
-    ignoreOverflow();
-    final (spy, _, _) = await open(
-      tester,
-      reviewed: 5,
-      profile: Profile(site: ChessSite.lichess, username: 'Ann'),
-    );
-    expect(find.text('Set up Insights'), findsNothing);
-    expect(find.textContaining('Based on Lichess · Ann'), findsOneWidget);
-    await tester.tap(find.text('Update'));
-    await settle(tester, () => spy.calls.isNotEmpty);
-    expect(spy.calls, [(ChessSite.lichess, 'Ann', 100)]);
-  });
+  testWidgets(
+    'with enough reviewed games the report shows and Update is offered',
+    (tester) async {
+      ignoreOverflow();
+      final (spy, _, _) = await open(
+        tester,
+        reviewed: 5,
+        profile: Profile(site: ChessSite.lichess, username: 'Ann'),
+      );
+      expect(find.text('Set up Insights'), findsNothing);
+      expect(find.textContaining('Based on Lichess · Ann'), findsOneWidget);
+      await tester.tap(find.text('Update'));
+      await settle(tester, () => spy.calls.isNotEmpty);
+      expect(spy.calls, [(ChessSite.lichess, 'Ann', 100)]);
+    },
+  );
 
   group('Train this', () {
     Future<TrainingController> trained(
@@ -187,14 +200,10 @@ void main() {
       late TrainingController c;
       await tester.runAsync(() async {
         final catalogue = PuzzleCatalogue(dir);
-        c = TrainingController(
-          catalogue: catalogue,
-          store: TrainingStore(dir),
-        );
+        c = TrainingController(catalogue: catalogue, store: TrainingStore(dir));
         await catalogue.load(
-          starterCsv: File(
-            'assets/puzzles/lichess_starter.csv',
-          ).readAsStringSync(),
+          starterCsv: File('assets/puzzles/lichess_starter.csv')
+              .readAsStringSync(),
         );
         if (profile) {
           await c.createProfile(source: RatingSource.lichess, rating: 1500);
@@ -221,7 +230,9 @@ void main() {
       expect(find.text('Custom collection'), findsWidgets);
       expect(
         tester
-            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Defensive move'))
+            .widget<FilterChip>(
+              find.widgetWithText(FilterChip, 'Defensive move'),
+            )
             .selected,
         isTrue,
       );
@@ -255,7 +266,10 @@ void main() {
       await tester.ensureVisible(find.text('Train this'));
       await tester.tap(find.text('Train this'));
       await tester.pump();
-      expect(find.textContaining('Set up Puzzle Training first'), findsOneWidget);
+      expect(
+        find.textContaining('Set up Puzzle Training first'),
+        findsOneWidget,
+      );
       expect(tab.value, 1);
     });
   });

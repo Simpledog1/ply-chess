@@ -124,6 +124,9 @@ class Settings extends ChangeNotifier {
   /// Show the banner on History that says whether games are being saved.
   bool showHistoryNotice = true;
 
+  /// How many recent games Insights downloads and reviews.
+  int insightsGames = 100;
+
   /// Games fetched per page from Lichess / Chess.com.
   int pageSize = 20;
 
@@ -176,6 +179,7 @@ class Settings extends ChangeNotifier {
       loadSource = byName(LoadSource.values, 'loadSource', loadSource);
       saveHistory = pick('saveHistory', saveHistory);
       showHistoryNotice = pick('showHistoryNotice', showHistoryNotice);
+      insightsGames = pick('insightsGames', insightsGames);
       pageSize = pick('pageSize', pageSize);
       profiles = [
         for (final p in (j['profiles'] as List?) ?? const [])
@@ -244,6 +248,7 @@ class Settings extends ChangeNotifier {
         'loadSource': loadSource.name,
         'saveHistory': saveHistory,
         'showHistoryNotice': showHistoryNotice,
+        'insightsGames': insightsGames,
         'pageSize': pageSize,
         'profiles': [for (final p in profiles) p.toJson()],
         'currentProfile': currentProfile,
