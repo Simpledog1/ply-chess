@@ -11,7 +11,7 @@ import '../theme/ply_theme.dart';
 /// One section of the app: its tab index, icons and name.
 typedef NavItem = (int tab, IconData icon, IconData selected, String label);
 
-const navRailWidth = 104.0;
+const navRailWidth = 72.0;
 
 /// Desktop navigation: branding and the sections down the left edge, which
 /// leaves the whole window height to the board.
@@ -26,7 +26,6 @@ class NavRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Services.of(context);
     final p = PlyPalette.of(context);
-    final theme = Theme.of(context);
     return ListenableBuilder(
       listenable: Listenable.merge([s.tab, s.training.page]),
       builder: (context, _) {
@@ -58,30 +57,25 @@ class NavRail extends StatelessWidget {
           child: SizedBox(
             width: navRailWidth,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
               child: Column(
                 children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PlyMark(size: 28, tight: true, color: p.muted),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Ply',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: p.muted,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
+                  Tooltip(
+                    message: 'Ply',
+                    child: PlyMark(size: 28, tight: true, color: p.muted),
                   ),
                   const SizedBox(height: 14),
                   Expanded(
                     child: SingleChildScrollView(
-                      child: Column(children: [for (final n in items) item(n)]),
+                      child: Column(
+                        children: [
+                          for (final (i, n) in items.indexed) ...[
+                            // Groups: play, then practice, then your games.
+                            if (i == 1 || i == 3) const Divider(height: 9),
+                            item(n),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                   for (final n in footer) item(n),
@@ -204,9 +198,9 @@ class _RailButton extends StatelessWidget {
         selected: selected,
         child: Material(
           color: selected ? p.raised : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(controlRadius),
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(controlRadius),
             onTap: onTap,
             child: SizedBox(
               width: double.infinity,
@@ -214,11 +208,11 @@ class _RailButton extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Column(
                   children: [
-                    Icon(selected ? item.$3 : item.$2, color: color),
-                    const SizedBox(height: 3),
+                    Icon(selected ? item.$3 : item.$2, color: color, size: 22),
+                    const SizedBox(height: 2),
                     Text(
                       item.$4,
-                      style: theme.textTheme.labelMedium?.copyWith(
+                      style: theme.textTheme.labelSmall?.copyWith(
                         color: color,
                         fontWeight: selected
                             ? FontWeight.w700
