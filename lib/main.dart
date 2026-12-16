@@ -24,7 +24,7 @@ import 'ui/games_screen.dart';
 import 'ui/insights_screen.dart';
 import 'ui/services.dart';
 import 'ui/settings_screen.dart';
-import 'ui/theme.dart';
+import 'theme/ply_theme.dart';
 import 'ui/training/training_screen.dart';
 import 'training/blunder_store.dart';
 import 'training/puzzle_catalogue.dart';

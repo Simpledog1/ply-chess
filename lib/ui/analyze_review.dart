@@ -372,7 +372,7 @@ class _EvalBox extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: p.input,
+          color: p.background,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(
@@ -832,7 +832,7 @@ class _MomentRow extends StatelessWidget {
       child: Material(
         color: selected
             ? theme.colorScheme.primary.withValues(alpha: 0.14)
-            : p.panelHigh,
+            : p.raised,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),

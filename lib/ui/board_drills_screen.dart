@@ -10,7 +10,7 @@ import '../audio/sounds.dart';
 import '../training/coordinates.dart';
 import 'board/chess_board.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// Learning the board: a labelled board to study, and timed drills for square
 /// names, colours and move notation.

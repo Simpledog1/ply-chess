@@ -7,7 +7,7 @@ import '../training/weakness_themes.dart';
 import 'insights_setup.dart';
 import 'training/training_screen.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 class InsightsScreen extends StatelessWidget {
   const InsightsScreen({super.key});
@@ -506,7 +506,7 @@ class _Bar extends StatelessWidget {
                   Positioned.fill(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: p.input,
+                        color: p.background,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),

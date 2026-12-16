@@ -11,7 +11,7 @@ import '../storage/game_store.dart';
 import '../training/opening_drill.dart';
 import 'board/chess_board.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// Drills the openings from the player's own recent games.
 class OpeningTrainerScreen extends StatefulWidget {

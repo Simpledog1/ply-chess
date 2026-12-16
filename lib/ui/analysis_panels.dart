@@ -6,7 +6,7 @@ import '../storage/settings.dart';
 import 'import_export.dart';
 import 'online_game_list.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// "Load game from [PGN | FEN | Chess.com | Lichess]" box.
 class LoadCard extends StatefulWidget {
@@ -48,7 +48,7 @@ class _LoadCardState extends State<LoadCard> {
       LoadSource.lichess => 'Lichess username',
     };
     final buttonStyle = TextButton.styleFrom(
-      backgroundColor: p.panelHigh,
+      backgroundColor: p.raised,
       foregroundColor: p.text,
       minimumSize: const Size.fromHeight(42),
       shape: const RoundedRectangleBorder(),
@@ -66,7 +66,7 @@ class _LoadCardState extends State<LoadCard> {
                   child: Container(
                     height: 44,
                     alignment: Alignment.center,
-                    color: p.panelHigh,
+                    color: p.raised,
                     child: Text(
                       'Load game from',
                       style: theme.textTheme.bodyLarge,
@@ -77,12 +77,12 @@ class _LoadCardState extends State<LoadCard> {
                   child: Container(
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    color: Color.lerp(p.panelHigh, p.text, 0.06),
+                    color: Color.lerp(p.raised, p.text, 0.06),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<LoadSource>(
                         value: source,
                         isExpanded: true,
-                        dropdownColor: p.panelHigh,
+                        dropdownColor: p.raised,
                         items: [
                           for (final v in LoadSource.values)
                             DropdownMenuItem(
@@ -256,7 +256,7 @@ class _NumberField extends StatelessWidget {
       height: 34,
       padding: const EdgeInsets.only(left: 10),
       decoration: BoxDecoration(
-        color: p.input,
+        color: p.background,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -521,7 +521,7 @@ Future<void> showShareGame(BuildContext context) {
       Widget box(String text, {required bool multiline}) => Container(
         padding: const EdgeInsets.fromLTRB(10, 8, 4, 4),
         decoration: BoxDecoration(
-          color: p.panelHigh,
+          color: p.raised,
           borderRadius: BorderRadius.circular(6),
         ),
         child: multiline

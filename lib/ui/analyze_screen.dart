@@ -27,7 +27,7 @@ import 'player_avatar.dart';
 import 'player_database_screen.dart';
 import 'eval_graph.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 part 'analyze_desktop.dart';
 part 'analyze_review.dart';
@@ -472,7 +472,7 @@ class _PlayerTab extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: p.button,
+              color: p.raised,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text('To move', style: theme.textTheme.labelSmall),
@@ -655,7 +655,7 @@ class _IconRow extends StatelessWidget {
       decoration: compact
           ? null
           : BoxDecoration(
-              color: p.panelHigh,
+              color: p.raised,
               borderRadius: BorderRadius.circular(8),
             ),
       child: Row(
@@ -1224,7 +1224,7 @@ class _MoveList extends StatelessWidget {
       final w = r * 2 - offset, b = w + 1;
       rows.add(
         Container(
-          color: r.isOdd ? p.panelHigh.withValues(alpha: 0.5) : null,
+          color: r.isOdd ? p.raised.withValues(alpha: 0.5) : null,
           child: Row(
             children: [
               SizedBox(
@@ -1273,7 +1273,7 @@ class _Controls extends StatelessWidget {
     final a = watchAnalysis(context);
     final p = PlyPalette.of(context);
     return Container(
-      color: p.panelHigh,
+      color: p.raised,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [

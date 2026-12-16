@@ -142,7 +142,7 @@ class _SidePanelState extends State<_SidePanel> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: PlyPalette.of(context).button,
+            color: PlyPalette.of(context).raised,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -198,7 +198,7 @@ class _SidePanelState extends State<_SidePanel> {
             },
           ),
         ),
-        Divider(height: 1, color: p.border),
+        Divider(height: 1, color: p.line),
         Expanded(
           child: switch (view) {
             _View.games => const _GamesView(),
@@ -206,7 +206,7 @@ class _SidePanelState extends State<_SidePanel> {
             _View.analysis => _AnalysisView(currentKey: _currentKey),
           },
         ),
-        Container(color: p.panelHigh, child: const _Controls()),
+        Container(color: p.raised, child: const _Controls()),
       ],
     );
   }
@@ -267,9 +267,9 @@ class _GamesView extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(12, 12, 12, 10),
           child: GameLoader(),
         ),
-        Divider(height: 1, color: p.border),
+        Divider(height: 1, color: p.line),
         const Expanded(child: OnlineGameList()),
-        Divider(height: 1, color: p.border),
+        Divider(height: 1, color: p.line),
         Padding(
           padding: const EdgeInsets.all(6),
           child: Wrap(
@@ -566,7 +566,7 @@ class _AnalysisView extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(10, 0, 10, 8),
           child: _NextMove(),
         ),
-        Divider(height: 1, color: p.border),
+        Divider(height: 1, color: p.line),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),

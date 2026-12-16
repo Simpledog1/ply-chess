@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../analysis/bulk_review.dart';
 import '../online/online_games.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// Starts a bulk review. Reviewed games are saved on this PC (that is what
 /// feeds Insights), so local history is turned on first.

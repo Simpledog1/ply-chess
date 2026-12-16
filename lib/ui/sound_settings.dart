@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../audio/sounds.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// Settings → Sound: on/off, volumes, theme with previews, categories.
 class SoundSettings extends StatelessWidget {

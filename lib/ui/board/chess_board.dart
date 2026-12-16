@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../theme.dart';
+import '../../theme/ply_theme.dart';
 
 String pieceAsset(Piece p) =>
     'assets/pieces/cburnett/${p.color == Side.white ? 'w' : 'b'}${p.role.uppercaseLetter}.svg';

@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/ui/board/chess_board.dart';
-import 'package:ply/ui/theme.dart';
+import 'package:ply/theme/ply_theme.dart';
 
 void main() {
   /// Renders the start position in a box of [box] logical pixels placed at

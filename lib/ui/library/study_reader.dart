@@ -128,7 +128,7 @@ class _StudyReaderState extends State<_StudyReader> {
             ),
           ),
           Container(
-            color: p.panelHigh,
+            color: p.raised,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [

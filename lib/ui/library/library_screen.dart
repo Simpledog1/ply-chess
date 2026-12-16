@@ -14,7 +14,7 @@ import '../../training/puzzle_solver.dart';
 import '../board/chess_board.dart';
 import '../import_export.dart' show snack;
 import '../services.dart';
-import '../theme.dart';
+import '../../theme/ply_theme.dart';
 
 part 'lesson_reader.dart';
 part 'study_reader.dart';
@@ -176,11 +176,11 @@ class _LessonCard extends StatelessWidget {
     return SizedBox(
       width: 256,
       child: Material(
-        color: p.panelHigh,
+        color: p.raised,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: p.border),
+          side: BorderSide(color: p.line),
         ),
         child: InkWell(
           onTap: onTap,

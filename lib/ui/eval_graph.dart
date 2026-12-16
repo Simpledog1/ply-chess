@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 const accuracyNote =
     'Accuracy follows the Lichess formula: each move scores 0–100 from how much '

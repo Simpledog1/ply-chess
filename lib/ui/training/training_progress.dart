@@ -35,10 +35,10 @@ class _ResultSquare extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: o?.$1 ?? p.input,
+          color: o?.$1 ?? p.background,
           borderRadius: BorderRadius.circular(5),
           border: Border.all(
-            color: current ? Theme.of(context).colorScheme.primary : p.border,
+            color: current ? Theme.of(context).colorScheme.primary : p.line,
             width: current ? 2 : 1,
           ),
         ),
@@ -107,13 +107,13 @@ class _CyclePath extends StatelessWidget {
           ? classColorGood
           : current
           ? theme.colorScheme.primary
-          : p.border;
+          : p.line;
       return Expanded(
         child: Container(
           margin: EdgeInsets.only(left: n == 1 ? 0 : 8),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: p.input,
+            color: p.background,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: color, width: current ? 2 : 1),
           ),

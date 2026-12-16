@@ -8,7 +8,7 @@ import '../online/online_games.dart';
 import '../online/player_database.dart';
 import 'insights_setup.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// Opens the player lookup.
 void openPlayerDatabase(BuildContext context) => Navigator.of(

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// A player's saved profile picture, or a neutral silhouette when there is
 /// none (local games, PGNs, players without a public picture).
@@ -24,7 +24,7 @@ class PlayerAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
     final fallback = ColoredBox(
-      color: p.panelHigh,
+      color: p.raised,
       child: Center(
         child: Icon(Icons.person, size: size * 0.7, color: p.muted),
       ),
@@ -36,7 +36,7 @@ class PlayerAvatar extends StatelessWidget {
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * 0.18),
         border: Border.all(
-          color: highlight ? Theme.of(context).colorScheme.primary : p.border,
+          color: highlight ? Theme.of(context).colorScheme.primary : p.line,
           width: highlight ? 2 : 1,
         ),
       ),

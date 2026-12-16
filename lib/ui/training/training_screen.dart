@@ -19,7 +19,7 @@ import '../board/chess_board.dart';
 import '../endgame_screen.dart';
 import '../opening_trainer_screen.dart';
 import '../services.dart';
-import '../theme.dart';
+import '../../theme/ply_theme.dart';
 
 part 'training_progress.dart';
 part 'training_solve.dart';
@@ -292,10 +292,10 @@ class _Card extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: p.panelHigh,
+        color: p.raised,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? p.border),
+          side: BorderSide(color: accent?.withValues(alpha: 0.6) ?? p.line),
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -351,7 +351,7 @@ class _Stat extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 120),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: p.input,
+        color: p.background,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(

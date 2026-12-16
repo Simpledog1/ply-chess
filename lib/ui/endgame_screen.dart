@@ -11,7 +11,7 @@ import '../training/endgames.dart';
 import 'analysis_controller.dart';
 import 'board/chess_board.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// Plays one textbook ending against Stockfish.
 class EndgameScreen extends StatefulWidget {

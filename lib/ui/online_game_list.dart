@@ -5,7 +5,7 @@ import '../analysis/review.dart';
 import '../online/online_games.dart';
 import '../storage/game_store.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// "3+2" style clock from a PGN TimeControl ("180+2", "1/86400" daily).
 String formatClock(String? tc) {

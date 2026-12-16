@@ -4,7 +4,7 @@ import '../online/online_games.dart';
 import '../storage/settings.dart';
 import 'player_avatar.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// Load a profile's recent games: site, username (with the usernames used
 /// before as suggestions) and the Load games button.
@@ -171,7 +171,7 @@ class _ProfileCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: p.input,
+                            color: p.background,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text.rich(

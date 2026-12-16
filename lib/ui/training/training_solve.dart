@@ -231,7 +231,7 @@ class _SolvePanel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: PlyPalette.of(context).button,
+            color: PlyPalette.of(context).raised,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -371,7 +371,7 @@ class _SolvePanel extends StatelessWidget {
             ],
           ),
         ),
-        Divider(height: 1, color: p.border),
+        Divider(height: 1, color: p.line),
         Padding(
           padding: const EdgeInsets.all(6),
           child: TextButton.icon(

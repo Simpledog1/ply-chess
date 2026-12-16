@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../training/training_controller.dart';
 import 'logo.dart';
 import 'services.dart';
-import 'theme.dart';
+import '../theme/ply_theme.dart';
 
 /// One section of the app: its tab index, icons and name.
 typedef NavItem = (int tab, IconData icon, IconData selected, String label);
@@ -147,7 +147,7 @@ class _HoverMenuState extends State<_HoverMenu> {
       alignmentOffset: const Offset(8, 0),
       style: MenuStyle(
         alignment: AlignmentDirectional.topEnd,
-        backgroundColor: WidgetStatePropertyAll(p.panelHigh),
+        backgroundColor: WidgetStatePropertyAll(p.raised),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
       ),
       menuChildren: [
@@ -203,7 +203,7 @@ class _RailButton extends StatelessWidget {
         button: true,
         selected: selected,
         child: Material(
-          color: selected ? p.panelHigh : Colors.transparent,
+          color: selected ? p.raised : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
