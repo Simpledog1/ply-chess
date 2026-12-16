@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
 import '../online/online_games.dart';
+import '../online/profiles.dart';
 import '../storage/game_store.dart';
+import '../theme/ply_theme.dart';
 import 'board/chess_board.dart';
 import 'import_export.dart';
+import 'player_avatar.dart';
 import 'player_database_screen.dart';
 import 'services.dart';
 
@@ -51,6 +54,8 @@ class _GamesScreenState extends State<GamesScreen> {
         s.store,
         s.settings,
         s.analysis.bookLoaded,
+        // Pictures appear as they arrive.
+        ?s.profiles,
       ]),
       builder: (context, _) {
         final all = s.store.games.toList()
@@ -201,6 +206,62 @@ class _GamesScreenState extends State<GamesScreen> {
   }
 }
 
+/// The opponent's picture, marked with how the game went for the user.
+class _ResultAvatar extends StatelessWidget {
+  const _ResultAvatar(this.game);
+  final SavedGame game;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Services.of(context);
+    final p = PlyPalette.of(context);
+    // Only names from a Chess.com or Lichess game are looked up.
+    final colour = switch (game.myColor) {
+      Side.white => 'Black',
+      Side.black => 'White',
+      null => null,
+    };
+    final name = colour == null ? null : game.headers[colour];
+    final site = name == null || name == '?' ? null : gameSite(game.headers);
+    if (site != null) s.profiles?.request(site, name!);
+    final profile = site == null ? null : s.profiles?.lookup(site, name!);
+    final (label, icon, color) = switch (game.myResult) {
+      'win' => ('Won', Icons.check, classColor(MoveClass.best)),
+      'loss' => ('Lost', Icons.close, classColor(MoveClass.blunder)),
+      'draw' => ('Draw', Icons.drag_handle, classColor(MoveClass.forced)),
+      _ => (null, null, null),
+    };
+    final picture = PlayerAvatar(
+      image: s.profiles?.avatarOf(profile),
+      size: 36,
+    );
+    if (label == null) return picture;
+    return Tooltip(
+      message: label,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          picture,
+          Positioned(
+            right: -5,
+            bottom: -4,
+            child: Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(color: p.background, width: 2),
+              ),
+              child: Icon(icon, size: 11, color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Empty extends StatelessWidget {
   const _Empty({required this.onImport, required this.history});
   final VoidCallback onImport;
@@ -274,12 +335,6 @@ class _GameTile extends StatelessWidget {
         g.myColor!,
       ).accuracy;
     }
-    final res = g.myResult;
-    final resColor = switch (res) {
-      'win' => const Color(0xFF2E9E6A),
-      'loss' => theme.colorScheme.error,
-      _ => theme.colorScheme.onSurfaceVariant,
-    };
     final d = g.date;
     final subtitle = [
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
@@ -291,15 +346,7 @@ class _GameTile extends StatelessWidget {
     ].join(' · ');
     return ListTile(
       onTap: () => s.open(g),
-      leading: CircleAvatar(
-        backgroundColor: resColor.withValues(alpha: 0.15),
-        child: Text(switch (res) {
-          'win' => 'W',
-          'loss' => 'L',
-          'draw' => 'D',
-          _ => '–',
-        }, style: TextStyle(color: resColor, fontWeight: FontWeight.w700)),
-      ),
+      leading: _ResultAvatar(g),
       title: Text(g.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 2),
       trailing: Row(
