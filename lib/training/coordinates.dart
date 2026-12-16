@@ -8,7 +8,7 @@ import 'package:dartchess/dartchess.dart' hide File;
 enum Drill {
   find('Find the square', 'Click the square that is named.'),
   name('Name the square', 'Say which square is lit up.'),
-  colour('Light or dark', 'Know a square\'s colour without seeing it.'),
+  colour('Light or dark', 'Say whether the named square is light or dark.'),
   move('Read the move', 'Play the move written in chess notation.');
 
   const Drill(this.label, this.hint);

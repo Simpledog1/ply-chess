@@ -7,14 +7,16 @@ import '../online/games_browser.dart';
 import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
+import '../training/coordinates.dart';
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
 const trainingTab = 1;
+const boardTab = 6;
 
 /// App-wide objects, available to every screen via [Services.of].
 class Services extends InheritedWidget {
-  const Services({
+  Services({
     super.key,
     required this.store,
     required this.settings,
@@ -52,6 +54,9 @@ class Services extends InheritedWidget {
   /// Selected bottom-navigation tab (0 Analyze, 1 Training, 2 History, 3 Insights, 4 Settings, 5 Library).
   final ValueNotifier<int> tab;
 
+  /// The page of the Board section; null is the study board.
+  final ValueNotifier<Drill?> drill = ValueNotifier(null);
+
   static Services of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Services>()!;
 
@@ -59,6 +64,12 @@ class Services extends InheritedWidget {
   void openTraining([TrainingPage page = TrainingPage.puzzles]) {
     training.page.value = page;
     tab.value = trainingTab;
+  }
+
+  /// Shows one page of the Board section.
+  void openBoard([Drill? page]) {
+    drill.value = page;
+    tab.value = boardTab;
   }
 
   /// Opens a saved game on the Analyze tab.

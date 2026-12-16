@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../training/coordinates.dart';
 import '../training/training_controller.dart';
 import 'logo.dart';
 import 'services.dart';
@@ -27,20 +28,22 @@ class NavRail extends StatelessWidget {
     final s = Services.of(context);
     final p = PlyPalette.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([s.tab, s.training.page]),
+      listenable: Listenable.merge([s.tab, s.training.page, s.drill]),
       builder: (context, _) {
         final tab = s.tab.value;
         Widget item(NavItem n) {
           final button = _RailButton(
             item: n,
             selected: tab == n.$1,
-            onTap: n.$1 == trainingTab
-                ? s.openTraining
-                : () => s.tab.value = n.$1,
+            onTap: switch (n.$1) {
+              trainingTab => s.openTraining,
+              boardTab => s.openBoard,
+              _ => () => s.tab.value = n.$1,
+            },
           );
-          if (n.$1 != trainingTab) return button;
-          return _HoverMenu(
-            entries: [
+          // Sections with pages of their own list them on hover.
+          final entries = switch (n.$1) {
+            trainingTab => [
               for (final page in TrainingPage.values)
                 (
                   page.label,
@@ -48,8 +51,19 @@ class NavRail extends StatelessWidget {
                   () => s.openTraining(page),
                 ),
             ],
-            child: button,
-          );
+            boardTab => [
+              for (final Drill? page in [null, ...Drill.values])
+                (
+                  page?.label ?? 'Study',
+                  tab == boardTab && s.drill.value == page,
+                  () => s.openBoard(page),
+                ),
+            ],
+            _ => null,
+          };
+          return entries == null
+              ? button
+              : _HoverMenu(entries: entries, child: button);
         }
 
         return Material(

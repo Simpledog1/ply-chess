@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dartchess/dartchess.dart' hide File;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/engine/engine_service.dart';
@@ -62,8 +63,16 @@ void main() {
     await t.tap(find.text('Board'));
     await t.pump();
     expect(find.text('e4'), findsOneWidget); // every square is named
-    await t.tap(find.text('Find the square'));
-    await t.pump();
+    // Each drill is its own page, listed when the pointer is over Board.
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(t.getCenter(find.text('Board')));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.widgetWithText(MenuItemButton, 'Find the square'));
+    await mouse.moveTo(const Offset(700, 450));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(); // the menu runs its action after closing
+    await mouse.removePointer();
     await t.tap(find.textContaining('second round'));
     await t.pump();
 

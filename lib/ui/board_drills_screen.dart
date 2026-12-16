@@ -27,8 +27,9 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
   final _random = Random();
   late final _stats = CoordinateStats(Services.of(context).settings.dir);
 
-  /// Null is the study board.
-  Drill? _drill;
+  /// Which page is shown; null is the study board.
+  ValueNotifier<Drill?>? _page;
+  Drill? get _drill => _page?.value;
   Side _side = Side.white;
 
   Timer? _clock;
@@ -47,16 +48,26 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
   bool get _running => _clock != null;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final page = Services.of(context).drill;
+    if (page == _page) return;
+    _page?.removeListener(_reset);
+    _page = page..addListener(_reset);
+  }
+
+  @override
   void dispose() {
+    _page?.removeListener(_reset);
     _clock?.cancel();
     super.dispose();
   }
 
-  void _select(Drill? d) {
+  /// A round never carries over to another page.
+  void _reset() {
     _clock?.cancel();
     setState(() {
       _clock = null;
-      _drill = d;
       _message = null;
       _move = null;
       _typed = '';
@@ -201,7 +212,6 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
       // Studying shows every name; the drills give nothing away.
       labels: _drill == null,
       lit: _running && _drill == Drill.name ? _target : null,
-      hidden: _drill == Drill.colour,
       onTap: _clickSquare,
     );
   }
@@ -213,30 +223,26 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Know the board',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+          drill?.label ?? 'Know the board',
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 10),
+        // Desktop picks the page from the rail; narrow windows have no hover.
+        if (MediaQuery.sizeOf(context).width < desktopWidth) ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final Drill? d in [null, ...Drill.values])
+                ChoiceChip(
+                  label: Text(d?.label ?? 'Study'),
+                  selected: drill == d,
+                  onSelected: (_) => _page!.value = d,
+                ),
+            ],
           ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            ChoiceChip(
-              label: const Text('Study'),
-              selected: drill == null,
-              onSelected: (_) => _select(null),
-            ),
-            for (final d in Drill.values)
-              ChoiceChip(
-                label: Text(d.label),
-                selected: drill == d,
-                onSelected: (_) => _select(d),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
+          const SizedBox(height: 10),
+        ],
         SegmentedButton<Side>(
           segments: const [
             ButtonSegment(value: Side.white, label: Text('White side')),
@@ -366,16 +372,12 @@ class _Grid extends StatelessWidget {
     required this.orientation,
     required this.labels,
     required this.lit,
-    required this.hidden,
     required this.onTap,
   });
 
   final Side orientation;
   final bool labels;
   final Square? lit;
-
-  /// Drawn in one colour, for the drill that asks a square's colour.
-  final bool hidden;
   final void Function(Square) onTap;
 
   @override
@@ -418,11 +420,7 @@ class _Grid extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => onTap(s),
         child: ColoredBox(
-          color: s == lit
-              ? const Color(0xFFF2C94C)
-              : hidden
-              ? Color.lerp(light, dark, 0.5)!
-              : base,
+          color: s == lit ? const Color(0xFFF2C94C) : base,
           child: labels
               ? Center(
                   child: Text(
