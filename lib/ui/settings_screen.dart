@@ -11,7 +11,6 @@ import 'services.dart';
 import 'sound_settings.dart';
 
 const appVersion = '1.8.0';
-const tagline = 'Every move teaches.';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -187,7 +186,7 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 title: const Text('Ply $appVersion'),
                 subtitle: const Text(
-                  '$tagline\nPersonal chess analysis. Works offline; your games stay on this device.',
+                  'Personal chess analysis. Works offline; your games stay on this device.',
                 ),
                 isThreeLine: true,
               ),

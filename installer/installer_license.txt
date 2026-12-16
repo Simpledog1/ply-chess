@@ -1,4 +1,4 @@
-Ply - Every move teaches.
+Ply
 Copyright (c) 2026 Bernard M. Rodriguez Jr.
 
 Ply's own source code is released under the MIT License (see LICENSE in the

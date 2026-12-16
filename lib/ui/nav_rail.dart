@@ -56,14 +56,6 @@ class NavRail extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text(
-                    'Every move teaches.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: p.muted,
-                      fontSize: 10,
-                    ),
-                  ),
                   const SizedBox(height: 14),
                   Expanded(
                     child: SingleChildScrollView(

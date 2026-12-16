@@ -14,7 +14,7 @@ AppVerName=Ply {#AppVersion}
 AppPublisher=Bernard M. Rodriguez Jr.
 AppPublisherURL=https://github.com/Simpledog1/ply-chess
 AppSupportURL=https://github.com/Simpledog1/ply-chess/issues
-AppComments=Every move teaches. Personal chess analysis with Stockfish.
+AppComments=Personal chess analysis with Stockfish.
 ; Per-user install: no administrator rights needed.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
