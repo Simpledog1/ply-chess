@@ -4,8 +4,6 @@
 
 <h1 align="center">Ply</h1>
 
-<p align="center"><b>Every move teaches.</b></p>
-
 <p align="center">
   A free chess app for Windows that shows you where your games went wrong,<br>
   and helps you stop making the same mistakes.
