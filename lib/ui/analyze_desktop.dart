@@ -142,13 +142,13 @@ class _SidePanelState extends State<_SidePanel> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: plyBlue,
+            color: PlyPalette.of(context).button,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
             'Game Analysis',
             style: theme.textTheme.headlineSmall?.copyWith(
-              color: Colors.white,
+              color: PlyPalette.of(context).text,
               fontWeight: FontWeight.w600,
             ),
           ),

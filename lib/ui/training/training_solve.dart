@@ -231,7 +231,7 @@ class _SolvePanel extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: plyBlue,
+            color: PlyPalette.of(context).button,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -240,7 +240,9 @@ class _SolvePanel extends StatelessWidget {
                 : calibration
                 ? 'Calibration'
                 : 'Puzzle Training',
-            style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: PlyPalette.of(context).text,
+            ),
           ),
         ),
         Expanded(

@@ -1020,7 +1020,7 @@ class _PvLine extends StatelessWidget {
           eval,
           style: theme.textTheme.labelSmall?.copyWith(
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: theme.colorScheme.onPrimaryContainer,
           ),
         ),
       ),

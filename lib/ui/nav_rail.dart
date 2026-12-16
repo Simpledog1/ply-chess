@@ -214,10 +214,7 @@ class _RailButton extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Column(
                   children: [
-                    Icon(
-                      selected ? item.$3 : item.$2,
-                      color: selected ? theme.colorScheme.primary : p.muted,
-                    ),
+                    Icon(selected ? item.$3 : item.$2, color: color),
                     const SizedBox(height: 3),
                     Text(
                       item.$4,

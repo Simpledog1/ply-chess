@@ -5,8 +5,10 @@ import '../analysis/review.dart';
 /// Windows at least this wide get the three-column desktop layout.
 const desktopWidth = 1000.0;
 
-/// Accent blue from the design references ("Game Analysis" header).
-const plyBlue = Color(0xFF3563CF);
+/// The neutral accent for buttons and controls: the logo's grey on dark,
+/// charcoal on light.
+const accentDark = Color(0xFFAAAAAA);
+const accentLight = Color(0xFF4A4843);
 
 /// Surface colours for the dark design and its light counterpart.
 class PlyPalette {
@@ -25,19 +27,19 @@ class PlyPalette {
   final Color panel; // cards / side panel
   final Color panelHigh; // raised cards inside panels, section headers
   final Color input; // fields
-  final Color button; // accent-tinted secondary surface
+  final Color button; // secondary surface
   final Color border; // hairlines around panels and cards
   final Color text;
   final Color muted;
 
-  // Warm charcoal surfaces with Ply's blue as the only accent; green,
-  // amber and red are kept for move quality.
+  // Warm charcoal surfaces with neutral accents; colour is kept for move
+  // quality.
   static const dark = PlyPalette(
     background: Color(0xFF161512),
     panel: Color(0xFF21201D),
     panelHigh: Color(0xFF2A2925),
     input: Color(0xFF1B1A17),
-    button: Color(0xFF26324E),
+    button: Color(0xFF3A3833),
     border: Color(0xFF36342F),
     text: Color(0xFFECEAE6),
     muted: Color(0xFFA8A399),
@@ -48,7 +50,7 @@ class PlyPalette {
     panel: Color(0xFFFFFFFF),
     panelHigh: Color(0xFFF6F4F0),
     input: Color(0xFFFAF9F6),
-    button: Color(0xFFDDE5F8),
+    button: Color(0xFFE5E2DA),
     border: Color(0xFFDEDBD3),
     text: Color(0xFF1C1B18),
     muted: Color(0xFF635F56),
@@ -96,12 +98,18 @@ ThemeData plyTheme(
   BoardTheme board = const BoardTheme(BoardColors.light, BoardColors.dark),
 ]) {
   final p = b == Brightness.dark ? PlyPalette.dark : PlyPalette.light;
-  final scheme = ColorScheme.fromSeed(seedColor: plyBlue, brightness: b)
-      .copyWith(
-        primary: b == Brightness.dark ? const Color(0xFF4A7AE8) : plyBlue,
-        onPrimary: Colors.white,
-        primaryContainer: plyBlue,
-        onPrimaryContainer: Colors.white,
+  final accent = b == Brightness.dark ? accentDark : accentLight;
+  final onAccent = b == Brightness.dark ? p.background : Colors.white;
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: accent,
+        brightness: b,
+        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+      ).copyWith(
+        primary: accent,
+        onPrimary: onAccent,
+        primaryContainer: accent,
+        onPrimaryContainer: onAccent,
         surface: p.background,
         onSurface: p.text,
         onSurfaceVariant: p.muted,
@@ -189,7 +197,7 @@ ThemeData plyTheme(
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: p.panel,
-      indicatorColor: plyBlue.withValues(alpha: 0.35),
+      indicatorColor: p.button,
     ),
     dialogTheme: DialogThemeData(backgroundColor: p.panel),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.panel),
@@ -204,11 +212,11 @@ ThemeData plyTheme(
     ),
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? plyBlue : p.input,
+        (s) => s.contains(WidgetState.selected) ? accent : p.input,
       ),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? Colors.white : p.muted,
+        (s) => s.contains(WidgetState.selected) ? onAccent : p.muted,
       ),
     ),
     dividerTheme: DividerThemeData(color: p.panelHigh),
