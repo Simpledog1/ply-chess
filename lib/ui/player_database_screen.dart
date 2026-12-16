@@ -7,6 +7,7 @@ import '../chess/chess_game.dart';
 import '../online/online_games.dart';
 import '../online/player_database.dart';
 import 'insights_setup.dart';
+import 'analyze_screen.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
 
@@ -67,8 +68,13 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
       return;
     }
     services.analysis.load(game, orientation: g.side);
-    services.tab.value = 0;
-    Navigator.of(context).popUntil((r) => r.isFirst);
+    // On top of this page, so going back returns to the same results.
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            AnalyzeScreen(onBack: () => Navigator.of(context).pop()),
+      ),
+    );
   }
 
   @override

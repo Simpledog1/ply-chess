@@ -38,7 +38,7 @@ class NavRail extends StatelessWidget {
             onTap: switch (n.$1) {
               trainingTab => s.openTraining,
               boardTab => s.openBoard,
-              _ => () => s.tab.value = n.$1,
+              _ => () => s.go(n.$1),
             },
           );
           // Sections with pages of their own list them on hover.

@@ -44,7 +44,10 @@ AnalysisController watchAnalysis(BuildContext context) {
 }
 
 class AnalyzeScreen extends StatefulWidget {
-  const AnalyzeScreen({super.key});
+  const AnalyzeScreen({super.key, this.onBack});
+
+  /// Set when this is opened as its own page, to leave it.
+  final VoidCallback? onBack;
 
   @override
   State<AnalyzeScreen> createState() => _AnalyzeScreenState();
@@ -72,7 +75,8 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return false;
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     final s = Services.of(context);
-    if (s.tab.value != 0) return false;
+    final over = s.analysing.value || widget.onBack != null;
+    if (s.tab.value != 0 && !over) return false;
     final focus = FocusManager.instance.primaryFocus?.context;
     if (focus != null &&
         (focus.widget is EditableText ||
@@ -103,11 +107,49 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
         a.closePreview();
       case LogicalKeyboardKey.escape when a.variation != null:
         a.backToGame();
+      case LogicalKeyboardKey.escape when over && e is KeyDownEvent:
+        _back(s);
       default:
         return false;
     }
     return true;
   }
+
+  void _back(Services s) =>
+      widget.onBack != null ? widget.onBack!() : s.analysing.value = false;
+
+  /// "Back to Training" and so on, while analysis covers another section.
+  Widget _backBar(Services s) => ValueListenableBuilder(
+    valueListenable: s.analysing,
+    builder: (context, over, _) {
+      if (!over && widget.onBack == null) return const SizedBox.shrink();
+      const names = {
+        1: 'Training',
+        2: 'History',
+        3: 'Insights',
+        4: 'Settings',
+        5: 'Library',
+        boardTab: 'Board',
+      };
+      final to = widget.onBack != null
+          ? 'the player database'
+          : names[s.tab.value] ?? 'where you were';
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.md, Space.xs, 0, 0),
+          child: Tooltip(
+            message: 'Esc',
+            child: TextButton.icon(
+              onPressed: () => _back(s),
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: Text('Back to $to'),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -123,40 +165,50 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
       notifier: _changes,
       child: Scaffold(
         body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, c) {
-              // By window width: the navigation rail takes part of it.
-              if (MediaQuery.sizeOf(context).width >= desktopWidth) {
-                return _DesktopLayout(width: c.maxWidth);
-              }
-              final wide = c.maxWidth > 700 && c.maxWidth > c.maxHeight;
-              if (wide) {
-                return Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Center(
-                          child: _BoardArea(maxHeight: c.maxHeight - 24),
+          child: Column(
+            children: [
+              _backBar(s),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    // By window width: the navigation rail takes part of it.
+                    if (MediaQuery.sizeOf(context).width >= desktopWidth) {
+                      return _DesktopLayout(width: c.maxWidth);
+                    }
+                    final wide = c.maxWidth > 700 && c.maxWidth > c.maxHeight;
+                    if (wide) {
+                      return Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Center(
+                                child: _BoardArea(maxHeight: c.maxHeight - 24),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            const SizedBox(
+                              width: 380,
+                              child: _Panel(wide: true),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      const SizedBox(width: 380, child: _Panel(wide: true)),
-                    ],
-                  ),
-                );
-              }
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                    child: _BoardArea(maxHeight: c.maxHeight * 0.6),
-                  ),
-                  const Expanded(child: _Panel(wide: false)),
-                ],
-              );
-            },
+                      );
+                    }
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                          child: _BoardArea(maxHeight: c.maxHeight * 0.6),
+                        ),
+                        const Expanded(child: _Panel(wide: false)),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -57,25 +57,40 @@ class Services extends InheritedWidget {
   /// The page of the Board section; null is the study board.
   final ValueNotifier<Drill?> drill = ValueNotifier(null);
 
+  /// True while the analysis is shown over another section. That section
+  /// stays as it was underneath, ready to go back to.
+  final ValueNotifier<bool> analysing = ValueNotifier(false);
+
+  /// Shows the analysis board, over the current section if it isn't Analyze.
+  void showAnalysis() {
+    if (tab.value != 0) analysing.value = true;
+  }
+
+  /// Goes to a section, closing any analysis shown over the last one.
+  void go(int section) {
+    analysing.value = false;
+    tab.value = section;
+  }
+
   static Services of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Services>()!;
 
   /// Shows one page of the Training section.
   void openTraining([TrainingPage page = TrainingPage.puzzles]) {
     training.page.value = page;
-    tab.value = trainingTab;
+    go(trainingTab);
   }
 
   /// Shows one page of the Board section.
   void openBoard([Drill? page]) {
     drill.value = page;
-    tab.value = boardTab;
+    go(boardTab);
   }
 
-  /// Opens a saved game on the Analyze tab.
+  /// Opens a saved game on the analysis board.
   void open(SavedGame g, {int atPly = 0}) {
     analysis.loadSaved(g, atPly: atPly);
-    tab.value = 0;
+    showAnalysis();
   }
 
   @override

@@ -245,7 +245,7 @@ class InsightsScreen extends StatelessWidget {
                     } else {
                       final game = ChessGame.fromFen(pos.fen);
                       s.analysis.load(game, orientation: game.initial.turn);
-                      s.tab.value = 0;
+                      s.showAnalysis();
                     }
                   },
                 ),

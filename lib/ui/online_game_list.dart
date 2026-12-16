@@ -84,7 +84,7 @@ class OnlineGameList extends StatelessWidget {
               selected: currentLink != null && g.id == currentLink,
               onTap: () {
                 s.analysis.openOnline(g, profile: feed.key);
-                s.tab.value = 0;
+                s.showAnalysis();
                 onOpened?.call();
               },
             ),

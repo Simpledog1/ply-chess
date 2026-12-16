@@ -235,16 +235,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final tab = Services.of(context).tab;
-    return ValueListenableBuilder<int>(
-      valueListenable: tab,
-      builder: (context, i, _) {
+    final services = Services.of(context);
+    final tab = services.tab;
+    return ListenableBuilder(
+      listenable: Listenable.merge([tab, services.analysing]),
+      builder: (context, _) {
+        final i = tab.value;
+        final over = services.analysing.value;
         final desktop = MediaQuery.sizeOf(context).width >= desktopWidth;
-        final body = IndexedStack(index: i, children: _pages);
+        // Analysis opened from a section covers it without leaving it.
+        final body = IndexedStack(index: over ? 0 : i, children: _pages);
         return PopScope(
-          canPop: i == 0,
+          canPop: i == 0 && !over,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) tab.value = 0;
+            if (didPop) return;
+            over ? services.analysing.value = false : tab.value = 0;
           },
           child: Scaffold(
             body: desktop
@@ -276,7 +281,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     height: 64,
                     onDestinationSelected: (v) => _order[v] == trainingTab
                         ? _chooseTraining(context)
-                        : tab.value = _order[v],
+                        : services.go(_order[v]),
                     destinations: [
                       for (final n in _order)
                         NavigationDestination(

@@ -554,5 +554,5 @@ void _analyse(BuildContext context, Puzzle puzzle) {
   // Start where the puzzle started, seen from the solver's side.
   services.analysis.load(g, atPly: 1, orientation: puzzle.solver);
   if (!services.analysis.engineOn) services.analysis.toggleEngine();
-  services.tab.value = 0;
+  services.showAnalysis();
 }

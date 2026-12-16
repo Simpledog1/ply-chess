@@ -58,7 +58,7 @@ Future<void> showImportSheet(BuildContext context, {bool saveSingle = false}) {
             onTap: () {
               Navigator.pop(ctx);
               Services.of(context).analysis.newGame();
-              Services.of(context).tab.value = 0;
+              Services.of(context).showAnalysis();
             },
           ),
         ],
@@ -167,7 +167,7 @@ Future<void> importPgnText(
       g,
       orientation: GameStore.detectColor(g, s.settings.myNames),
     );
-    s.tab.value = 0;
+    s.showAnalysis();
     if (r.games.length > 1) {
       snack(
         context,
@@ -229,7 +229,7 @@ Future<void> loadFen(BuildContext context) async {
     final s = Services.of(context);
     final g = ChessGame.fromFen(text);
     s.analysis.load(g, orientation: g.initial.turn);
-    s.tab.value = 0;
+    s.showAnalysis();
   } on FormatException catch (e) {
     snack(context, e.message);
   }
