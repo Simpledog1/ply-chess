@@ -1,7 +1,6 @@
-import 'package:dartchess/dartchess.dart' show Piece, Role, Side;
 import 'package:flutter/material.dart';
 
-import 'board/chess_board.dart';
+import 'logo.dart';
 import 'services.dart';
 import 'theme.dart';
 
@@ -45,13 +44,12 @@ class NavRail extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        PieceImage(
-                          const Piece(color: Side.white, role: Role.pawn),
-                          size: 30,
-                        ),
+                        PlyMark(size: 28, tight: true, color: p.muted),
+                        const SizedBox(width: 6),
                         Text(
                           'Ply',
                           style: theme.textTheme.titleLarge?.copyWith(
+                            color: p.muted,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

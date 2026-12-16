@@ -1,16 +1,14 @@
-// Renders the Windows app icon (Cburnett pawn on Ply blue) and packs it into
-// an .ico file. Skipped unless PLY_ICON_OUT is set:
+// Renders the Windows app icon (Ply's knight mark) and docs/logo.png, and packs
+// the icon into an .ico file. Skipped unless PLY_ICON_OUT is set:
 //   PLY_ICON_OUT=windows/runner/resources/app_icon.ico flutter test test/make_icon_test.dart
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:dartchess/dartchess.dart' show Piece, Role, Side;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ply/ui/board/chess_board.dart';
-import 'package:ply/ui/theme.dart';
+import 'package:ply/ui/logo.dart';
 
 /// Packs PNG images into an ICO container (PNG-compressed entries).
 Uint8List packIco(List<(int, Uint8List)> pngs) {
@@ -54,45 +52,40 @@ void main() {
 
   testWidgets('render app icon', (tester) async {
     final key = GlobalKey();
-    await tester.runAsync(precachePieces);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Center(
+    // The mark thickens its line at small sizes, so each size is drawn anew.
+    Future<Uint8List> render(int size) async {
+      await tester.pumpWidget(
+        Center(
           child: RepaintBoundary(
             key: key,
             child: Container(
-              width: 256,
-              height: 256,
+              width: size.toDouble(),
+              height: size.toDouble(),
               decoration: BoxDecoration(
-                color: plyBlue,
-                borderRadius: BorderRadius.circular(56),
+                color: logoGround,
+                borderRadius: BorderRadius.circular(size * 116 / 512),
               ),
-              padding: const EdgeInsets.all(28),
-              child: const PieceImage(
-                Piece(color: Side.white, role: Role.pawn),
-              ),
+              child: PlyMark(size: size.toDouble()),
             ),
           ),
         ),
-      ),
-    );
-    for (var i = 0; i < 3; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
       );
-      await tester.pump();
-    }
-    await tester.runAsync(() async {
-      final boundary =
-          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final pngs = <(int, Uint8List)>[];
-      for (final size in const [16, 24, 32, 48, 64, 128, 256]) {
-        final image = await boundary.toImage(pixelRatio: size / 256);
+      late Uint8List png;
+      await tester.runAsync(() async {
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage();
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        pngs.add((size, data!.buffer.asUint8List()));
-      }
-      File(out!).writeAsBytesSync(packIco(pngs));
-    });
+        png = data!.buffer.asUint8List();
+      });
+      return png;
+    }
+
+    final pngs = <(int, Uint8List)>[
+      for (final size in const [16, 24, 32, 48, 64, 128, 256])
+        (size, await render(size)),
+    ];
+    File(out!).writeAsBytesSync(packIco(pngs));
+    File('docs/logo.png').writeAsBytesSync(pngs.last.$2);
   }, skip: out == null);
 }

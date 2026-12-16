@@ -39,7 +39,6 @@ license text of every bundled component.
 - License: GNU GPL v2 or later (`LICENSES/GPL-2.0.txt`), as stated in Lichess's
   `COPYING.md`. The original drawings on Wikimedia Commons are offered by the
   author under GFDL 1.2+, CC BY-SA 3.0, BSD or GPLv2+ (user's choice).
-- The launcher icon uses the pawn outline from the same set.
 
 ## Opening names
 
