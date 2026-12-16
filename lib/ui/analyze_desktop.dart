@@ -262,34 +262,46 @@ class _GamesView extends StatelessWidget {
         Divider(height: 1, color: p.line),
         Padding(
           padding: const EdgeInsets.all(6),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 2,
-            children: [
-              TextButton.icon(
-                onPressed: () => openPlayerDatabase(context),
-                icon: const Icon(Icons.person_search_outlined, size: 18),
-                label: const Text('Player database'),
-              ),
-              TextButton.icon(
-                onPressed: () => pastePgn(context),
-                icon: const Icon(Icons.content_paste, size: 18),
-                label: const Text('Paste PGN'),
-              ),
-              TextButton.icon(
-                onPressed: () => pickPgnFile(context),
-                icon: const Icon(Icons.file_open_outlined, size: 18),
-                label: const Text('Open PGN'),
-              ),
-              Tooltip(
-                message: 'Set up a position from a FEN string',
-                child: TextButton.icon(
-                  onPressed: () => loadFen(context),
-                  icon: const Icon(Icons.grid_on, size: 18),
-                  label: const Text('FEN'),
+          // Always one line: it shrinks a little in the narrowest panel.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: TextButtonTheme(
+              data: TextButtonThemeData(
+                style: Theme.of(context).textButtonTheme.style?.copyWith(
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: Space.sm),
+                  ),
                 ),
               ),
-            ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => openPlayerDatabase(context),
+                    icon: const Icon(Icons.person_search_outlined, size: 18),
+                    label: const Text('Player database'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => pastePgn(context),
+                    icon: const Icon(Icons.content_paste, size: 18),
+                    label: const Text('Paste PGN'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => pickPgnFile(context),
+                    icon: const Icon(Icons.file_open_outlined, size: 18),
+                    label: const Text('Open PGN'),
+                  ),
+                  Tooltip(
+                    message: 'Set up a position from a FEN string',
+                    child: TextButton.icon(
+                      onPressed: () => loadFen(context),
+                      icon: const Icon(Icons.grid_on, size: 18),
+                      label: const Text('FEN'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
