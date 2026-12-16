@@ -82,7 +82,7 @@ class _GamesScreenState extends State<GamesScreen> {
           body: all.isEmpty
               ? Column(
                   children: [
-                    const HistoryStatus(),
+                    const HistoryStatus(dismissible: true),
                     Expanded(
                       child: _Empty(
                         history: s.settings.saveHistory,
@@ -94,7 +94,7 @@ class _GamesScreenState extends State<GamesScreen> {
                 )
               : Column(
                   children: [
-                    const HistoryStatus(),
+                    const HistoryStatus(dismissible: true),
                     if (s.store.loadError != null)
                       MaterialBanner(
                         content: Text(s.store.loadError!),
@@ -511,13 +511,27 @@ String profileLabel(String? key) {
 
 /// Says plainly whether games are being saved on this PC.
 class HistoryStatus extends StatelessWidget {
-  const HistoryStatus({super.key});
+  const HistoryStatus({super.key, this.dismissible = false});
+
+  /// On History the banner can be hidden; Settings brings it back.
+  final bool dismissible;
 
   @override
   Widget build(BuildContext context) {
     final s = Services.of(context);
+    // Listens itself: it is const, so a rebuilding parent would skip it.
+    return ListenableBuilder(
+      listenable: s.settings,
+      builder: (context, _) => _banner(context, s),
+    );
+  }
+
+  Widget _banner(BuildContext context, Services s) {
     final theme = Theme.of(context);
     final on = s.settings.saveHistory;
+    if (dismissible && !s.settings.showHistoryNotice) {
+      return const SizedBox.shrink();
+    }
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -544,6 +558,13 @@ class HistoryStatus extends StatelessWidget {
             onPressed: () => s.settings.update((x) => x.saveHistory = !on),
             child: Text(on ? 'Turn off' : 'Turn on'),
           ),
+          if (dismissible)
+            IconButton(
+              tooltip: 'Hide this (Settings brings it back)',
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: () =>
+                  s.settings.update((x) => x.showHistoryNotice = false),
+            ),
         ],
       ),
     );

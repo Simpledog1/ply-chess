@@ -79,6 +79,11 @@ class SettingsScreen extends StatelessWidget {
               const SoundSettings(),
               header('Profiles & privacy'),
               const HistoryStatus(),
+              SwitchListTile(
+                title: const Text('Show history banner on History'),
+                value: st.showHistoryNotice,
+                onChanged: (v) => st.update((x) => x.showHistoryNotice = v),
+              ),
               const _ProfilesSection(),
               header('You'),
               ListTile(

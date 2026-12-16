@@ -121,6 +121,9 @@ class Settings extends ChangeNotifier {
   /// analysis then live only in memory until the app closes.
   bool saveHistory = false;
 
+  /// Show the banner on History that says whether games are being saved.
+  bool showHistoryNotice = true;
+
   /// Games fetched per page from Lichess / Chess.com.
   int pageSize = 20;
 
@@ -172,6 +175,7 @@ class Settings extends ChangeNotifier {
       simpleNotation = pick('simpleNotation', simpleNotation);
       loadSource = byName(LoadSource.values, 'loadSource', loadSource);
       saveHistory = pick('saveHistory', saveHistory);
+      showHistoryNotice = pick('showHistoryNotice', showHistoryNotice);
       pageSize = pick('pageSize', pageSize);
       profiles = [
         for (final p in (j['profiles'] as List?) ?? const [])
@@ -239,6 +243,7 @@ class Settings extends ChangeNotifier {
         'simpleNotation': simpleNotation,
         'loadSource': loadSource.name,
         'saveHistory': saveHistory,
+        'showHistoryNotice': showHistoryNotice,
         'pageSize': pageSize,
         'profiles': [for (final p in profiles) p.toJson()],
         'currentProfile': currentProfile,

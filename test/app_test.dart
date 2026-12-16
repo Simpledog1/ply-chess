@@ -130,6 +130,11 @@ void main() {
     await tester.tap(find.text('History'));
     await tester.pump();
     expect(find.text('No saved games yet'), findsOneWidget);
+    // The history banner can be hidden.
+    await tester.tap(find.byTooltip('Hide this (Settings brings it back)'));
+    await tester.pump();
+    expect(find.byTooltip('Hide this (Settings brings it back)'), findsNothing);
+    expect(find.textContaining('Local history is OFF:'), findsNothing);
     await tester.tap(find.text('Insights'));
     await tester.pump();
     expect(find.text('No reviewed games yet'), findsOneWidget);
