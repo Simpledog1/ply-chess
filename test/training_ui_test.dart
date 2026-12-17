@@ -185,19 +185,23 @@ void main() {
     expect(find.textContaining('Solution: '), findsOneWidget);
     expect(c.currentCycle!.done, 1);
 
-    // The finished puzzle opens on the analysis board over Training, and
-    // Back returns to the same puzzle.
+    // The finished puzzle opens on a board of its own over Training: no
+    // player bars, no Report, and Analyze keeps what it had. Back returns to
+    // the same puzzle.
+    final services = Services.of(tester.element(find.byType(Scaffold).first));
+    final analyzeGame = services.analysis.game;
     await tester.tap(find.text('Analyse this puzzle'));
     await tester.pump(const Duration(seconds: 1));
-    final services = Services.of(tester.element(find.byType(Scaffold).first));
-    final analysis = services.analysis;
+    final puzzleBoard = services.puzzleBoard.value!;
     expect(tab.value, trainingTab);
-    expect(services.analysing.value, isTrue);
-    expect(analysis.ply, 1);
-    expect(analysis.game.length, s.puzzle.moves.length);
-    await tester.tap(find.text('Back to Training'));
+    expect(puzzleBoard.ply, 1);
+    expect(puzzleBoard.game.length, s.puzzle.moves.length);
+    expect(services.analysis.game, same(analyzeGame));
+    expect(find.text('Report'), findsNothing);
+    expect(find.text('Analysis'), findsNothing);
+    await tester.tap(find.text('Back to puzzle'));
     await tester.pump(const Duration(seconds: 1));
-    expect(services.analysing.value, isFalse);
+    expect(services.puzzleBoard.value, isNull);
     expect(find.text('Analyse this puzzle'), findsOneWidget);
 
     // 4. Puzzle 2, solved first try: a green tick and a clear message.

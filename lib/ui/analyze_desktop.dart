@@ -9,14 +9,7 @@ class _DesktopLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
-    final panel = width >= 1500
-        ? 460.0
-        : width >= 1250
-        ? 420.0
-        : width >= 1000
-        ? 384.0
-        // Window widths near the desktop minimum, minus the rail.
-        : 356.0;
+    final panel = _sidePanelWidth(width);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       child: Row(
@@ -40,6 +33,16 @@ class _DesktopLayout extends StatelessWidget {
     );
   }
 }
+
+/// Width of the right-hand panel for a window [width] wide.
+double _sidePanelWidth(double width) => width >= 1500
+    ? 460.0
+    : width >= 1250
+    ? 420.0
+    : width >= 1000
+    ? 384.0
+    // Window widths near the desktop minimum, minus the rail.
+    : 356.0;
 
 enum _View { games, report, analysis }
 

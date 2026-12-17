@@ -1,7 +1,9 @@
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/widgets.dart';
 
 import '../analysis/bulk_review.dart';
 import '../audio/sound_service.dart';
+import '../chess/chess_game.dart';
 import '../engine/engine_service.dart';
 import '../online/games_browser.dart';
 import '../online/profiles.dart';
@@ -61,6 +63,51 @@ class Services extends InheritedWidget {
   /// stays as it was underneath, ready to go back to.
   final ValueNotifier<bool> analysing = ValueNotifier(false);
 
+  /// The analysis board of a finished puzzle. It has its own game and
+  /// engine state, so it never touches what Analyze is showing.
+  final ValueNotifier<AnalysisController?> puzzleBoard = ValueNotifier(null);
+
+  /// Opens [g] on a board of its own, at the first move the solver faces.
+  void analysePuzzle(ChessGame g, {required Side orientation}) {
+    closePuzzleAnalysis();
+    analysis.pauseLive();
+    puzzleBoard.value =
+        AnalysisController(
+            engine: engine,
+            store: store,
+            settings: settings,
+            sound: sound,
+          )
+          ..rateEveryMove = true
+          ..load(g, atPly: 1, orientation: orientation)
+          ..toggleEngine();
+  }
+
+  void closePuzzleAnalysis() {
+    final board = puzzleBoard.value;
+    if (board == null) return;
+    puzzleBoard.value = null;
+    if (board.engineOn) board.toggleEngine();
+    // After this frame, when nothing listens to it any more.
+    WidgetsBinding.instance.addPostFrameCallback((_) => board.dispose());
+    analysis.resumeLive();
+  }
+
+  /// These objects with another analysis board, for a screen of its own.
+  Services withAnalysis(AnalysisController board, Widget child) => Services(
+    store: store,
+    settings: settings,
+    engine: engine,
+    analysis: board,
+    browser: browser,
+    training: training,
+    tab: tab,
+    sound: sound,
+    profiles: profiles,
+    bulk: bulk,
+    child: child,
+  );
+
   /// Shows the analysis board, over the current section if it isn't Analyze.
   void showAnalysis() {
     if (tab.value != 0) analysing.value = true;
@@ -69,6 +116,7 @@ class Services extends InheritedWidget {
   /// Goes to a section, closing any analysis shown over the last one.
   void go(int section) {
     analysing.value = false;
+    closePuzzleAnalysis();
     tab.value = section;
   }
 

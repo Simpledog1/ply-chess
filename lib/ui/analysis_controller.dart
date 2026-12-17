@@ -501,6 +501,10 @@ class AnalysisController extends ChangeNotifier {
 
   bool _livePaused = false;
 
+  /// Rate every move that is shown, not only the ones tried on the board.
+  /// For a position with no game review, such as a puzzle.
+  bool rateEveryMove = false;
+
   /// Arrows and circles drawn on the board. They go when the position changes.
   final shapes = <BoardShape>[];
 
@@ -540,7 +544,7 @@ class AnalysisController extends ChangeNotifier {
   /// the board (what-if or free play) and is not rated yet.
   bool get _needsCheck =>
       ply > 0 &&
-      (onWhatIf || freePlay) &&
+      (onWhatIf || freePlay || rateEveryMove) &&
       checkError == null &&
       !settings.hideClassifications &&
       reviewAt(ply) == null;

@@ -127,6 +127,17 @@ void main() {
     expect(a.engineOn, isFalse);
   });
 
+  test('rateEveryMove rates a game move that has no review', () async {
+    a.rateEveryMove = true;
+    a.load(ChessGame.fromPgn('1. e4 e5 2. Nf3 Nc6'));
+    a.goTo(3);
+    expect(a.checking, isTrue);
+    await settle();
+    expect(a.lastMoveReview, isNotNull);
+    expect(a.lastMoveReview!.san, 'Nf3');
+    expect(fake.searched, ['e2e4 e7e5', 'e2e4 e7e5 g1f3']);
+  });
+
   group('what-if moves on a loaded game', () {
     setUp(() => a.load(ChessGame.fromPgn('1. e4 e5 2. Nf3 Nc6')));
 

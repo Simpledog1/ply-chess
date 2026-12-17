@@ -579,8 +579,9 @@ class _Result extends StatelessWidget {
   }
 }
 
-/// Opens the puzzle in the analysis board with the engine on. The finished
-/// puzzle stays in Training for when the player comes back.
+/// Opens the puzzle on an analysis board of its own, with the engine on.
+/// The finished puzzle stays in Training for when the player comes back, and
+/// Analyze keeps whatever it was showing.
 void _analyse(BuildContext context, Puzzle puzzle) {
   final services = Services.of(context);
   var g = ChessGame.fromFen(puzzle.fen);
@@ -588,7 +589,5 @@ void _analyse(BuildContext context, Puzzle puzzle) {
     g = g.playUci(g.length, uci) ?? g;
   }
   // Start where the puzzle started, seen from the solver's side.
-  services.analysis.load(g, atPly: 1, orientation: puzzle.solver);
-  if (!services.analysis.engineOn) services.analysis.toggleEngine();
-  services.showAnalysis();
+  services.analysePuzzle(g, orientation: puzzle.solver);
 }

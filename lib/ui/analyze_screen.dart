@@ -32,6 +32,7 @@ import '../theme/widgets.dart';
 
 part 'analyze_desktop.dart';
 part 'analyze_review.dart';
+part 'puzzle_analysis.dart';
 
 /// Rebuilds every widget below that calls [watchAnalysis] when the analysis,
 /// settings or engine state changes (const widgets included).
@@ -65,6 +66,49 @@ class _WheelStepState extends State<_WheelStep> {
     },
     child: widget.child,
   );
+}
+
+/// True while the cursor is in a text field, where keys are for typing.
+bool _isTyping() {
+  final focus = FocusManager.instance.primaryFocus?.context;
+  return focus != null &&
+      (focus.widget is EditableText ||
+          focus.findAncestorWidgetOfExactType<EditableText>() != null);
+}
+
+/// Keyboard navigation of an analysis board: ←/→ move, Home/End (or ↑/↓)
+/// jump, F flip, T threat, Space play/pause, E engine on/off, Backspace take
+/// back a what-if move, Esc close a line, then the what-if, then [back].
+bool _analysisKey(KeyEvent e, AnalysisController a, {VoidCallback? back}) {
+  switch (e.logicalKey) {
+    case LogicalKeyboardKey.arrowLeft:
+      a.goTo(a.ply - 1);
+    case LogicalKeyboardKey.arrowRight:
+      a.goTo(a.ply + 1);
+    case LogicalKeyboardKey.home || LogicalKeyboardKey.arrowUp:
+      a.goTo(0);
+    case LogicalKeyboardKey.end || LogicalKeyboardKey.arrowDown:
+      a.goTo(a.line.length);
+    case LogicalKeyboardKey.keyF when e is KeyDownEvent:
+      a.flip();
+    case LogicalKeyboardKey.keyT when e is KeyDownEvent:
+      a.toggleThreat();
+    case LogicalKeyboardKey.space when e is KeyDownEvent:
+      if (a.line.length > 0) a.toggleAutoplay();
+    case LogicalKeyboardKey.keyE when e is KeyDownEvent:
+      if (!a.reviewing) a.toggleEngine();
+    case LogicalKeyboardKey.backspace when a.variation != null:
+      a.undoWhatIf();
+    case LogicalKeyboardKey.escape when a.preview != null:
+      a.closePreview();
+    case LogicalKeyboardKey.escape when a.variation != null:
+      a.backToGame();
+    case LogicalKeyboardKey.escape when back != null && e is KeyDownEvent:
+      back();
+    default:
+      return false;
+  }
+  return true;
 }
 
 AnalysisController watchAnalysis(BuildContext context) {
@@ -106,42 +150,8 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     final s = Services.of(context);
     final over = s.analysing.value || widget.onBack != null;
     if (s.tab.value != 0 && !over) return false;
-    final focus = FocusManager.instance.primaryFocus?.context;
-    if (focus != null &&
-        (focus.widget is EditableText ||
-            focus.findAncestorWidgetOfExactType<EditableText>() != null)) {
-      return false;
-    }
-    final a = s.analysis;
-    switch (e.logicalKey) {
-      case LogicalKeyboardKey.arrowLeft:
-        a.goTo(a.ply - 1);
-      case LogicalKeyboardKey.arrowRight:
-        a.goTo(a.ply + 1);
-      case LogicalKeyboardKey.home || LogicalKeyboardKey.arrowUp:
-        a.goTo(0);
-      case LogicalKeyboardKey.end || LogicalKeyboardKey.arrowDown:
-        a.goTo(a.line.length);
-      case LogicalKeyboardKey.keyF when e is KeyDownEvent:
-        a.flip();
-      case LogicalKeyboardKey.keyT when e is KeyDownEvent:
-        a.toggleThreat();
-      case LogicalKeyboardKey.space when e is KeyDownEvent:
-        if (a.line.length > 0) a.toggleAutoplay();
-      case LogicalKeyboardKey.keyE when e is KeyDownEvent:
-        if (!a.reviewing) a.toggleEngine();
-      case LogicalKeyboardKey.backspace when a.variation != null:
-        a.undoWhatIf();
-      case LogicalKeyboardKey.escape when a.preview != null:
-        a.closePreview();
-      case LogicalKeyboardKey.escape when a.variation != null:
-        a.backToGame();
-      case LogicalKeyboardKey.escape when over && e is KeyDownEvent:
-        _back(s);
-      default:
-        return false;
-    }
-    return true;
+    if (_isTyping()) return false;
+    return _analysisKey(e, s.analysis, back: over ? () => _back(s) : null);
   }
 
   void _back(Services s) =>
@@ -288,8 +298,11 @@ Future<void> addToRevisit(
 }
 
 class _BoardArea extends StatelessWidget {
-  const _BoardArea({required this.maxHeight});
+  const _BoardArea({required this.maxHeight, this.players = true});
   final double maxHeight;
+
+  /// The player bars above and below the board. A puzzle has none.
+  final bool players;
 
   @override
   Widget build(BuildContext context) {
@@ -297,7 +310,8 @@ class _BoardArea extends StatelessWidget {
     final a = watchAnalysis(context);
     return LayoutBuilder(
       builder: (context, c) {
-        const barW = 24.0, gap = 4.0, tab = 46.0;
+        const barW = 24.0, gap = 4.0;
+        final tab = players ? 46.0 : 0.0;
         final double fit = math.max(
           160.0,
           math.min(
@@ -367,7 +381,8 @@ class _BoardArea extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _PlayerTab(side: a.orientation.opposite, height: tab),
+              if (players)
+                _PlayerTab(side: a.orientation.opposite, height: tab),
               Row(
                 children: [
                   SizedBox(
@@ -409,7 +424,7 @@ class _BoardArea extends StatelessWidget {
                   ),
                 ],
               ),
-              _PlayerTab(side: a.orientation, height: tab),
+              if (players) _PlayerTab(side: a.orientation, height: tab),
             ],
           ),
         );

@@ -238,18 +238,39 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final services = Services.of(context);
     final tab = services.tab;
     return ListenableBuilder(
-      listenable: Listenable.merge([tab, services.analysing]),
+      listenable: Listenable.merge([
+        tab,
+        services.analysing,
+        services.puzzleBoard,
+      ]),
       builder: (context, _) {
         final i = tab.value;
         final over = services.analysing.value;
         final desktop = MediaQuery.sizeOf(context).width >= desktopWidth;
         // Analysis opened from a section covers it without leaving it.
-        final body = IndexedStack(index: over ? 0 : i, children: _pages);
+        final puzzle = services.puzzleBoard.value;
+        final body = Stack(
+          children: [
+            IndexedStack(index: over ? 0 : i, children: _pages),
+            // A finished puzzle's analysis covers the section it came from.
+            if (puzzle != null)
+              Positioned.fill(
+                child: services.withAnalysis(
+                  puzzle,
+                  PuzzleAnalysisScreen(onBack: services.closePuzzleAnalysis),
+                ),
+              ),
+          ],
+        );
         return PopScope(
-          canPop: i == 0 && !over,
+          canPop: i == 0 && !over && puzzle == null,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            over ? services.analysing.value = false : tab.value = 0;
+            if (puzzle != null) {
+              services.closePuzzleAnalysis();
+            } else {
+              over ? services.analysing.value = false : tab.value = 0;
+            }
           },
           child: Scaffold(
             body: desktop
