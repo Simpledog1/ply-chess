@@ -207,13 +207,14 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
             : null,
       );
     }
-    return _Grid(
+    final grid = _Grid(
       orientation: _side,
       // Studying shows every name; the drills give nothing away.
       labels: _drill == null,
       lit: _running && _drill == Drill.name ? _target : null,
       onTap: _clickSquare,
     );
+    return _drill == null ? _Edges(orientation: _side, child: grid) : grid;
   }
 
   Widget _panel(ThemeData theme, PlyPalette p, TextStyle? muted) {
@@ -363,6 +364,57 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
           ],
         );
     }
+  }
+}
+
+/// Rank numbers 1 to 8 down the left and file letters a to h along the
+/// bottom, for the study board.
+class _Edges extends StatelessWidget {
+  const _Edges({required this.orientation, required this.child});
+  final Side orientation;
+  final Widget child;
+
+  static const _band = 24.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final style = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(color: p.muted);
+    final white = orientation == Side.white;
+    Widget label(String text) => Expanded(
+      child: Center(child: Text(text, style: style)),
+    );
+    return Row(
+      children: [
+        SizedBox(
+          width: _band,
+          child: Column(
+            children: [
+              for (var row = 0; row < 8; row++)
+                label('${white ? 8 - row : row + 1}'),
+              const SizedBox(height: _band),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Column(
+            children: [
+              Expanded(child: child),
+              SizedBox(
+                height: _band,
+                child: Row(
+                  children: [
+                    for (var col = 0; col < 8; col++)
+                      label('abcdefgh'[white ? col : 7 - col]),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
