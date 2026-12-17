@@ -1,6 +1,7 @@
 // Sounds: which sound each chess event makes, the generated audio, and the
 // service (settings, no overlap or doubles, failures, persistence).
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' hide File;
@@ -93,6 +94,50 @@ void main() {
     }
     expect(seen.length, SoundTheme.values.length * Sfx.values.length);
   });
+
+  test('the Board theme check starts like a move, then rings', () {
+    final check = synthesize(SoundTheme.board, Sfx.check);
+    final move = synthesize(SoundTheme.board, Sfx.move);
+    double peak(Float64List a) =>
+        a.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
+    // As loud as a move, and it begins with the very same tap.
+    expect(peak(check), closeTo(peak(move), 0.001));
+    final n = sampleRate * 40 ~/ 1000;
+    var dot = 0.0, a = 0.0, b = 0.0;
+    for (var i = 0; i < n; i++) {
+      dot += check[i] * move[i];
+      a += check[i] * check[i];
+      b += move[i] * move[i];
+    }
+    expect(dot / math.sqrt(a * b), greaterThan(0.99));
+    // Unlike a move or a capture, most of it is the ring after the tap.
+    double late(Float64List s) {
+      final from = sampleRate * 60 ~/ 1000;
+      double sum(int a, int b) =>
+          s.sublist(a, b).fold(0.0, (e, v) => e + v * v);
+      return sum(from, s.length) / sum(0, s.length);
+    }
+
+    expect(late(check), greaterThan(0.5));
+    expect(late(synthesize(SoundTheme.board, Sfx.capture)), lessThan(0.2));
+    expect(check.length, greaterThan(sampleRate * 3 ~/ 10));
+    // The other themes keep their tones.
+    expect(
+      synthesize(SoundTheme.piano, Sfx.check).length,
+      greaterThan(sampleRate ~/ 5),
+    );
+  });
+
+  test(
+    'a removed sound theme in an old settings file falls back to Board',
+    () async {
+      File('${dir.path}/settings.json')
+          .writeAsStringSync('{"soundTheme":"wooden"}');
+      final old = Settings(dir);
+      await old.load();
+      expect(old.soundTheme, SoundTheme.board);
+    },
+  );
 
   test('volume, theme and the master and category switches apply', () async {
     settings.soundVolume = 0.5;

@@ -6,6 +6,10 @@
 - **License:** Ply's own code is now offered under the GNU GPL version 3 or
   later, credited to Simpledog1 (see `LICENSE` and `NOTICE`). Versions up to
   1.8.0 stay available under the MIT License they were released with.
+- **Sounds:** the Classic and Wooden styles are gone (a saved choice of either
+  falls back to Board). The Board check is now the move tap followed by two
+  soft rising dings, so it sounds like part of the same set but still rings
+  like a check.
 
 ## 1.8.0 — Your own collections, and Insights that set themselves up
 

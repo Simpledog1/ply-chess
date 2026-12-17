@@ -146,7 +146,7 @@ you because they save the games they review.
 
 ### Make it yours
 Light or dark theme, four board colours, and sounds for moves, captures,
-check, mate and puzzles in seven styles.
+check, mate and puzzles in five styles.
 
 ## Install Ply
 

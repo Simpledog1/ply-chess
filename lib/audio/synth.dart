@@ -54,12 +54,6 @@ double _wave(SoundTheme theme, double hz, double t, double len) {
       // Alerts and puzzle cues: a soft mallet on wood.
       return (math.sin(phase) + 0.2 * math.sin(4 * phase) * math.exp(-t * 20)) *
           math.exp(-t * 13);
-    case SoundTheme.classic:
-      return (math.sin(phase) + 0.35 * math.sin(2.7 * phase)) *
-          math.exp(-t * 22);
-    case SoundTheme.wooden:
-      return (math.sin(phase * 0.7) + 0.18 * math.sin(1.9 * phase)) *
-          math.exp(-t * 26);
     case SoundTheme.electronic:
       return math.sin(phase) * math.exp(-t * 16);
     case SoundTheme.piano:
@@ -100,31 +94,58 @@ Float64List _recorded(List<(double, double)> taps) {
   return out;
 }
 
+/// The Board theme's check: the move tap, then two soft wooden dings that
+/// rise by a fifth. The pitches (1135 and 1703 Hz) come from the tap itself,
+/// so the check is made of the same material as a move or capture, but it
+/// rings, which they do not.
+Float64List _checkSound() {
+  // When each ding starts (s), its pitch (Hz), loudness and how fast it fades.
+  const dings = <(double, double, double, double)>[
+    (0.05, 1135, 0.24, 22),
+    (0.13, 1703, 0.32, 16),
+  ];
+  final tap = base64Decode(woodTap).buffer.asInt16List();
+  final out = Float64List((0.36 * sampleRate).round());
+  for (var i = 0; i < tap.length; i++) {
+    out[i] += tap[i] / 32768 * 0.9;
+  }
+  for (final (at, hz, amp, fade) in dings) {
+    final start = (at * sampleRate).round();
+    for (var i = start; i < out.length; i++) {
+      final t = (i - start) / sampleRate;
+      final phase = 2 * math.pi * hz * t;
+      // A touch of an upper, inharmonic partial makes it wood, not a sine.
+      final tone =
+          math.sin(phase) + 0.18 * math.sin(2.76 * phase) * math.exp(-45 * t);
+      out[i] += amp * tone * math.exp(-fade * t) * math.min(1.0, t / 0.002);
+    }
+  }
+  var peak = 0.0;
+  for (final v in out) {
+    peak = math.max(peak, v.abs());
+  }
+  // Same loudest point as the move sounds.
+  for (var i = 0; i < out.length; i++) {
+    out[i] *= 0.85 / peak;
+  }
+  return out;
+}
+
 /// The samples of [sfx] in [theme], each between −1 and 1.
 Float64List synthesize(SoundTheme theme, Sfx sfx) {
+  if (theme == SoundTheme.board && sfx == Sfx.check) return _checkSound();
   if (theme == SoundTheme.board && _isPieceSound(sfx)) {
     return _recorded(_taps[sfx]!);
   }
   final hits = _melody(sfx);
   final end = hits.map((h) => h.$1 + h.$3).reduce(math.max) + 0.03;
   final out = Float64List((end * sampleRate).round());
-  final noise = math.Random(sfx.index * 31 + theme.index);
-  final woody =
-      (theme == SoundTheme.classic || theme == SoundTheme.wooden) &&
-      _isPieceSound(sfx);
   for (final (at, hz, len, amp) in hits) {
     final start = (at * sampleRate).round();
     final count = (len * sampleRate).round();
-    var low = 0.0;
     for (var i = 0; i < count && start + i < out.length; i++) {
       final t = i / sampleRate;
-      var v = _wave(theme, hz, t, len);
-      if (woody) {
-        // The click of wood on wood: a very short burst of dull noise.
-        final cut = theme == SoundTheme.classic ? 0.45 : 0.2;
-        low += cut * (noise.nextDouble() * 2 - 1 - low);
-        v = v * 0.55 + low * 2.2 * math.exp(-t * 130);
-      }
+      final v = _wave(theme, hz, t, len);
       // Fade the first and last millisecond so nothing clicks.
       final edge = math.min(1.0, math.min(i, count - i) / 44);
       out[start + i] += v * amp * edge;
