@@ -6,6 +6,7 @@ import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/audio/sounds.dart';
 import 'package:ply/engine/engine_service.dart';
 import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
@@ -96,6 +97,16 @@ void main() {
 
     // 3. The solving screen: board, context, timer.
     expect(find.byType(ChessBoard), findsOneWidget);
+    // The speaker button mutes the right, wrong, hint and solved sounds.
+    final soundSettings = Services.of(
+      tester.element(find.byType(Scaffold).first),
+    ).settings;
+    await tester.tap(find.byTooltip('Mute puzzle sounds'));
+    await tester.pump();
+    expect(soundSettings.mutedSounds, contains(SoundCategory.puzzles));
+    await tester.tap(find.byTooltip('Unmute puzzle sounds'));
+    await tester.pump();
+    expect(soundSettings.mutedSounds, isEmpty);
     expect(find.textContaining('Puzzle 1 of 50'), findsOneWidget);
     expect(find.text('Time'), findsOneWidget);
     final board = tester.getRect(find.byType(ChessBoard));

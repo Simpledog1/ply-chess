@@ -226,16 +226,23 @@ class _SolvePanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, Space.md, 14, 0),
-          child: Text(
-            own
-                ? 'Your Blunders'
-                : calibration
-                ? 'Calibration'
-                : 'Puzzle Training',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: PlyPalette.of(context).muted,
-            ),
+          padding: const EdgeInsets.fromLTRB(14, Space.sm, 6, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  own
+                      ? 'Your Blunders'
+                      : calibration
+                      ? 'Calibration'
+                      : 'Puzzle Training',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: PlyPalette.of(context).muted,
+                  ),
+                ),
+              ),
+              const _PuzzleSoundToggle(),
+            ],
           ),
         ),
         Expanded(
@@ -375,6 +382,35 @@ class _SolvePanel extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Switches the right, wrong, hint and solved sounds on and off. It is the
+/// "Puzzle feedback" switch of Settings; piece sounds are left alone.
+class _PuzzleSoundToggle extends StatelessWidget {
+  const _PuzzleSoundToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = Services.of(context).settings;
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) {
+        final muted = settings.mutedSounds.contains(SoundCategory.puzzles);
+        return IconButton(
+          tooltip: muted ? 'Unmute puzzle sounds' : 'Mute puzzle sounds',
+          onPressed: () => settings.update((x) {
+            muted
+                ? x.mutedSounds.remove(SoundCategory.puzzles)
+                : x.mutedSounds.add(SoundCategory.puzzles);
+          }),
+          icon: Icon(
+            muted ? Icons.volume_off_outlined : Icons.volume_up_outlined,
+            size: 18,
+          ),
+        );
+      },
     );
   }
 }

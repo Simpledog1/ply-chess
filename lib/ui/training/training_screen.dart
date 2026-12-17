@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../analysis/review.dart';
+import '../../audio/sounds.dart';
 import '../../chess/chess_game.dart';
 import '../../training/custom_collection.dart';
 import '../../training/endgames.dart';
