@@ -268,7 +268,7 @@ class _BoardArea extends StatelessWidget {
     final a = watchAnalysis(context);
     return LayoutBuilder(
       builder: (context, c) {
-        const barW = 18.0, gap = 4.0, tab = 46.0;
+        const barW = 24.0, gap = 4.0, tab = 46.0;
         final double fit = math.max(
           160.0,
           math.min(

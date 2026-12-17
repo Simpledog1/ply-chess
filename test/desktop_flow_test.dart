@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' show Move;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/engine/engine_service.dart';
@@ -16,6 +17,7 @@ import 'package:ply/online/games_browser.dart';
 import 'package:ply/online/online_games.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
+import 'package:ply/theme/ply_theme.dart' show classSymbol;
 import 'package:ply/ui/analysis_controller.dart';
 import 'package:ply/ui/board/chess_board.dart';
 import 'package:ply/ui/eval_graph.dart';
@@ -216,6 +218,25 @@ void main() {
     await tester.tapAt(graph.centerRight - const Offset(2, 0));
     await tester.pump();
     expect(analysis.ply, 7);
+
+    // Hovering shows the move at that point and how the evaluation changed.
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    final positions = analysis.review!.positions.length;
+    await mouse.moveTo(
+      Offset(graph.left + graph.width * 4 / (positions - 1), graph.center.dy),
+    );
+    await tester.pump();
+    final m = analysis.moveReviews[3]!;
+    expect(
+      find.text(
+        '${m.ply ~/ 2 + 1}${m.ply.isEven ? '.' : '...'} ${m.san}${classSymbol(m.cls)}',
+      ),
+      findsOneWidget,
+    );
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
 
     // 6. Clicking Black's blunder count shows the blunder; the Analysis view
     // rates it and updates as the user navigates.

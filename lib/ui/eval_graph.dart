@@ -11,8 +11,9 @@ const accuracyNote =
     'decisions), and is not comparable with other sites\' numbers. Best moves and forced '
     'moves score 100.';
 
-/// White's winning chances after every ply; tap to jump to a position.
-class EvalGraph extends StatelessWidget {
+/// White's winning chances after every ply; tap to jump to a position, and
+/// hover for the move and how the evaluation changed.
+class EvalGraph extends StatefulWidget {
   const EvalGraph({
     super.key,
     required this.review,
@@ -26,25 +27,112 @@ class EvalGraph extends StatelessWidget {
   final void Function(int ply) onTap;
 
   @override
+  State<EvalGraph> createState() => _EvalGraphState();
+}
+
+class _EvalGraphState extends State<EvalGraph> {
+  /// The position under the pointer.
+  int? _hover;
+
+  /// `19... Qxd4??`; counted from the standard start.
+  // shortcut: a game that starts from a FEN gets move numbers from move 1.
+  String _title(int position) {
+    final m = position == 0 ? null : widget.moves[position - 1];
+    if (m == null) return position == 0 ? 'Start' : 'Position $position';
+    final number = m.ply ~/ 2 + 1;
+    return '$number${m.ply.isEven ? '.' : '...'} ${m.san}${classSymbol(m.cls)}';
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final n = review.positions.length;
+    final n = widget.review.positions.length;
+    final p = PlyPalette.of(context);
+    final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, c) {
-        return GestureDetector(
-          onTapUp: (d) => onTap(
-            ((d.localPosition.dx / c.maxWidth) * (n - 1)).round().clamp(
-              0,
-              n - 1,
-            ),
-          ),
-          child: CustomPaint(
-            size: Size(c.maxWidth, c.maxHeight),
-            painter: _GraphPainter(
-              review,
-              moves,
-              current,
-              Theme.of(context).colorScheme,
-            ),
+        int at(Offset o) =>
+            ((o.dx / c.maxWidth) * (n - 1)).round().clamp(0, n - 1);
+        final hover = _hover;
+        final m = hover == null || hover == 0 ? null : widget.moves[hover - 1];
+        return MouseRegion(
+          onHover: (e) => setState(() => _hover = at(e.localPosition)),
+          onExit: (_) => setState(() => _hover = null),
+          child: Stack(
+            children: [
+              GestureDetector(
+                onTapUp: (d) => widget.onTap(at(d.localPosition)),
+                child: CustomPaint(
+                  size: Size(c.maxWidth, c.maxHeight),
+                  painter: _GraphPainter(
+                    widget.review,
+                    widget.moves,
+                    widget.current,
+                    theme.colorScheme,
+                    hover,
+                  ),
+                ),
+              ),
+              if (hover != null)
+                Positioned(
+                  left: (c.maxWidth * hover / (n - 1) - 70).clamp(
+                    0.0,
+                    (c.maxWidth - 140).clamp(0.0, double.infinity),
+                  ),
+                  top: 4,
+                  width: 140,
+                  child: IgnorePointer(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.sm,
+                        vertical: Space.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.raised,
+                        borderRadius: BorderRadius.circular(controlRadius),
+                        border: Border.all(color: p.line),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              if (m != null && m.cls.isError) ...[
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: classColor(m.cls),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  _title(hover),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            m == null
+                                ? (widget.review.positions[hover]?.eval.label ??
+                                      '')
+                                : '${m.before.label} › ${m.after.label}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: p.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },
@@ -53,11 +141,12 @@ class EvalGraph extends StatelessWidget {
 }
 
 class _GraphPainter extends CustomPainter {
-  _GraphPainter(this.review, this.moves, this.current, this.scheme);
+  _GraphPainter(this.review, this.moves, this.current, this.scheme, this.hover);
   final GameReview review;
   final List<MoveReview?> moves;
   final int current;
   final ColorScheme scheme;
+  final int? hover;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -98,6 +187,16 @@ class _GraphPainter extends CustomPainter {
         ..color = scheme.primary
         ..strokeWidth = 2,
     );
+    final h = hover;
+    if (h != null) {
+      canvas.drawLine(
+        Offset(x(h), 0),
+        Offset(x(h), size.height),
+        Paint()
+          ..color = scheme.onSurface.withValues(alpha: 0.5)
+          ..strokeWidth = 1,
+      );
+    }
     for (final m in moves) {
       if (m == null || !m.cls.isError) continue;
       final p = review.positions[m.ply + 1];

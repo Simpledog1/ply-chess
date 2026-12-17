@@ -4,37 +4,55 @@ import 'package:flutter/material.dart';
 import '../../analysis/eval.dart';
 
 /// Vertical bar showing White's winning chances; White's share is drawn on
-/// the side of the board where White sits.
+/// the side of the board where White sits. The score sits at the end of the
+/// side that is ahead.
 class EvalBar extends StatelessWidget {
   const EvalBar({
     super.key,
     required this.eval,
     required this.orientation,
-    this.width = 14,
+    this.width = 24,
   });
 
   final Eval? eval;
   final Side orientation;
   final double width;
 
+  /// `+0.8`, `-1.4`, `+12`, `M3` or the result, short enough for the bar.
+  static String _score(Eval e) {
+    if (e.isMate) {
+      return e.mateIn == 0 ? (e.whiteMates ? '1-0' : '0-1') : 'M${e.mateIn}';
+    }
+    final v = e.cp! / 100;
+    final text = v.abs() >= 10
+        ? v.abs().round().toString()
+        : v.abs().toStringAsFixed(1);
+    return '${v > 0
+        ? '+'
+        : v < 0
+        ? '-'
+        : ''}$text';
+  }
+
   @override
   Widget build(BuildContext context) {
     final w = (eval?.whiteWinPercent ?? 50) / 100;
     final whiteAtBottom = orientation == Side.white;
-    final label = eval == null ? '' : eval!.label.replaceFirst('+', '');
+    final label = eval == null ? '' : _score(eval!);
     final whiteAhead = w >= 0.5;
+    const black = Color(0xFF3A3A3A), white = Color(0xFFF2F2F2);
     return Semantics(
       label: eval == null ? 'No evaluation' : 'Evaluation ${eval!.label}',
       child: SizedBox(
         width: width,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(4),
           child: LayoutBuilder(
             builder: (context, c) {
               final h = c.maxHeight;
               return Stack(
                 children: [
-                  Container(color: const Color(0xFF3A3A3A)),
+                  Container(color: black),
                   AnimatedPositioned(
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOut,
@@ -42,27 +60,22 @@ class EvalBar extends StatelessWidget {
                     right: 0,
                     top: whiteAtBottom ? h * (1 - w) : 0,
                     height: h * w,
-                    child: Container(color: const Color(0xFFF2F2F2)),
+                    child: Container(color: white),
                   ),
                   Positioned(
                     left: 0,
                     right: 0,
                     // Label sits at the end of the side that is ahead.
-                    top: whiteAhead == whiteAtBottom ? null : 2,
-                    bottom: whiteAhead == whiteAtBottom ? 2 : null,
-                    child: RotatedBox(
-                      quarterTurns: label.length > 3 ? 3 : 0,
-                      child: Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                          color: whiteAhead
-                              ? const Color(0xFF3A3A3A)
-                              : const Color(0xFFF2F2F2),
-                        ),
+                    top: whiteAhead == whiteAtBottom ? null : 4,
+                    bottom: whiteAhead == whiteAtBottom ? 4 : null,
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: whiteAhead ? black : white,
                       ),
                     ),
                   ),
