@@ -93,7 +93,7 @@ BEGIN
             VALUE "FileDescription", "Ply - chess analysis" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "Ply" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 Bernard M. Rodriguez Jr. MIT License; bundled Stockfish is GPLv3." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Simpledog1. GNU GPL v3 or later; bundled Stockfish is GPLv3." "\0"
             VALUE "OriginalFilename", "Ply.exe" "\0"
             VALUE "ProductName", "Ply" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

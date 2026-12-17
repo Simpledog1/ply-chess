@@ -9,6 +9,11 @@
   and helps you stop making the same mistakes.
 </p>
 
+<p align="center">
+  Created by <a href="https://github.com/Simpledog1">Simpledog1</a> ·
+  Free software under the <a href="LICENSE">GNU GPL v3 or later</a>
+</p>
+
 Load your games from Chess.com or Lichess, or open any PGN file. Stockfish,
 one of the strongest chess engines, checks every move on your own computer.
 You see what to play instead, practise tactics, and read short lessons. There
@@ -270,10 +275,34 @@ main line). Moves you try are not saved.
 - **Source code:** this repository. To build it, see
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 - **What changed:** [CHANGELOG.md](CHANGELOG.md).
-- **License:** Ply's own code is [MIT](LICENSE). The app as distributed also
-  contains Stockfish and other GPL parts, so it is covered by GPL-3.0.
-  Credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Creator:** Ply was created by [Simpledog1](https://github.com/Simpledog1).
+- **License and credits:** see [License and credits](#license-and-credits).
 
 Puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles).
 Ply is an independent project, not affiliated with Chess.com, Lichess or the
 Stockfish team.
+
+## License and credits
+
+Copyright (c) 2026 [Simpledog1](https://github.com/Simpledog1). Ply is free
+software under the **GNU General Public License, version 3 or later**
+([LICENSE](LICENSE), [NOTICE](NOTICE)).
+
+- **If you use Ply:** you can use it, read the code, change it and share it,
+  free of charge.
+- **If you share Ply, changed or not:** keep the copyright notices and the
+  license, say what you changed, license your version under the GPL too, and
+  make its source code available. This applies to versions changed or
+  rewritten with AI tools as well; the license does not go away because a tool
+  made the changes. It does not cover a new program written from scratch.
+- **Name and logo:** "Ply" and the knight logo identify this project. The
+  license does not let a changed version present itself as the original, so
+  please rename and re-draw yours.
+- **Earlier versions:** source published up to commit `d08e033` and releases up
+  to 1.8.0 were offered under the MIT License. See [NOTICE](NOTICE).
+- **Third-party parts:** Stockfish (GPL v3), dartchess (GPL v3), the Cburnett
+  chess pieces (GPL v2 or later), Lichess opening and puzzle data (CC0), the
+  Roboto font (Apache 2.0) and Flutter packages keep their own authors and
+  licenses. Details and sources are in
+  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and the full license
+  texts are in the app under Settings → Licenses and credits.

@@ -1,0 +1,70 @@
+Ply
+Copyright (c) 2026 Simpledog1
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Ply is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+Ply is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See the GNU General Public License (the file LICENSE)
+for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+
+Original author
+---------------
+
+Ply was created by Simpledog1 (https://github.com/Simpledog1). The copyright
+line above and the file LICENSE must stay with every copy of Ply and every
+substantial portion of its source code, in changed versions too.
+
+
+Earlier versions
+----------------
+
+Source code published on GitHub up to and including commit d08e033, and the
+Ply releases up to 1.8.0, were offered under the MIT License. People who
+received those versions may keep using them under that license. Everything
+added after that commit is offered under GPL-3.0-or-later, as above.
+
+
+Changed and rewritten versions, including ones made with AI tools
+-----------------------------------------------------------------
+
+Changing Ply, or having an AI tool change or rewrite it, does not remove the
+license. A version that is copied from Ply or built from its source code is
+still covered by the GPL. If you give it to other people, with or without
+payment, you must:
+
+  - keep the copyright notices and this license,
+  - mark what you changed,
+  - license your whole version under the GPL, and
+  - make its complete source code available.
+
+The GPL covers Ply's code and art. It does not stop someone from writing a
+new program of their own that merely does similar things.
+
+
+Name and logo
+-------------
+
+The name "Ply" and its knight logo identify this project. The GPL licenses the
+code and the art files as software; it does not give anyone the right to
+present a changed version as the original or to suggest that Simpledog1
+approves of it. Please give a changed version a different name and logo.
+
+
+Third-party components
+----------------------
+
+Ply bundles or uses Stockfish, dartchess, the Cburnett chess pieces, Lichess
+opening and puzzle data, fonts, a sound sample and Dart/Flutter packages.
+They keep their own authors and licenses, none of which are changed by this
+notice. See THIRD_PARTY_NOTICES.md for each one, with versions and sources.
+Because several are GPL, the distributed app as a whole is GPL-3.0-or-later.

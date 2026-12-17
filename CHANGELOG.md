@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **License:** Ply's own code is now offered under the GNU GPL version 3 or
+  later, credited to Simpledog1 (see `LICENSE` and `NOTICE`). Versions up to
+  1.8.0 stay available under the MIT License they were released with.
+
 ## 1.8.0 — Your own collections, and Insights that set themselves up
 
 ### Added

@@ -206,9 +206,10 @@ class SettingsScreen extends StatelessWidget {
                   applicationName: 'Ply',
                   applicationVersion: appVersion,
                   applicationLegalese:
-                      'Ply source code: MIT License. The app bundles GPL-licensed components '
-                      '(Stockfish, dartchess, Cburnett pieces), so the distributed app as a whole is '
-                      'covered by GPLv3. Source: github.com/Simpledog1/ply-chess',
+                      'Copyright (c) 2026 Simpledog1. Ply is free software under the GNU General '
+                      'Public License version 3 or later and comes with no warranty. It also bundles '
+                      'Stockfish, dartchess and the Cburnett pieces under their own GPL licenses. '
+                      'Source: github.com/Simpledog1/ply-chess',
                 ),
               ),
               const SizedBox(height: 24),

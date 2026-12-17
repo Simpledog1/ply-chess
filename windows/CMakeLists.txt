@@ -143,6 +143,7 @@ install(DIRECTORY "${STOCKFISH_DIR}/stockfish/"
 
 # Ply's own license and third-party notices travel with the app.
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE"
   "${CMAKE_CURRENT_SOURCE_DIR}/../THIRD_PARTY_NOTICES.md"
   DESTINATION "${CMAKE_INSTALL_PREFIX}" COMPONENT Runtime)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES"
