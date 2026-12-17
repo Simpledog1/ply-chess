@@ -496,6 +496,13 @@ Future<void> showAnalysisSettings(BuildContext context) {
                               st.update((x) => x.showCoordinates = v),
                         ),
                       ),
+                      row(
+                        'Say why a piece can\'t move',
+                        Switch(
+                          value: st.moveHints,
+                          onChanged: (v) => st.update((x) => x.moveHints = v),
+                        ),
+                      ),
                     ],
                   ),
                 ),

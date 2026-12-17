@@ -2,10 +2,13 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../theme/ply_theme.dart';
+import 'board_shape.dart';
 
 String pieceAsset(Piece p) =>
     'assets/pieces/cburnett/${p.color == Side.white ? 'w' : 'b'}${p.role.uppercaseLetter}.svg';
@@ -58,6 +61,10 @@ class ChessBoard extends StatefulWidget {
     this.arrows = const [],
     this.showCoordinates = true,
     this.badge,
+    this.onBlocked,
+    this.shapes = const [],
+    this.onShape,
+    this.onClearShapes,
   });
 
   final Position position;
@@ -75,6 +82,17 @@ class ChessBoard extends StatefulWidget {
 
   /// Optional small marker drawn on a square (e.g. move classification).
   final (Square, Widget)? badge;
+
+  /// Told why when a piece can't be moved: it is the other side's turn, or
+  /// the game is over.
+  final void Function(String reason)? onBlocked;
+
+  /// Arrows and circles drawn by hand. Right-drag draws an arrow and
+  /// right-click a circle (Shift red, Alt blue, Ctrl yellow); [onShape] gets
+  /// each one and [onClearShapes] a click on the board.
+  final List<BoardShape> shapes;
+  final void Function(BoardShape shape)? onShape;
+  final VoidCallback? onClearShapes;
 
   @override
   State<ChessBoard> createState() => _ChessBoardState();
@@ -96,6 +114,9 @@ class _ChessBoardState extends State<ChessBoard>
   bool _handMoved = false;
 
   Square? _selected;
+  Square? _shapeFrom;
+  Square? _shapeTo;
+  Color _shapeColor = BoardColors.shapeGreen;
   Square? _dragFrom;
   Offset? _dragPos;
   late Map<Square, Set<Square>> _dests;
@@ -211,14 +232,64 @@ class _ChessBoardState extends State<ChessBoard>
     ),
   );
 
+  /// A piece was tried that can't move: say why.
+  void _blocked(Square s) {
+    final tell = widget.onBlocked;
+    if (tell == null || widget.onMove == null) return;
+    if (widget.position.board.pieceAt(s) == null) return;
+    tell(
+      widget.position.isGameOver
+          ? 'Game over'
+          : '${widget.position.turn == Side.white ? 'White' : 'Black'} to move',
+    );
+  }
+
+  Widget _shapeInput(double sq, Widget child) {
+    if (widget.onShape == null) return child;
+    void stop() => setState(() => _shapeFrom = _shapeTo = null);
+    return Listener(
+      onPointerDown: (e) {
+        if (e.buttons != kSecondaryMouseButton) return;
+        final keys = HardwareKeyboard.instance;
+        setState(() {
+          _shapeFrom = _shapeTo = _squareAt(e.localPosition, sq);
+          _shapeColor = keys.isShiftPressed
+              ? BoardColors.shapeRed
+              : keys.isAltPressed
+              ? BoardColors.shapeBlue
+              : keys.isControlPressed
+              ? BoardColors.shapeYellow
+              : BoardColors.shapeGreen;
+        });
+      },
+      onPointerMove: (e) {
+        if (_shapeFrom == null) return;
+        setState(() => _shapeTo = _squareAt(e.localPosition, sq));
+      },
+      onPointerUp: (e) {
+        final from = _shapeFrom;
+        if (from == null) return;
+        final color = _shapeColor;
+        stop();
+        widget.onShape!(
+          BoardShape(from, _squareAt(e.localPosition, sq), color),
+        );
+      },
+      onPointerCancel: (_) => stop(),
+      child: child,
+    );
+  }
+
   void _onTap(Square s) {
-    if (!_interactive) return;
+    widget.onClearShapes?.call();
+    if (!_interactive) return _blocked(s);
     final sel = _selected;
     if (sel != null && sel != s && (_dests[sel]?.contains(s) ?? false)) {
       _tryMove(sel, s);
     } else if (_ownPiece(s) && sel != s) {
       setState(() => _selected = s);
     } else {
+      if (sel == null) _blocked(s);
       setState(() => _selected = null);
     }
   }
@@ -279,15 +350,43 @@ class _ChessBoardState extends State<ChessBoard>
               ),
             );
           }
-          if (widget.arrows.isNotEmpty) {
+          final drawn = [
+            ...widget.shapes,
+            // The one being drawn, while the button is down.
+            if (_shapeFrom != null)
+              BoardShape(_shapeFrom!, _shapeTo ?? _shapeFrom!, _shapeColor),
+          ];
+          final circles = [
+            for (final s in drawn)
+              if (s.circle) (_origin(s.from, sq), s.color),
+          ];
+          if (circles.isNotEmpty) {
             children.add(
               IgnorePointer(
                 child: CustomPaint(
                   size: Size.square(size),
-                  painter: _ArrowPainter([
-                    for (final a in widget.arrows)
-                      (_origin(a.from, sq), _origin(a.to, sq), a.color),
-                  ], sq),
+                  painter: _CirclePainter(circles, sq),
+                ),
+              ),
+            );
+          }
+          final lines = [
+            for (final a in widget.arrows)
+              (_origin(a.from, sq), _origin(a.to, sq), a.color),
+            for (final s in drawn)
+              if (!s.circle)
+                (
+                  _origin(s.from, sq),
+                  _origin(s.to, sq),
+                  s.color.withValues(alpha: 0.85),
+                ),
+          ];
+          if (lines.isNotEmpty) {
+            children.add(
+              IgnorePointer(
+                child: CustomPaint(
+                  size: Size.square(size),
+                  painter: _ArrowPainter(lines, sq),
                 ),
               ),
             );
@@ -321,44 +420,50 @@ class _ChessBoardState extends State<ChessBoard>
               ),
             );
           }
-          final board = Semantics(
-            label: 'Chessboard',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (d) => _onTap(_squareAt(d.localPosition, sq)),
-              onPanStart: (d) {
-                if (!_interactive) return;
-                final s = _squareAt(d.localPosition, sq);
-                if (_ownPiece(s)) {
+          final board = _shapeInput(
+            sq,
+            Semantics(
+              label: 'Chessboard',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => _onTap(_squareAt(d.localPosition, sq)),
+                onPanStart: (d) {
+                  widget.onClearShapes?.call();
+                  if (!_interactive) return;
+                  final s = _squareAt(d.localPosition, sq);
+                  if (_ownPiece(s)) {
+                    setState(() {
+                      _dragFrom = s;
+                      _selected = s;
+                      _dragPos = d.localPosition;
+                    });
+                  } else {
+                    _blocked(s);
+                  }
+                },
+                onPanUpdate: (d) {
+                  if (_dragFrom != null) {
+                    setState(() => _dragPos = d.localPosition);
+                  }
+                },
+                onPanEnd: (_) {
+                  final from = _dragFrom, at = _dragPos;
                   setState(() {
-                    _dragFrom = s;
-                    _selected = s;
-                    _dragPos = d.localPosition;
+                    _dragFrom = null;
+                    _dragPos = null;
                   });
-                }
-              },
-              onPanUpdate: (d) {
-                if (_dragFrom != null) {
-                  setState(() => _dragPos = d.localPosition);
-                }
-              },
-              onPanEnd: (_) {
-                final from = _dragFrom, at = _dragPos;
-                setState(() {
+                  if (from == null || at == null) return;
+                  final to = _squareAt(at, sq);
+                  if (to != from) _tryMove(from, to);
+                },
+                onPanCancel: () => setState(() {
                   _dragFrom = null;
                   _dragPos = null;
-                });
-                if (from == null || at == null) return;
-                final to = _squareAt(at, sq);
-                if (to != from) _tryMove(from, to);
-              },
-              onPanCancel: () => setState(() {
-                _dragFrom = null;
-                _dragPos = null;
-              }),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Stack(clipBehavior: Clip.none, children: children),
+                }),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: Stack(clipBehavior: Clip.none, children: children),
+                ),
               ),
             ),
           );
@@ -574,6 +679,29 @@ class _SquaresPainter extends CustomPainter {
       old.dests != dests ||
       old.check != check ||
       old.coordinates != coordinates;
+}
+
+class _CirclePainter extends CustomPainter {
+  _CirclePainter(this.circles, this.sq);
+  final List<(Offset, Color)> circles;
+  final double sq;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (o, color) in circles) {
+      canvas.drawCircle(
+        o + Offset(sq / 2, sq / 2),
+        sq * 0.44,
+        Paint()
+          ..color = color.withValues(alpha: 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = sq * 0.07,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CirclePainter old) => true;
 }
 
 class _ArrowPainter extends CustomPainter {

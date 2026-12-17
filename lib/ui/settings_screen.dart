@@ -75,6 +75,14 @@ class SettingsScreen extends StatelessWidget {
                 value: st.showCoordinates,
                 onChanged: (v) => st.update((x) => x.showCoordinates = v),
               ),
+              SwitchListTile(
+                title: const Text('Say why a piece can\'t move'),
+                subtitle: const Text(
+                  'Shown when it is the other side\'s turn.',
+                ),
+                value: st.moveHints,
+                onChanged: (v) => st.update((x) => x.moveHints = v),
+              ),
               header('Sound'),
               const SoundSettings(),
               header('Profiles & privacy'),

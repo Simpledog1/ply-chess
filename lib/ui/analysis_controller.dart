@@ -1,3 +1,5 @@
+import 'board/board_shape.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -336,8 +338,6 @@ class AnalysisController extends ChangeNotifier {
     _scheduleLive();
   }
 
-  void restore(ChessGame previous, int atPly) => _setGame(previous, atPly);
-
   void _setGame(ChessGame next, int atPly) {
     if (!identical(next, game)) dirty = true;
     game = next;
@@ -500,6 +500,27 @@ class AnalysisController extends ChangeNotifier {
   }
 
   bool _livePaused = false;
+
+  /// Arrows and circles drawn on the board. They go when the position changes.
+  final shapes = <BoardShape>[];
+
+  /// Draws [s], or takes it off again when the same one is already there.
+  void toggleShape(BoardShape s) {
+    final i = shapes.indexWhere((x) => x.from == s.from && x.to == s.to);
+    if (i >= 0) {
+      final same = shapes.removeAt(i).color == s.color;
+      if (!same) shapes.add(s);
+    } else {
+      shapes.add(s);
+    }
+    notifyListeners();
+  }
+
+  void clearShapes() {
+    if (shapes.isEmpty) return;
+    shapes.clear();
+    notifyListeners();
+  }
 
   /// Stops live analysis while the window is not in front (another game,
   /// minimised) and starts it again in [resumeLive].
@@ -892,6 +913,7 @@ class AnalysisController extends ChangeNotifier {
   }
 
   void _clearPreview() {
+    shapes.clear();
     preview = null;
     previewSans = null;
     previewUcis = null;

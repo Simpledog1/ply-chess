@@ -106,6 +106,9 @@ class Settings extends ChangeNotifier {
   int threads = max(1, min(4, Platform.numberOfProcessors - 1));
   int hashMb = 64;
   bool showCoordinates = true;
+
+  /// Say why a piece can't be moved (not your turn, game over).
+  bool moveHints = false;
   ArrowMode arrows = ArrowMode.best;
   bool hideClassifications = false;
   ClassOptions classOptions = const ClassOptions();
@@ -173,6 +176,7 @@ class Settings extends ChangeNotifier {
       threads = pick('threads', threads);
       hashMb = pick('hashMb', hashMb);
       showCoordinates = pick('showCoordinates', showCoordinates);
+      moveHints = pick('moveHints', moveHints);
       arrows = byName(ArrowMode.values, 'arrows', arrows);
       hideClassifications = pick('hideClassifications', hideClassifications);
       simpleNotation = pick('simpleNotation', simpleNotation);
@@ -235,6 +239,7 @@ class Settings extends ChangeNotifier {
         'threads': threads,
         'hashMb': hashMb,
         'showCoordinates': showCoordinates,
+        'moveHints': moveHints,
         'boardStyle': boardStyle.name,
         'soundOn': soundOn,
         'soundVolume': soundVolume,

@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:dartchess/dartchess.dart' show Square;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/chess/chess_game.dart';
 import 'package:ply/engine/engine_service.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/main.dart';
@@ -79,6 +83,80 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget);
     }
+  });
+
+  testWidgets('the mouse wheel steps through the moves over the board', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final a = services.analysis;
+    a.load(ChessGame.fromPgn('1. e4 e5 2. Nf3 Nc6 *'));
+    await tester.pump();
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(
+      mouse.hover(tester.getCenter(find.byType(ChessBoard))),
+    );
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+    expect(a.ply, 1);
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+    expect(a.ply, 2);
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, -100)));
+    expect(a.ply, 1);
+  });
+
+  testWidgets(
+    'right-drag draws an arrow, right-click a circle, a click clears',
+    (tester) async {
+      await pumpApp(tester);
+      final a = services.analysis;
+      final rect = tester.getRect(find.byType(ChessBoard));
+      Offset at(String sq) {
+        final w = rect.width / 8;
+        return Offset(
+          rect.left + (sq.codeUnitAt(0) - 97 + .5) * w,
+          rect.top + (7 - (int.parse(sq[1]) - 1) + .5) * w,
+        );
+      }
+
+      Future<void> draw(String from, String to) async {
+        final g = await tester.startGesture(
+          at(from),
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        if (from != to) await g.moveTo(at(to));
+        await g.up();
+        await tester.pump();
+      }
+
+      await draw('e2', 'e4');
+      expect(a.shapes.single.from, Square.e2);
+      expect(a.shapes.single.to, Square.e4);
+      await draw('g1', 'g1');
+      expect(a.shapes.last.circle, isTrue);
+      await draw('e2', 'e4'); // the same arrow again takes it off
+      expect(a.shapes, hasLength(1));
+      await tapSquare(tester, 'a2');
+      expect(a.shapes, isEmpty);
+    },
+  );
+
+  testWidgets('a piece that cannot move says whose turn it is, if asked', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    // Off by default.
+    await tapSquare(tester, 'e7'); // Black's pawn, White to move
+    await tester.pump();
+    expect(find.textContaining('White to move'), findsNothing);
+
+    // Switched on, it says whose turn it is. The change applies at once; the
+    // file write finishes later.
+    unawaited(services.settings.update((x) => x.moveHints = true));
+    await tester.pump();
+    await tapSquare(tester, 'd7');
+    await tester.pump();
+    expect(find.textContaining('White to move'), findsOneWidget);
   });
 
   testWidgets('tap-to-move plays moves and keeps the move list in sync', (

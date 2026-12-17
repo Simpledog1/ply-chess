@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -36,6 +37,34 @@ part 'analyze_review.dart';
 /// settings or engine state changes (const widgets included).
 class _Watch extends InheritedNotifier<Listenable> {
   const _Watch({required super.notifier, required super.child});
+}
+
+/// Turns the mouse wheel (or a trackpad swipe) over [child] into whole steps:
+/// down is +1, up is -1.
+class _WheelStep extends StatefulWidget {
+  const _WheelStep({required this.onStep, required this.child});
+  final void Function(int step) onStep;
+  final Widget child;
+
+  @override
+  State<_WheelStep> createState() => _WheelStepState();
+}
+
+class _WheelStepState extends State<_WheelStep> {
+  // Small trackpad deltas add up; one wheel notch is a single step.
+  double _sum = 0;
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerSignal: (e) {
+      if (e is! PointerScrollEvent) return;
+      _sum += e.scrollDelta.dy;
+      if (_sum.abs() < 40) return;
+      widget.onStep(_sum > 0 ? 1 : -1);
+      _sum = 0;
+    },
+    child: widget.child,
+  );
 }
 
 AnalysisController watchAnalysis(BuildContext context) {
@@ -350,33 +379,32 @@ class _BoardArea extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: gap),
-                  SizedBox(
-                    width: size,
-                    child: ChessBoard(
-                      position: pos,
-                      orientation: a.orientation,
-                      lastMove: lastMove,
-                      arrows: arrows,
-                      badge: badge,
-                      showCoordinates: s.settings.showCoordinates,
-                      // What-if moves never touch the game, so they are
-                      // fine during a review; free-play edits are not.
-                      onMove: a.preview != null || (a.reviewing && a.freePlay)
-                          ? null
-                          : (m) {
-                              final previous = a.userMove(m);
-                              if (previous != null) {
-                                final at = a.ply - 1;
-                                snack(
-                                  context,
-                                  'Later moves replaced',
-                                  action: SnackBarAction(
-                                    label: 'Undo',
-                                    onPressed: () => a.restore(previous, at),
-                                  ),
-                                );
-                              }
-                            },
+                  _WheelStep(
+                    onStep: (d) => a.goTo(a.ply + d),
+                    child: SizedBox(
+                      width: size,
+                      child: ChessBoard(
+                        position: pos,
+                        orientation: a.orientation,
+                        lastMove: lastMove,
+                        arrows: arrows,
+                        badge: badge,
+                        showCoordinates: s.settings.showCoordinates,
+                        shapes: a.shapes,
+                        onShape: a.toggleShape,
+                        onClearShapes: a.clearShapes,
+                        onBlocked: s.settings.moveHints
+                            ? (why) => snack(
+                                context,
+                                '$why. Press ← to step back and play the other side.',
+                              )
+                            : null,
+                        // What-if moves never touch the game, so they are
+                        // fine during a review; free-play edits are not.
+                        onMove: a.preview != null || (a.reviewing && a.freePlay)
+                            ? null
+                            : a.userMove,
+                      ),
                     ),
                   ),
                 ],

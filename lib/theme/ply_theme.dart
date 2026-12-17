@@ -280,6 +280,12 @@ class BoardColors {
   static const dot = Color(0x59101820);
   static const arrow = Color(0xD94F7BEA);
   static const check = Color(0xFFE53935);
+
+  /// Arrows and circles drawn by hand: plain, Shift, Alt and Ctrl.
+  static const shapeGreen = Color(0xFF7FA650);
+  static const shapeRed = Color(0xFFD0514B);
+  static const shapeBlue = Color(0xFF5B87AD);
+  static const shapeYellow = Color(0xFFD9AE3A);
 }
 
 /// Classification colours, desaturated, used for badges and symbols.

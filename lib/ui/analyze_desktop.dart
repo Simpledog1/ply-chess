@@ -539,6 +539,7 @@ class _AnalysisView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final a = watchAnalysis(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -546,9 +547,12 @@ class _AnalysisView extends StatelessWidget {
         const Divider(),
         const _EnginePanel(),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(Space.sm),
-            children: [_MoveList(currentKey: currentKey)],
+          child: _WheelStep(
+            onStep: (d) => a.goTo(a.ply + d),
+            child: ListView(
+              padding: const EdgeInsets.all(Space.sm),
+              children: [_MoveList(currentKey: currentKey)],
+            ),
           ),
         ),
       ],
