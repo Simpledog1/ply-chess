@@ -166,6 +166,10 @@ class TrainingController extends ChangeNotifier {
 
   static bool _always() => true;
 
+  /// The system asks for reduced motion: demos show their last frame at once.
+  /// Set by the screen that shows the puzzle.
+  bool reducedMotion = false;
+
   /// The Training page on screen.
   final page = ValueNotifier(TrainingPage.puzzles);
 
@@ -562,7 +566,7 @@ class TrainingController extends ChangeNotifier {
   /// Puts [d] on the board. In reveal mode (the puzzle is over) the solution
   /// follows after a short hold on the last frame.
   void _play(PuzzleSession s, Demo d, int token) {
-    s.demo = DemoPlayer(d, sound: _sound);
+    s.demo = DemoPlayer(d, sound: _sound, instant: reducedMotion);
     var held = false;
     s.demo!.addListener(() {
       final p = s.demo;

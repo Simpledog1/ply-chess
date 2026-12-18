@@ -7,6 +7,8 @@ class _SolveView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
+    // Demos jump to their last frame when the system asks for calm.
+    _watch(context).reducedMotion = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -177,6 +179,7 @@ class _SolvePanel extends StatelessWidget {
     final p = PlyPalette.of(context);
     final calibration = s.kind == SessionKind.calibration;
     final own = s.kind == SessionKind.blunder;
+    final quick = s.kind == SessionKind.quickFix;
     final c = t.active;
     final side = s.solver.solver == Side.white ? 'White' : 'Black';
     return Column(
@@ -209,7 +212,9 @@ class _SolvePanel extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             children: [
               Text(
-                calibration || own
+                quick
+                    ? 'Quick fix · Puzzle ${s.number} of ${s.total}'
+                    : calibration || own
                     ? 'Puzzle ${s.number} of ${s.total}'
                     : 'Collection ${c?.number} · Cycle '
                           '${c?.currentCycle?.number ?? c?.cycles.length} of '
@@ -217,7 +222,8 @@ class _SolvePanel extends StatelessWidget {
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 6),
-              if (!own)
+              // A quick fix leaves no trace in a collection: no strip.
+              if (!own && !quick)
                 _ResultStrip(
                   attempts: calibration
                       ? t.profile!.calibration

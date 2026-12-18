@@ -5,13 +5,21 @@ import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:ply/main.dart';
+import 'package:ply/online/games_browser.dart';
+import 'package:ply/storage/game_store.dart';
+import 'package:ply/storage/settings.dart';
+import 'package:ply/ui/analysis_controller.dart';
+import 'package:ply/ui/services.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
 import 'package:ply/training/puzzle_solver.dart';
 import 'package:ply/training/refutation.dart';
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 
-import 'training_test.dart' show pack, wrongMoveIn;
+import 'no_engine.dart';
+import 'training_test.dart' show pack, starterCsv, wrongMoveIn;
 
 /// The opponent's first legal move: enough of a "refutation" for the wiring.
 Future<List<String>?> firstLegal(String fen) async {
@@ -196,5 +204,69 @@ void main() {
       expect(s.feedback, MoveFeedback.solution);
       c.closeSession();
     });
+  });
+
+  testWidgets('a controller told to reduce motion shows the end at once', (
+    tester,
+  ) async {
+    final c = make(refute: firstLegal)
+      ..reducedMotion = true
+      ..startQuickFix([pack.first]);
+    addTearDown(c.closeSession);
+    final s = c.session!;
+    c.play(wrongMoveIn(s));
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(s.demo!.done, isTrue);
+    expect(s.demo!.frame.step, s.demo!.demo.moves.length);
+    c.rewind();
+    expect(s.busy, isFalse);
+  });
+
+  testWidgets('Quick fix reads "Quick fix · Puzzle X of Y", never "null", and '
+      'follows the OS reduced-motion setting', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    tester.view.physicalSize = const Size(1366, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final catalogue = PuzzleCatalogue(dir);
+    await tester.runAsync(() => catalogue.load(starterCsv: starterCsv));
+    final t = TrainingController(
+      catalogue: catalogue,
+      store: TrainingStore(dir),
+      refute: firstLegal,
+    );
+    final settings = Settings(dir);
+    final engine = noEngine();
+    final store = GameStore(dir);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: t,
+        tab: ValueNotifier(1),
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    t.startQuickFix(catalogue.all.take(3).toList());
+    await tester.pump();
+    expect(find.text('Quick fix · Puzzle 1 of 3'), findsOneWidget);
+    expect(find.textContaining('null'), findsNothing);
+    t.play(wrongMoveIn(t.session!));
+    await tester.pump(const Duration(milliseconds: 1));
+    // The OS asked for calm: the refutation is already at its last frame.
+    expect(t.reducedMotion, isTrue);
+    expect(t.session!.demo!.done, isTrue);
+    t.closeSession();
+    await tester.pump(const Duration(seconds: 1));
   });
 }
