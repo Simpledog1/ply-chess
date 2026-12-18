@@ -65,10 +65,17 @@ void main() {
     await tester.pump();
 
     // Writes go to real files, which only complete outside fake time.
-    Future<void> act(Future<void> Function() f) async {
+    Future<void> act(
+      Future<void> Function() f, {
+      bool Function()? until,
+    }) async {
       await tester.runAsync(() async {
         await f();
         await Future<void>.delayed(const Duration(milliseconds: 50));
+        // A busy machine can be slow: wait for the result, not a fixed time.
+        for (var i = 0; i < 300 && until != null && !until(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
       });
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -92,6 +99,7 @@ void main() {
     expect(find.text('Targeted'), findsOneWidget);
     await act(
       () => tester.tap(find.text('Create collection and start cycle 1')),
+      until: () => training.active != null,
     );
     final c = training.active!;
     expect(c.size, 50);

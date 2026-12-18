@@ -91,7 +91,13 @@ Future<void> solve(TrainingController c) async {
 void main() {
   late Directory dir;
   setUp(() => dir = Directory.systemTemp.createTempSync('ply_train'));
-  tearDown(() => dir.deleteSync(recursive: true));
+  tearDown(() {
+    try {
+      dir.deleteSync(recursive: true);
+    } on FileSystemException {
+      // A save still finishing: the OS clears the temp folder later.
+    }
+  });
 
   group('collections', () {
     for (final size in [50, 100, 200]) {
