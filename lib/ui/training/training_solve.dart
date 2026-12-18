@@ -50,8 +50,6 @@ class _SolveView extends StatelessWidget {
   }
 }
 
-const _wrongColor = Color(0xFFD0514B);
-
 (Square, Square)? _squares(String? uci) => uci == null
     ? null
     : (
@@ -59,19 +57,10 @@ const _wrongColor = Color(0xFFD0514B);
         Square.fromName(uci.substring(2, 4)),
       );
 
-/// A round marker for a square: ✗ for a wrong move, ✓ for a right one.
-Widget _mark(IconData icon, Color color) => Container(
-  decoration: BoxDecoration(
-    color: color,
-    shape: BoxShape.circle,
-    boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black45)],
-  ),
-  child: Icon(icon, size: 16, color: Colors.white),
-);
-
 /// The puzzle board. It shows what the session wants seen: a wrong move
-/// in red (then taken back), a right move in green, the solution step by
-/// step. Moves are only accepted when no feedback is playing.
+/// in red (then taken back, or punished on the board), a right move in
+/// green, the solution step by step. Moves are only accepted when no
+/// feedback is playing.
 class _PuzzleBoard extends StatelessWidget {
   const _PuzzleBoard();
 
@@ -91,122 +80,90 @@ class _PuzzleBoard extends StatelessWidget {
             fb == MoveFeedback.solved);
     final wrongShown = fb == MoveFeedback.wrong && s.shownMove != null;
     final good = fb == MoveFeedback.correct || fb == MoveFeedback.solved;
-    final frame = wrongShown
-        ? _wrongColor
-        : good
-        ? classColorGood
-        : null;
-    final (Square, Widget)? badge = wrongShown
-        ? (_squares(last)!.$2, _mark(Icons.close, _wrongColor))
-        : good && playerMove
-        ? (_squares(last)!.$2, _mark(Icons.check, classColorGood))
-        : hint?.from != null && hint?.move == null
-        ? (
-            hint!.from!,
-            Container(
-              decoration: const BoxDecoration(
-                color: Color(0xFFD9AE3A),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.lightbulb,
-                size: 14,
-                color: Colors.black87,
-              ),
-            ),
-          )
-        : null;
-    final arrow = s.solutionArrow ?? hint?.move;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final size = math.min(c.maxWidth, c.maxHeight);
-        return _Shake(
-          trigger: wrongShown ? s.feedbackId : 0,
-          child: SizedBox.square(
-            dimension: size,
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: frame?.withValues(alpha: 0.85) ?? Colors.transparent,
-                  width: 3,
-                ),
-              ),
-              child: ChessBoard(
-                position: s.boardPosition,
-                orientation: sol.solver,
-                lastMove: _squares(last),
-                lastMoveColor: wrongShown
-                    ? _wrongColor.withValues(alpha: 0.55)
-                    : good && playerMove
-                    ? classColorGood.withValues(alpha: 0.55)
-                    : null,
-                arrows: [
-                  if (arrow != null)
-                    BoardArrow(
-                      _squares(arrow)!.$1,
-                      _squares(arrow)!.$2,
-                      s.solutionArrow != null
-                          ? classColorGood.withValues(alpha: 0.85)
-                          : BoardColors.arrow,
-                    ),
-                ],
-                badge: badge,
-                onMove: s.over || s.busy || sol.replyPending ? null : t.play,
-              ),
-            ),
-          ),
-        );
-      },
+    return FeedbackBoard(
+      position: s.boardPosition,
+      orientation: sol.solver,
+      feedback: wrongShown || good ? fb : MoveFeedback.none,
+      feedbackId: s.feedbackId,
+      lastMove: _squares(last),
+      markMove: wrongShown || (good && playerMove) ? _squares(last) : null,
+      hintFrom: hint?.from != null && hint?.move == null ? hint!.from : null,
+      arrow: _squares(s.solutionArrow ?? hint?.move),
+      arrowColor: s.solutionArrow != null
+          ? classColorGood.withValues(alpha: 0.85)
+          : null,
+      onMove: s.over || s.busy || sol.replyPending ? null : t.play,
+      demo: s.demo,
+      onDemoCancel: t.rewind,
     );
   }
 }
 
-/// Shakes its child sideways briefly whenever [trigger] changes to a
-/// non-zero value. Skipped when the system asks for reduced motion.
-class _Shake extends StatefulWidget {
-  const _Shake({required this.trigger, required this.child});
-  final int trigger;
-  final Widget child;
+/// While a wrong move is being demonstrated (or looked up): what it is, why
+/// the move fails, and the ways out. Nothing here blocks the player: a click
+/// on the board, Esc or Space also go back.
+class _DemoBar extends StatelessWidget {
+  const _DemoBar(this.s);
+  final PuzzleSession s;
 
   @override
-  State<_Shake> createState() => _ShakeState();
-}
-
-class _ShakeState extends State<_Shake> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 360),
-  );
-
-  @override
-  void didUpdateWidget(_Shake old) {
-    super.didUpdateWidget(old);
-    final calm = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (widget.trigger != 0 && widget.trigger != old.trigger && !calm) {
-      _c.forward(from: 0);
-    }
+  Widget build(BuildContext context) {
+    final t = _watch(context);
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final d = s.demo?.demo;
+    final good = d?.good ?? false;
+    final color = good ? classColorGood : feedbackRed;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: p.cardBox(accent: color),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.searching
+                ? 'Checking why…'
+                : good
+                ? 'The better move'
+                : 'Refutation',
+            style: theme.textTheme.labelLarge?.copyWith(color: color),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (s.over)
+                FilledButton(
+                  onPressed: t.rewind,
+                  child: const Text('See the solution'),
+                )
+              else
+                FilledButton(
+                  onPressed: t.rewind,
+                  child: const Text('Try again'),
+                ),
+              if (d != null)
+                OutlinedButton(
+                  onPressed: t.replayDemo,
+                  child: const Text('Replay'),
+                ),
+              if (d != null && !good && !s.over)
+                OutlinedButton(
+                  onPressed: t.showBestDemo,
+                  child: const Text('Show best move'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Click the board, or press Esc or Space, to go back.',
+            style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+          ),
+        ],
+      ),
+    );
   }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    child: widget.child,
-    builder: (context, child) {
-      final v = _c.value;
-      final dx = v == 0 || v == 1
-          ? 0.0
-          : math.sin(v * math.pi * 6) * 8 * (1 - v);
-      return Transform.translate(offset: Offset(dx, 0), child: child);
-    },
-  );
 }
 
 class _SolvePanel extends StatelessWidget {
@@ -317,6 +274,24 @@ class _SolvePanel extends StatelessWidget {
                       ),
               ),
               const SizedBox(height: 12),
+              if (s.searching || s.demo != null) ...[
+                _DemoBar(s),
+                const SizedBox(height: 12),
+              ] else if (t.refute != null &&
+                  s.lastWrong != null &&
+                  s.feedback == MoveFeedback.wrong &&
+                  !s.over &&
+                  !s.busy) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: t.why,
+                    icon: const Icon(Icons.help_outline, size: 18),
+                    label: const Text('Why?'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (!s.over)
                 Wrap(
                   spacing: 6,

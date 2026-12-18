@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:dartchess/dartchess.dart' show Move, Position;
+import 'package:dartchess/dartchess.dart' show Move, NormalMove, Position;
 import 'package:flutter/foundation.dart';
 
 import '../audio/sound_service.dart';
@@ -14,6 +14,7 @@ import 'custom_collection.dart';
 import 'puzzle.dart';
 import 'puzzle_catalogue.dart';
 import 'puzzle_solver.dart';
+import 'refutation.dart';
 import 'remediation.dart' show OpeningFocus;
 import 'recommender.dart';
 import 'training_stats.dart';
@@ -55,6 +56,20 @@ class PuzzleSession {
 
   /// Feedback is playing: board and buttons ignore input until it ends.
   bool busy = false;
+
+  /// The demo on the board: how the wrong move is punished, or the better
+  /// move. While it plays or holds its last frame the board takes every
+  /// click as "back to my turn".
+  DemoPlayer? demo;
+
+  /// The engine is looking for the line to demonstrate.
+  bool searching = false;
+
+  /// Changes with every demo, so a late search answer is dropped.
+  int demoToken = 0;
+
+  /// The last wrong move (position before it, the move, its UCI), for "Why?".
+  (Position, Move, String, String?)? lastWrong;
 
   /// The recorded attempt once the puzzle is over.
   Attempt? result;
@@ -114,6 +129,10 @@ class TrainingController extends ChangeNotifier {
     this.stepDelay = const Duration(milliseconds: 700),
     this.sound,
     this.blunders,
+    this.refute,
+    this.cancelSearch,
+    this.demonstrate = _always,
+    this.holdBeforeSolution = const Duration(milliseconds: 1200),
   }) : _get = httpGet ?? defaultHttpGet {
     store.addListener(notifyListeners);
     catalogue.addListener(notifyListeners);
@@ -129,6 +148,23 @@ class TrainingController extends ChangeNotifier {
   final Duration wrongDelay;
   final Duration stepDelay;
   final HttpGet _get;
+
+  /// The engine's line after a wrong move; null without an engine (tests),
+  /// then wrong moves are only marked, as before.
+  final PvFetcher? refute;
+
+  /// Stops the engine's search when a refutation takes too long.
+  final VoidCallback? cancelSearch;
+
+  /// Whether a wrong move is demonstrated by itself (Settings); when not,
+  /// "Why?" shows it on request.
+  final bool Function() demonstrate;
+
+  /// How long the board holds the end of a refutation before the solution
+  /// is replayed (reveal mode).
+  final Duration holdBeforeSolution;
+
+  static bool _always() => true;
 
   /// The Training page on screen.
   final page = ValueNotifier(TrainingPage.puzzles);
@@ -374,6 +410,7 @@ class TrainingController extends ChangeNotifier {
 
   void _open(SessionKind kind, Puzzle p, int number, int total) {
     _reply?.cancel();
+    _dropDemo(session);
     session = PuzzleSession(
       kind,
       PuzzleSolver(p, behavior: profile?.wrongMove ?? WrongMoveBehavior.retry),
@@ -385,6 +422,7 @@ class TrainingController extends ChangeNotifier {
 
   void closeSession() {
     _reply?.cancel();
+    _dropDemo(session);
     session = null;
     notifyListeners();
   }
@@ -397,6 +435,8 @@ class TrainingController extends ChangeNotifier {
     final s = session;
     if (s == null || s.over || s.busy) return MoveVerdict.ignored;
     final before = s.solver.position;
+    final i = s.solver.index;
+    final expectedUci = i < s.puzzle.moves.length ? s.puzzle.moves[i] : null;
     final v = s.solver.play(move);
     if (v == MoveVerdict.ignored) return v;
     s.hint = null;
@@ -424,18 +464,22 @@ class TrainingController extends ChangeNotifier {
         _sound(Sfx.solved);
         _finish(s);
       case MoveVerdict.wrong:
-        _showWrong(s, before, move);
+        _showWrong(s, before, move, expectedUci);
         s.message = 'Incorrect move. Try again.';
-        _later(s, wrongDelay, () {
-          s.shownPosition = null;
-          s.shownMove = null;
-          s.busy = false;
-        });
+        if (refute != null && demonstrate()) {
+          _demonstrate(s);
+        } else {
+          _later(s, wrongDelay, () => _takeBack(s));
+        }
       case MoveVerdict.revealed:
-        _showWrong(s, before, move);
+        _showWrong(s, before, move, expectedUci);
         s.message = 'Incorrect move. Here is the solution.';
         _finish(s);
-        _later(s, wrongDelay, () => _replaySolution(s, 0));
+        if (refute != null && demonstrate()) {
+          _demonstrate(s);
+        } else {
+          _later(s, wrongDelay, () => _replaySolution(s, 0));
+        }
       case MoveVerdict.ignored:
         break;
     }
@@ -444,12 +488,147 @@ class TrainingController extends ChangeNotifier {
   }
 
   /// Puts the wrong [move] on the board for a moment, marked as wrong.
-  void _showWrong(PuzzleSession s, Position before, Move move) {
+  void _showWrong(
+    PuzzleSession s,
+    Position before,
+    Move move,
+    String? expectedUci,
+  ) {
     s.feedback = MoveFeedback.wrong;
     s.shownPosition = before.play(move);
     s.shownMove = s.solver.tried.last;
+    s.lastWrong = (before, move, s.solver.tried.last, expectedUci);
     s.busy = true;
     _sound(Sfx.wrong);
+  }
+
+  void _takeBack(PuzzleSession s) {
+    s.shownPosition = null;
+    s.shownMove = null;
+    s.busy = false;
+  }
+
+  /// Stops [s]'s demo, if any, and puts it away.
+  void _dropDemo(PuzzleSession? s) {
+    s?.demoToken++;
+    s?.demo?.cancel();
+    s?.demo = null;
+    s?.searching = false;
+  }
+
+  /// Finds how the last wrong move is punished and plays it on the board,
+  /// keeping the red move there meanwhile. Without a line (engine busy or
+  /// too slow) it falls back to the plain red move.
+  void _demonstrate(PuzzleSession s) {
+    final (before, move, uci, expectedUci) = s.lastWrong!;
+    final token = ++s.demoToken;
+    s.busy = true;
+    s.searching = true;
+    s.shownPosition = before.play(move);
+    s.shownMove = uci;
+    final expected = expectedUci == null ? null : Move.parse(expectedUci);
+    // The tactic's target is the piece the right move captures, if it does.
+    final target =
+        expected is NormalMove && before.board.pieceAt(expected.to) != null
+        ? expected.to
+        : null;
+    unawaited(
+      findRefutation(
+        before: before,
+        played: move,
+        fetch: refute,
+        escapeTarget: target,
+        cancel: cancelSearch,
+      ).then((d) {
+        if (!identical(session, s) || s.demoToken != token) return;
+        s.searching = false;
+        if (d == null) {
+          _later(
+            s,
+            const Duration(milliseconds: 500),
+            () => s.over ? _replaySolution(s, 0) : _takeBack(s),
+          );
+        } else {
+          s.message = s.over
+              ? '${d.why.text} Here is the solution.'
+              : d.why.text;
+          _play(s, d, token);
+        }
+        notifyListeners();
+      }),
+    );
+  }
+
+  /// Puts [d] on the board. In reveal mode (the puzzle is over) the solution
+  /// follows after a short hold on the last frame.
+  void _play(PuzzleSession s, Demo d, int token) {
+    s.demo = DemoPlayer(d, sound: _sound);
+    var held = false;
+    s.demo!.addListener(() {
+      final p = s.demo;
+      if (p == null || s.demoToken != token || !identical(session, s)) return;
+      if (s.over && p.done && !held) {
+        held = true;
+        _later(s, holdBeforeSolution, () {
+          _dropDemo(s);
+          _replaySolution(s, 0);
+        });
+      }
+      notifyListeners();
+    });
+    s.demo!.play();
+  }
+
+  /// "Why?": demonstrates the last wrong move (when it is not done by itself).
+  void why() {
+    final s = session;
+    if (s == null || refute == null || s.busy || s.lastWrong == null) return;
+    s.message = 'Incorrect move. Looking at why…';
+    _demonstrate(s);
+    notifyListeners();
+  }
+
+  /// Plays the demo again from its first move.
+  void replayDemo() {
+    final s = session;
+    if (s?.demo == null) return;
+    s!.demo!.play();
+    notifyListeners();
+  }
+
+  /// Ends the demo and goes back to the player's turn (or, once the puzzle
+  /// is over, on to the solution). Click, Esc, Space and Try again land here.
+  void rewind() {
+    final s = session;
+    if (s == null || (s.demo == null && !s.searching)) return;
+    _dropDemo(s);
+    _reply?.cancel();
+    if (s.over) {
+      _replaySolution(s, 0);
+    } else {
+      _takeBack(s);
+    }
+    notifyListeners();
+  }
+
+  /// Shows the right move and what follows as a green demo. It costs
+  /// first-try credit, like the last hint.
+  void showBestDemo() {
+    final s = session;
+    if (s == null || s.over || s.solver.replyPending) return;
+    final d = bestDemo(
+      s.solver.position,
+      s.puzzle.moves.skip(s.solver.index).toList(),
+    );
+    if (d == null) return;
+    _dropDemo(s);
+    _reply?.cancel();
+    s.solver.hintLevel = 3;
+    s.busy = true;
+    s.shownPosition = null;
+    s.message = d.why.text;
+    _play(s, d, ++s.demoToken);
+    notifyListeners();
   }
 
   /// Replays the shown solution move by move from where it started, with
@@ -495,6 +674,7 @@ class TrainingController extends ChangeNotifier {
     final s = session;
     if (s == null || s.over || s.busy) return;
     _reply?.cancel();
+    _dropDemo(s);
     s.solver.reset();
     s.hint = null;
     s.feedback = MoveFeedback.none;
@@ -507,6 +687,7 @@ class TrainingController extends ChangeNotifier {
     final s = session;
     if (s == null || s.over || s.busy) return;
     _reply?.cancel();
+    _dropDemo(s);
     s.solver.showSolution();
     _finish(s);
     _replaySolution(s, 0);

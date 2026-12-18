@@ -17,7 +17,7 @@ import '../../training/recommender.dart';
 import '../../training/training_controller.dart';
 import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
-import '../board/chess_board.dart';
+import '../board/feedback_board.dart';
 import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
 import '../insights_charts.dart';

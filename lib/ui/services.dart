@@ -12,12 +12,37 @@ import '../storage/settings.dart';
 import '../training/coordinates.dart';
 import '../training/endgame_progress.dart';
 import '../training/focus_store.dart';
+import '../training/refutation.dart';
 import '../training/remediation.dart' show OpeningFocus;
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
 const trainingTab = 1;
 const boardTab = 6;
+
+/// One short engine search for the line that punishes a wrong move, shared by
+/// every trainer. It never starts while a bulk review or an analysis review
+/// owns the engine (a new search would stop theirs), and it pauses live
+/// analysis for its duration.
+PvFetcher refutationSearch({
+  required EngineService engine,
+  required AnalysisController analysis,
+  BulkReviewer? bulk,
+}) {
+  final search = engineFetcher(
+    () => engine.engine,
+    busy: () => (bulk?.running ?? false) || analysis.reviewing,
+  );
+  return (fen) async {
+    final wasOn = analysis.engineOn;
+    analysis.pauseLive();
+    try {
+      return await search(fen);
+    } finally {
+      if (wasOn) analysis.resumeLive();
+    }
+  };
+}
 
 /// App-wide objects, available to every screen via [Services.of].
 class Services extends InheritedWidget {
@@ -135,6 +160,10 @@ class Services extends InheritedWidget {
 
   static Services of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Services>()!;
+
+  /// The refutation search over this app's engine (see [refutationSearch]).
+  PvFetcher get refuter =>
+      refutationSearch(engine: engine, analysis: analysis, bulk: bulk);
 
   /// Shows one page of the Training section.
   void openTraining([

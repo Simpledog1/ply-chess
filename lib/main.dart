@@ -90,6 +90,13 @@ Future<void> main() async {
         catalogue: catalogue,
         store: trainingStore,
         sound: sound,
+        refute: refutationSearch(
+          engine: engine,
+          analysis: analysis,
+          bulk: bulk,
+        ),
+        cancelSearch: engine.stop,
+        demonstrate: () => settings.demonstrateWrong,
       ),
       sound: sound,
       profiles: profiles,
