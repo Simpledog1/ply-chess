@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/analysis/eval.dart';
+import 'package:ply/analysis/habits.dart';
 import 'package:ply/analysis/insights.dart';
 import 'package:ply/analysis/review.dart';
 import 'package:ply/chess/chess_game.dart';
@@ -85,27 +86,84 @@ void main() {
     expect(defence.games, 12);
     // Only 12 moves were played while worse: too small a sample to judge.
     expect(defence.sample, 12);
+    expect(defence.compN, 12 * 2); // the rest of the user's moves
     expect(defence.evidence(ins.reviewedGames), Evidence.insufficient);
     final tactics = ins.weaknesses.firstWhere((w) => w.title == 'Tactics');
-    expect(tactics.sample, 36);
-    expect(tactics.evidence(ins.reviewedGames), Evidence.none);
+    // The engine never wanted a capture or check here: no tactical exposure.
+    expect(tactics.sample, 0);
+    expect(tactics.evidence(ins.reviewedGames), Evidence.insufficient);
   });
 
-  test('recurring needs several games and an above-average rate', () {
-    WeaknessStat w(int occ, int games, double base) => WeaknessStat(
+  test('recurring needs several games and a clearly higher rate', () {
+    // sample 100, comparison 1000 moves with [comp] of the same error.
+    WeaknessStat w(int occ, int games, int comp) => WeaknessStat(
       title: 't',
       description: 'd',
       occurrences: occ,
       games: games,
       sample: 100,
-      baselineRate: base,
+      compHits: comp,
+      compN: 1000,
     );
-    expect(w(10, 5, 0.05).evidence(10), Evidence.recurring);
+    expect(w(10, 5, 50).evidence(10), Evidence.recurring); // 10% vs 5%
+    expect(w(10, 2, 50).evidence(10), Evidence.normal); // one or two games only
+    expect(w(5, 5, 50).evidence(10), Evidence.normal); // not above average
+    expect(w(10, 5, 50).evidence(4), Evidence.insufficient); // too few games
+    // 7 hits in 100 against 5%: above, but could easily be chance.
+    expect(w(7, 5, 50).evidence(10), Evidence.normal);
+  });
+
+  test('a narrow category is compared with your other moves, not all', () {
+    // 8 of 40 narrow moves go wrong (20%) against 40 of 800 elsewhere (5%).
+    // Judged against a share of all moves that includes the narrow ones the
+    // old way, a subset of the errors could never exceed the baseline.
+    final w = WeaknessStat(
+      title: 'Tactics',
+      description: '',
+      occurrences: 8,
+      games: 5,
+      sample: 40,
+      compHits: 40,
+      compN: 800,
+    );
+    expect(w.rate, closeTo(0.2, 1e-9));
+    expect(w.baselineRate, closeTo(0.05, 1e-9));
+    expect(w.evidence(10), Evidence.recurring);
+  });
+
+  test('habits are reported with the weaknesses and cached per game', () {
+    final games = [for (var i = 0; i < 6; i++) scholarsMate('$i')];
+    final cache = InsightsCache();
+    var calls = 0;
+    final ins = Insights.compute(
+      games,
+      const Thresholds(),
+      analyse: (g) {
+        calls++;
+        return cache.get(g, const Thresholds(), const ClassOptions(), null);
+      },
+    );
+    expect(calls, 6);
+    expect(ins.habits.map((h) => h.habit).toSet(), contains(HabitId.domino));
+    expect(ins.clockGames, 0);
+    // A second pass finds every game analysed already.
     expect(
-      w(10, 2, 0.05).evidence(10),
-      Evidence.normal,
-    ); // one or two games only
-    expect(w(5, 5, 0.05).evidence(10), Evidence.normal); // not above average
-    expect(w(10, 5, 0.05).evidence(4), Evidence.insufficient); // too few games
+      games.every(
+        (g) =>
+            cache.peek(g, const Thresholds(), const ClassOptions(), null) !=
+            null,
+      ),
+      isTrue,
+    );
+    // A different setting is a different analysis.
+    expect(
+      cache.peek(
+        games.first,
+        const Thresholds(mistake: 12),
+        const ClassOptions(),
+        null,
+      ),
+      isNull,
+    );
   });
 }

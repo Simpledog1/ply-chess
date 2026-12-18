@@ -95,7 +95,7 @@ Lesson? _lessonFor(ChessGame game, GameReview data, MoveReview m) {
         ? Lesson(LessonKind.conversion, m.ply, _slip(played, m))
         : null;
   }
-  final hanging = _hangingCapture(after, reply, m.mover);
+  final hanging = hangingCapture(after, reply, m.mover);
   if (m.cls.isSerious && hanging != null) {
     return Lesson(
       LessonKind.hangingPiece,
@@ -172,7 +172,7 @@ Square _to(String uci) => Square.fromName(uci.substring(2, 4));
 
 /// The engine's reply captures a piece that was undefended or attacked by a
 /// cheaper piece. Returns (piece name, square name).
-(String, String)? _hangingCapture(Position after, Move? reply, Side mover) {
+(String, String)? hangingCapture(Position after, Move? reply, Side mover) {
   if (reply is! NormalMove || !after.isLegal(reply)) return null;
   final target = after.board.pieceAt(reply.to);
   final attacker = after.board.pieceAt(reply.from);

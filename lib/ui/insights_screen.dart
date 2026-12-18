@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:dartchess/dartchess.dart' show Position;
 
 import '../analysis/insights.dart';
+import '../analysis/insights_controller.dart';
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import '../training/weakness_themes.dart';
@@ -12,8 +13,43 @@ import 'training/training_screen.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
 
-class InsightsScreen extends StatelessWidget {
+class InsightsScreen extends StatefulWidget {
   const InsightsScreen({super.key});
+
+  @override
+  State<InsightsScreen> createState() => _InsightsScreenState();
+}
+
+class _InsightsScreenState extends State<InsightsScreen> {
+  final _ctl = InsightsController(cache: sharedInsightsCache);
+  Listenable? _inputs;
+
+  void _refresh() {
+    final s = Services.of(context);
+    _ctl.refresh(
+      s.store.games,
+      s.settings.thresholds,
+      options: s.settings.classOptions,
+      book: s.analysis.book,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_inputs != null) return;
+    final s = Services.of(context);
+    _inputs = Listenable.merge([s.store, s.settings, s.analysis.bookLoaded])
+      ..addListener(_refresh);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _inputs?.removeListener(_refresh);
+    _ctl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,14 +59,15 @@ class InsightsScreen extends StatelessWidget {
         s.store,
         s.settings,
         s.analysis.bookLoaded,
+        _ctl,
       ]),
       builder: (context, _) {
-        final ins = Insights.compute(
-          s.store.games,
-          s.settings.thresholds,
-          options: s.settings.classOptions,
-          book: s.analysis.book,
-        );
+        final ins = _ctl.insights;
+        if (ins == null) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
         final theme = Theme.of(context);
         final muted = theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
@@ -274,6 +311,8 @@ class InsightsScreen extends StatelessWidget {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                       children: [
+                        if (_ctl.working)
+                          const LinearProgressIndicator(minHeight: 2),
                         Text(
                           'Insights',
                           style: theme.textTheme.headlineSmall?.copyWith(

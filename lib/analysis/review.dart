@@ -433,7 +433,7 @@ MoveReview reviewMove(
       ? MoveClass.best
       : t.classify(loss);
 
-  final forcing = a.bestMove != null && _isForcing(pos, a.bestMove!);
+  final forcing = a.bestMove != null && isForcing(pos, a.bestMove!);
   final tags = <MoveTag>{};
   final moverMatesBefore =
       a.eval.isMate && a.eval.whiteMates == (mover == Side.white);
@@ -477,7 +477,7 @@ MoveReview reviewMove(
 }
 
 /// A capture, check or promotion: the kind of move a tactic starts with.
-bool _isForcing(Position pos, String uci) {
+bool isForcing(Position pos, String uci) {
   final m = Move.parse(uci);
   if (m is! NormalMove || !pos.isLegal(m)) return false;
   if (m.promotion != null) return true;

@@ -94,7 +94,10 @@ void main() {
         child: const MaterialApp(home: Scaffold(body: InsightsScreen())),
       ),
     );
-    await tester.pump();
+    // The report is built in short slices: let them all run.
+    for (var i = 0; i <= reviewed; i++) {
+      await tester.pump(const Duration(milliseconds: 1));
+    }
     return (spy, settings, store);
   }
 
