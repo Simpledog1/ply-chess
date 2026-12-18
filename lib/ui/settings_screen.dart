@@ -83,6 +83,15 @@ class SettingsScreen extends StatelessWidget {
                 value: st.moveHints,
                 onChanged: (v) => st.update((x) => x.moveHints = v),
               ),
+              SwitchListTile(
+                title: const Text('Demonstrate why wrong moves fail'),
+                subtitle: const Text(
+                  'In every trainer, play out on the board how a wrong move '
+                  'is punished. When off, a Why? button does it on request.',
+                ),
+                value: st.demonstrateWrong,
+                onChanged: (v) => st.update((x) => x.demonstrateWrong = v),
+              ),
               header('Sound'),
               const SoundSettings(),
               header('Profiles & privacy'),

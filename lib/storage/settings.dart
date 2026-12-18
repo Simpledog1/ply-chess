@@ -109,6 +109,9 @@ class Settings extends ChangeNotifier {
 
   /// Say why a piece can't be moved (not your turn, game over).
   bool moveHints = false;
+
+  /// Play out on the board why a wrong move in a trainer fails.
+  bool demonstrateWrong = true;
   ArrowMode arrows = ArrowMode.best;
   bool hideClassifications = false;
   ClassOptions classOptions = const ClassOptions();
@@ -177,6 +180,7 @@ class Settings extends ChangeNotifier {
       hashMb = pick('hashMb', hashMb);
       showCoordinates = pick('showCoordinates', showCoordinates);
       moveHints = pick('moveHints', moveHints);
+      demonstrateWrong = pick('demonstrateWrong', demonstrateWrong);
       arrows = byName(ArrowMode.values, 'arrows', arrows);
       hideClassifications = pick('hideClassifications', hideClassifications);
       simpleNotation = pick('simpleNotation', simpleNotation);
@@ -240,6 +244,7 @@ class Settings extends ChangeNotifier {
         'hashMb': hashMb,
         'showCoordinates': showCoordinates,
         'moveHints': moveHints,
+        'demonstrateWrong': demonstrateWrong,
         'boardStyle': boardStyle.name,
         'soundOn': soundOn,
         'soundVolume': soundVolume,
