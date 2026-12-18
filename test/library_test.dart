@@ -119,4 +119,66 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
   });
+
+  for (final demonstrate in [true, false]) {
+    testWidgets('a wrong practice move is marked red, then taken back'
+        '${demonstrate ? '' : ', with Why? on request'}', (tester) async {
+      final dir = Directory.systemTemp.createTempSync('ply_library');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final settings = Settings(dir)..demonstrateWrong = demonstrate;
+      final store = GameStore(dir);
+      final engine = noEngine();
+      final catalogue = PuzzleCatalogue(dir);
+      await tester.runAsync(() => catalogue.load(starterCsv: csv));
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Services(
+          store: store,
+          settings: settings,
+          engine: engine,
+          analysis: AnalysisController(
+            engine: engine,
+            store: store,
+            settings: settings,
+          ),
+          browser: GamesBrowser(settings: settings),
+          training: TrainingController(
+            catalogue: catalogue,
+            store: TrainingStore(dir),
+          ),
+          tab: ValueNotifier(0),
+          child: const PlyApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Library'));
+      await tester.pump();
+      await tester.tap(find.text('The fork'));
+      await tester.pump();
+      final lesson = libraryLessons.firstWhere((l) => l.id == 'fork');
+      final puzzle = libraryExamples(catalogue.all)[lesson.id]!.first;
+      final start = Chess.fromSetup(Setup.parseFen(puzzle.fen))
+          .play(Move.parse(puzzle.moves.first)!);
+      final wrong = start.legalMoves.entries
+          .expand(
+            (e) => e.value.squares.map((t) => NormalMove(from: e.key, to: t)),
+          )
+          .firstWhere(
+            (m) => m.uci != puzzle.moves[1] && !start.play(m).isCheckmate,
+          );
+      tester.widget<ChessBoard>(find.byType(ChessBoard)).onMove!(wrong);
+      await tester.pump();
+      expect(find.byIcon(Icons.close), findsOneWidget); // the red ✗
+      expect(find.text('Checking why…'), findsNothing); // no engine: instant
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byIcon(Icons.close), findsNothing);
+      expect(
+        tester.widget<ChessBoard>(find.byType(ChessBoard)).onMove,
+        isNotNull,
+      );
+      expect(find.text('Why?'), demonstrate ? findsNothing : findsOneWidget);
+    });
+  }
 }

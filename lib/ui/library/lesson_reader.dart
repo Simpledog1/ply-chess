@@ -22,6 +22,16 @@ class _LessonReaderState extends State<_LessonReader> {
   String? _message;
   Timer? _reply;
 
+  // How the last move went, and the demo of why a wrong one fails.
+  MoveFeedback _fb = MoveFeedback.none;
+  int _fbId = 0;
+  (Square, Square)? _mark;
+  Position? _shown;
+  (Position, Move)? _wrong;
+  DemoPlayer? _demo;
+  bool _searching = false;
+  int _token = 0;
+
   @override
   void initState() {
     super.initState();
@@ -31,11 +41,65 @@ class _LessonReaderState extends State<_LessonReader> {
   @override
   void dispose() {
     _reply?.cancel();
+    _demo?.cancel();
     super.dispose();
+  }
+
+  /// Puts the board back on the player's turn.
+  void _takeBack() {
+    _demo?.cancel();
+    _demo = null;
+    _searching = false;
+    _token++;
+    _shown = null;
+    _mark = null;
+    _fb = MoveFeedback.none;
+  }
+
+  /// Plays out how the last wrong move is punished, if the engine can say.
+  void _why() {
+    final (before, move) = _wrong!;
+    final services = Services.of(context);
+    final token = ++_token;
+    setState(() => _searching = true);
+    final expected = Move.parse(_solver!.puzzle.moves[_solver!.index]);
+    unawaited(
+      findRefutation(
+        before: before,
+        played: move,
+        fetch: services.refuter,
+        cancel: services.engine.stop,
+        escapeTarget: expected is NormalMove &&
+                before.board.pieceAt(expected.to) != null
+            ? expected.to
+            : null,
+      ).then((d) {
+        if (!mounted || token != _token) return;
+        if (d == null) {
+          setState(() => _searching = false);
+          _reply = Timer(
+            const Duration(milliseconds: 700),
+            () => mounted ? setState(_takeBack) : null,
+          );
+          return;
+        }
+        setState(() {
+          _searching = false;
+          _message = d.why.text;
+          _demo = DemoPlayer(
+            d,
+            sound: (x) => unawaited(services.sound?.play(x)),
+            instant: MediaQuery.disableAnimationsOf(context),
+          )..play();
+        });
+      }),
+    );
   }
 
   void _open(int i) {
     _reply?.cancel();
+    _takeBack();
+    _wrong = null;
     _index = i;
     _solver = widget.examples.isEmpty ? null : PuzzleSolver(widget.examples[i]);
     _message = null;
@@ -44,27 +108,47 @@ class _LessonReaderState extends State<_LessonReader> {
   void _play(NormalMove move) {
     final s = _solver!;
     final sound = Services.of(context).sound;
+    final before = s.position;
     final verdict = s.play(move);
+    _fbId++;
+    _mark = (move.from, move.to);
     switch (verdict) {
       case MoveVerdict.correct:
         unawaited(sound?.play(Sfx.correct));
+        _fb = MoveFeedback.correct;
         _message = 'Correct! Keep going.';
         _reply = Timer(const Duration(milliseconds: 450), () {
           final before = s.position;
           final next = Move.parse(s.puzzle.moves[s.index])!;
-          setState(s.reply);
+          setState(() {
+            s.reply();
+            _fb = MoveFeedback.none;
+            _mark = null;
+          });
           unawaited(sound?.play(moveSound(before, next)));
         });
       case MoveVerdict.solved:
         unawaited(sound?.play(Sfx.solved));
+        _fb = MoveFeedback.solved;
         _message = 'Solved!';
         final settings = Services.of(context).settings;
         unawaited(settings.update((x) => x.libraryDone.add(s.puzzle.id)));
       case MoveVerdict.wrong:
         unawaited(sound?.play(Sfx.wrong));
+        _fb = MoveFeedback.wrong;
+        _shown = before.play(move);
+        _wrong = (before, move);
         _message = 'Not this move. Try again.';
+        if (Services.of(context).settings.demonstrateWrong) {
+          _why();
+        } else {
+          _reply = Timer(
+            const Duration(milliseconds: 900),
+            () => mounted ? setState(_takeBack) : null,
+          );
+        }
       case MoveVerdict.revealed || MoveVerdict.ignored:
-        break;
+        _mark = null;
     }
     setState(() {});
   }
@@ -80,11 +164,18 @@ class _LessonReaderState extends State<_LessonReader> {
     return _ReaderLayout(
       board: s == null
           ? const ChessBoard(position: Chess.initial, orientation: Side.white)
-          : ChessBoard(
-              position: s.position,
+          : FeedbackBoard(
+              position: _shown ?? s.position,
               orientation: s.solver,
+              feedback: _fb,
+              feedbackId: _fbId,
               lastMove: _squares(s.lastMove),
-              onMove: s.finished || s.replyPending ? null : _play,
+              markMove: _mark,
+              onMove: s.finished || s.replyPending || _shown != null
+                  ? null
+                  : _play,
+              demo: _demo,
+              onDemoCancel: () => setState(_takeBack),
             ),
       page: _LessonPage(
         reading: [
@@ -147,6 +238,68 @@ class _LessonReaderState extends State<_LessonReader> {
                   accent: s.solved ? const Color(0xFF7FA650) : null,
                 ),
                 child: Text(_message!, style: theme.textTheme.titleSmall),
+              ),
+            if (_searching || _demo != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: p.cardBox(accent: feedbackRed),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _searching ? 'Checking why…' : 'Refutation',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: feedbackRed,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        FilledButton(
+                          onPressed: () => setState(_takeBack),
+                          child: const Text('Try again'),
+                        ),
+                        if (_demo != null)
+                          OutlinedButton(
+                            onPressed: _demo!.play,
+                            child: const Text('Replay'),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Click the board, or press Esc or Space, to go back.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (_wrong != null &&
+                _fb == MoveFeedback.none &&
+                !s.finished &&
+                !Services.of(context).settings.demonstrateWrong)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () => setState(() {
+                      _shown = _wrong!.$1.play(_wrong!.$2);
+                      _mark = (
+                        (_wrong!.$2 as NormalMove).from,
+                        (_wrong!.$2 as NormalMove).to,
+                      );
+                      _fb = MoveFeedback.wrong;
+                      _why();
+                    }),
+                    icon: const Icon(Icons.help_outline, size: 18),
+                    label: const Text('Why?'),
+                  ),
+                ),
               ),
             if (s.solved) ...[
               const SizedBox(height: 6),
