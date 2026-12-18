@@ -10,7 +10,6 @@ import '../../analysis/review.dart';
 import '../../audio/sounds.dart';
 import '../../chess/chess_game.dart';
 import '../../training/custom_collection.dart';
-import '../../training/endgames.dart';
 import '../../training/puzzle.dart';
 import '../../training/puzzle_solver.dart';
 import '../../training/recommender.dart';
@@ -76,11 +75,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             return const OpeningTrainerScreen();
           }
           if (page == TrainingPage.endgames) {
-            return const _Page(
-              title: 'Endgame drills',
-              subtitle: 'Play key endings against Stockfish.',
-              child: _EndgameList(),
-            );
+            return const EndgameScreen();
           }
           if (!t.catalogue.loaded) {
             return const Center(child: CircularProgressIndicator());
@@ -179,31 +174,6 @@ class _BlunderCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Textbook endings to play out against Stockfish.
-class _EndgameList extends StatelessWidget {
-  const _EndgameList();
-
-  @override
-  Widget build(BuildContext context) => _Card(
-    child: Column(
-      children: [
-        for (final d in endgameDrills)
-          ListTile(
-            title: Text(d.title),
-            subtitle: Text(
-              '${d.goal.label} · you are '
-              '${d.player == Side.white ? 'White' : 'Black'}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => EndgameScreen(d))),
-          ),
-      ],
-    ),
-  );
 }
 
 /// A centred, scrolling page with a heading.

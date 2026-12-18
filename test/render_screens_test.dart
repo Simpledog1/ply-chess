@@ -11,7 +11,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/online/player_database.dart';
-import 'package:ply/training/endgames.dart';
 import 'package:ply/ui/endgame_screen.dart';
 import 'package:ply/ui/player_database_screen.dart';
 import 'package:ply/analysis/openings.dart';
@@ -348,7 +347,9 @@ void main() {
     await tester.pump();
     final nav = Navigator.of(tester.element(find.byType(Scaffold).first));
     nav.push(
-      MaterialPageRoute<void>(builder: (_) => EndgameScreen(endgameDrills[5])),
+      MaterialPageRoute<void>(
+        builder: (_) => const EndgameScreen(initial: 'rook-win-2'),
+      ),
     );
     await shot('endgame');
     nav.pop();

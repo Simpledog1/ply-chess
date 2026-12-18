@@ -10,6 +10,7 @@ import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
 import '../training/coordinates.dart';
+import '../training/endgame_progress.dart';
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
@@ -30,8 +31,9 @@ class Services extends InheritedWidget {
     this.sound,
     this.profiles,
     this.bulk,
+    EndgameProgress? endgames,
     required super.child,
-  });
+  }) : endgames = endgames ?? EndgameProgress();
 
   /// Cached public player profiles (null in most tests).
   final ProfileStore? profiles;
@@ -49,6 +51,9 @@ class Services extends InheritedWidget {
 
   /// Recent games of the selected Lichess / Chess.com profile.
   final GamesBrowser browser;
+
+  /// Which endgame drills are solved.
+  final EndgameProgress endgames;
 
   /// Puzzle Training (Woodpecker method).
   final TrainingController training;
@@ -105,6 +110,7 @@ class Services extends InheritedWidget {
     sound: sound,
     profiles: profiles,
     bulk: bulk,
+    endgames: endgames,
     child: child,
   );
 

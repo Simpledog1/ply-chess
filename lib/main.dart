@@ -27,6 +27,7 @@ import 'ui/settings_screen.dart';
 import 'theme/ply_theme.dart';
 import 'ui/training/training_screen.dart';
 import 'training/blunder_store.dart';
+import 'training/endgame_progress.dart';
 import 'training/puzzle_catalogue.dart';
 import 'training/training_controller.dart';
 import 'training/training_store.dart';
@@ -46,6 +47,8 @@ Future<void> main() async {
   // plus downloads) parses in the background.
   final trainingStore = TrainingStore(dir);
   await trainingStore.load();
+  final endgames = EndgameProgress(dir);
+  await endgames.load();
   final catalogue = PuzzleCatalogue(dir);
   unawaited(catalogue.load());
   final engine = EngineService(
@@ -89,6 +92,7 @@ Future<void> main() async {
       sound: sound,
       profiles: profiles,
       bulk: bulk,
+      endgames: endgames,
       tab: ValueNotifier(0),
       child: const PlyApp(),
     ),

@@ -256,7 +256,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(MenuItemButton, 'Endgame drills'));
     await tester.pumpAndSettle();
-    expect(find.text('Play key endings against Stockfish.'), findsOneWidget);
+    expect(find.text('Take back'), findsOneWidget);
     expect(find.text('New collection'), findsNothing);
 
     // Moving away closes the list.
