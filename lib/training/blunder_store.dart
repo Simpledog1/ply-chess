@@ -7,10 +7,17 @@ import 'package:flutter/foundation.dart';
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import 'puzzle.dart';
+import 'remediation.dart';
 
 /// One position from the player's own game where they went wrong, as a puzzle.
 class Blunder {
-  Blunder(this.puzzle, this.played, {this.box = 0, required this.due});
+  Blunder(
+    this.puzzle,
+    this.played, {
+    this.box = 0,
+    required this.due,
+    this.habit,
+  });
 
   final Puzzle puzzle;
 
@@ -21,11 +28,16 @@ class Blunder {
   int box;
   DateTime due;
 
+  /// Set for a position from a failed habit drill ([HabitPosition.toMeta]):
+  /// it is practised with the habit drill's grading, not exact-move puzzles.
+  final Map<String, dynamic>? habit;
+
   Map<String, dynamic> toJson() => {
     'p': puzzle.toJson(),
     'played': played,
     'box': box,
     'due': due.toIso8601String(),
+    'habit': ?habit,
   };
 
   factory Blunder.fromJson(Map<String, dynamic> j) => Blunder(
@@ -33,6 +45,7 @@ class Blunder {
     j['played'] as String,
     box: j['box'] as int,
     due: DateTime.parse(j['due'] as String),
+    habit: (j['habit'] as Map?)?.cast<String, dynamic>(),
   );
 }
 
@@ -52,19 +65,29 @@ class BlunderStore extends ChangeNotifier {
   /// Days until a position comes back, by how often it was solved in a row.
   static const _days = [1, 3, 7, 21, 60];
 
-  int get length => _items.length;
+  /// Positions from analysed games (solved by finding the best move).
+  int get length => _items.values.where((b) => b.habit == null).length;
+
+  /// Positions from failed habit drills.
+  int get habitLength => _items.values.where((b) => b.habit != null).length;
   Blunder? byId(String id) => _items[id];
 
   /// Positions to practise now, the longest-waiting first.
-  List<Blunder> get due {
+  List<Blunder> get due => _dueOf(habit: false);
+
+  /// Habit-drill positions to practise now.
+  List<Blunder> get dueHabit => _dueOf(habit: true);
+
+  List<Blunder> _dueOf({required bool habit}) {
     final now = _now();
     return [
       for (final b in _items.values)
-        if (!b.due.isAfter(now)) b,
+        if ((b.habit != null) == habit && !b.due.isAfter(now)) b,
     ]..sort((a, b) => a.due.compareTo(b.due));
   }
 
   DateTime? get nextDue => _items.values
+      .where((b) => b.habit == null)
       .map((b) => b.due)
       .fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
 
@@ -102,6 +125,32 @@ class BlunderStore extends ChangeNotifier {
       added = true;
     }
     if (added) await _save();
+  }
+
+  /// Keeps a position the player failed in a habit drill, to come back until
+  /// it sticks. A position already kept starts over. Nothing is kept for a
+  /// first move (a puzzle needs the opponent's move before it).
+  Future<void> addHabit(HabitPosition p) async {
+    final prev = p.prevFen, prevUci = p.prevUci;
+    if (prev == null || prevUci == null) return;
+    final id = 'habit:${p.habit.name}:${p.fen}';
+    final old = _items[id];
+    if (old != null) return record(id, firstTry: false);
+    _items[id] = Blunder(
+      Puzzle(
+        id: id,
+        source: 'own',
+        fen: prev,
+        moves: [prevUci, p.bestUci],
+        rating: 0,
+        themes: const [],
+        importedAt: _now(),
+      ),
+      p.playedSan,
+      due: _now(),
+      habit: p.toMeta(),
+    );
+    await _save();
   }
 
   /// A first-try solve pushes the position further away; anything else brings

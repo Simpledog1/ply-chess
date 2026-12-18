@@ -11,6 +11,7 @@ import '../../audio/sounds.dart';
 import '../../chess/chess_game.dart';
 import '../../training/custom_collection.dart';
 import '../../training/puzzle.dart';
+import '../../training/remediation.dart' show HabitPosition;
 import '../../training/puzzle_solver.dart';
 import '../../training/recommender.dart';
 import '../../training/training_controller.dart';
@@ -18,6 +19,7 @@ import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
 import '../board/chess_board.dart';
 import '../endgame_screen.dart';
+import '../habit_drill_screen.dart';
 import '../insights_charts.dart';
 import '../opening_trainer_screen.dart';
 import '../services.dart';
@@ -72,10 +74,16 @@ class _TrainingScreenState extends State<TrainingScreen> {
         builder: (context, _) {
           final page = t.page.value;
           if (page == TrainingPage.openings) {
-            return const OpeningTrainerScreen();
+            return OpeningTrainerScreen(
+              key: ValueKey(t.linkSerial),
+              focus: t.openingFocus,
+            );
           }
           if (page == TrainingPage.endgames) {
-            return const EndgameScreen();
+            return EndgameScreen(
+              key: ValueKey(t.linkSerial),
+              initial: t.endgameDrill,
+            );
           }
           if (!t.catalogue.loaded) {
             return const Center(child: CircularProgressIndicator());
@@ -90,8 +98,15 @@ class _TrainingScreenState extends State<TrainingScreen> {
             return _Page(
               title: 'Your blunders',
               subtitle: 'Positions from your own games, to solve again.',
-              child: (t.blunders?.length ?? 0) > 0
-                  ? const _BlunderCard()
+              child:
+                  (t.blunders?.length ?? 0) + (t.blunders?.habitLength ?? 0) > 0
+                  ? Column(
+                      children: [
+                        if ((t.blunders?.length ?? 0) > 0) const _BlunderCard(),
+                        if ((t.blunders?.habitLength ?? 0) > 0)
+                          const _HabitQueueCard(),
+                      ],
+                    )
                   : const _Note(
                       icon: Icons.psychology_alt_outlined,
                       title: 'No blunders yet',
@@ -169,6 +184,38 @@ class _BlunderCard extends StatelessWidget {
         ),
         trailing: FilledButton(
           onPressed: due > 0 ? t.startBlunders : null,
+          child: const Text('Practise'),
+        ),
+      ),
+    );
+  }
+}
+
+/// Positions missed in a habit drill, brought back until they stick.
+class _HabitQueueCard extends StatelessWidget {
+  const _HabitQueueCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _watch(context);
+    final blunders = t.blunders!;
+    final due = [
+      for (final b in blunders.dueHabit)
+        ?HabitPosition.fromBlunder(b.puzzle, b.played, b.habit!),
+    ];
+    return _Card(
+      accent: Theme.of(context).colorScheme.primary,
+      child: ListTile(
+        leading: const Icon(Icons.track_changes),
+        title: const Text('Habit positions'),
+        subtitle: Text(
+          due.isNotEmpty
+              ? '${due.length} of ${blunders.habitLength} positions you '
+                    'missed in a habit drill, to try again.'
+              : 'All ${blunders.habitLength} done for now.',
+        ),
+        trailing: FilledButton(
+          onPressed: due.isEmpty ? null : () => openHabitDrill(context, due),
           child: const Text('Practise'),
         ),
       ),

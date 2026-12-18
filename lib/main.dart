@@ -28,6 +28,7 @@ import 'theme/ply_theme.dart';
 import 'ui/training/training_screen.dart';
 import 'training/blunder_store.dart';
 import 'training/endgame_progress.dart';
+import 'training/focus_store.dart';
 import 'training/puzzle_catalogue.dart';
 import 'training/training_controller.dart';
 import 'training/training_store.dart';
@@ -49,6 +50,7 @@ Future<void> main() async {
   await trainingStore.load();
   final endgames = EndgameProgress(dir);
   await endgames.load();
+  final focus = FocusStore(dir);
   final catalogue = PuzzleCatalogue(dir);
   unawaited(catalogue.load());
   final engine = EngineService(
@@ -93,6 +95,7 @@ Future<void> main() async {
       profiles: profiles,
       bulk: bulk,
       endgames: endgames,
+      focus: focus,
       tab: ValueNotifier(0),
       child: const PlyApp(),
     ),

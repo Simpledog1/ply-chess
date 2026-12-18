@@ -4,18 +4,24 @@ import 'dart:math';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 
+import '../analysis/insights.dart' show openingName;
+import '../chess/chess_game.dart';
 import '../analysis/openings.dart';
 import '../audio/sounds.dart';
 import '../online/online_games.dart';
 import '../storage/game_store.dart';
 import '../training/opening_drill.dart';
+import '../training/remediation.dart' show OpeningFocus;
 import 'board/chess_board.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
 
 /// Drills the openings from the player's own recent games.
 class OpeningTrainerScreen extends StatefulWidget {
-  const OpeningTrainerScreen({super.key, this.loadGames});
+  const OpeningTrainerScreen({super.key, this.loadGames, this.focus});
+
+  /// A colour and opening to start on (from Insights).
+  final OpeningFocus? focus;
 
   /// Replaces the download of the player's games in tests.
   final Future<List<OnlineGame>> Function()? loadGames;
@@ -32,6 +38,38 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
   OpeningDrill? _drill;
   bool _loading = false;
   String? _error;
+
+  /// The player's own games saved on this PC, with the colour they had. The
+  /// trainer starts from these, so it works offline.
+  List<(ChessGame, Side)>? _local;
+  bool _prepared = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_prepared) return;
+    _prepared = true;
+    _side = widget.focus?.side ?? _side;
+    _prepare();
+  }
+
+  Future<void> _prepare() async {
+    final s = Services.of(context);
+    final p = s.settings.profile;
+    final key = p == null ? null : profileKey(p.site, p.username);
+    final mine = [
+      for (final g in s.store.games)
+        if (g.myColor != null && (key == null || g.profile == key))
+          (g.game, g.myColor!),
+    ];
+    if (mine.isEmpty) return;
+    final book = s.analysis.book ?? await OpeningBook.load();
+    if (!mounted) return;
+    _book = book;
+    _local = mine;
+    _build();
+    if (widget.focus != null && _repertoire!.count > 0) _start();
+  }
 
   Future<void> _load() async {
     final services = Services.of(context);
@@ -64,15 +102,25 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
   /// The repertoire for the chosen side, from the loaded games.
   void _build() {
     final names = Services.of(context).settings.myNames;
+    var pool = _games != null
+        ? [
+            for (final g in _games!)
+              if (GameStore.detectColor(g.game, names) == _side) g.game,
+          ]
+        : [
+            for (final (g, side) in _local ?? const <(ChessGame, Side)>[])
+              if (side == _side) g,
+          ];
+    final family = widget.focus?.family;
+    if (family != null) {
+      final same = [
+        for (final g in pool)
+          if (openingName(g, book: _book)?.split(':').first.trim() == family) g,
+      ];
+      if (same.isNotEmpty) pool = same;
+    }
     setState(() {
-      _repertoire = Repertoire(
-        [
-          for (final g in _games!)
-            if (GameStore.detectColor(g.game, names) == _side) g.game,
-        ],
-        _side,
-        _book!,
-      );
+      _repertoire = Repertoire(pool, _side, _book!);
       _drill = null;
     });
   }
@@ -133,7 +181,7 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
                 selected: {_side},
                 onSelectionChanged: (s) {
                   _side = s.first;
-                  _games == null ? setState(() {}) : _build();
+                  _games == null && _local == null ? setState(() {}) : _build();
                 },
               ),
               const SizedBox(height: 12),

@@ -14,11 +14,12 @@ import 'custom_collection.dart';
 import 'puzzle.dart';
 import 'puzzle_catalogue.dart';
 import 'puzzle_solver.dart';
+import 'remediation.dart' show OpeningFocus;
 import 'recommender.dart';
 import 'training_stats.dart';
 import 'training_store.dart';
 
-enum SessionKind { calibration, collection, blunder }
+enum SessionKind { calibration, collection, blunder, quickFix }
 
 /// The puzzle on the board right now.
 class PuzzleSession {
@@ -128,6 +129,12 @@ class TrainingController extends ChangeNotifier {
 
   /// The Training page on screen.
   final page = ValueNotifier(TrainingPage.puzzles);
+
+  /// What a link from Insights asks the trainers to start on, and a counter
+  /// that changes with each such link so the trainer starts afresh.
+  OpeningFocus? openingFocus;
+  String? endgameDrill;
+  int linkSerial = 0;
 
   PuzzleSession? session;
   Timer? _reply;
@@ -338,6 +345,28 @@ class TrainingController extends ChangeNotifier {
     return true;
   }
 
+  // --- quick fix -------------------------------------------------------------
+
+  List<Puzzle> _quick = const [];
+  int _quickAt = 0;
+
+  /// Practises [puzzles] picked for a habit. A side run: it never touches the
+  /// active collection, the rating estimate or any cycle, so a Woodpecker
+  /// collection carries on exactly where it was. False when there are none.
+  bool startQuickFix(List<Puzzle> puzzles) {
+    _quick = List.of(puzzles);
+    _quickAt = 0;
+    return nextQuickFix();
+  }
+
+  /// The next puzzle of the quick fix; false when it is over.
+  bool nextQuickFix() {
+    if (_quickAt >= _quick.length) return false;
+    final p = _quick[_quickAt++];
+    _open(SessionKind.quickFix, p, _quickAt, _quick.length);
+    return true;
+  }
+
   // --- solving ---------------------------------------------------------------
 
   void _open(SessionKind kind, Puzzle p, int number, int total) {
@@ -513,6 +542,8 @@ class TrainingController extends ChangeNotifier {
   }
 
   Future<void> _record(SessionKind kind, Attempt a) async {
+    // A quick fix leaves no trace in the training data.
+    if (kind == SessionKind.quickFix) return;
     // Own blunders have their own schedule and need no training profile.
     if (kind == SessionKind.blunder) {
       await blunders?.record(a.puzzleId, firstTry: a.firstTryCorrect);

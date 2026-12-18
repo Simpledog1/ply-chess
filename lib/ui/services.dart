@@ -11,6 +11,8 @@ import '../storage/game_store.dart';
 import '../storage/settings.dart';
 import '../training/coordinates.dart';
 import '../training/endgame_progress.dart';
+import '../training/focus_store.dart';
+import '../training/remediation.dart' show OpeningFocus;
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
@@ -32,6 +34,7 @@ class Services extends InheritedWidget {
     this.profiles,
     this.bulk,
     EndgameProgress? endgames,
+    this.focus,
     required super.child,
   }) : endgames = endgames ?? EndgameProgress();
 
@@ -54,6 +57,9 @@ class Services extends InheritedWidget {
 
   /// Which endgame drills are solved.
   final EndgameProgress endgames;
+
+  /// The habit being worked on (null in most tests).
+  final FocusStore? focus;
 
   /// Puzzle Training (Woodpecker method).
   final TrainingController training;
@@ -111,6 +117,7 @@ class Services extends InheritedWidget {
     profiles: profiles,
     bulk: bulk,
     endgames: endgames,
+    focus: focus,
     child: child,
   );
 
@@ -130,7 +137,15 @@ class Services extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<Services>()!;
 
   /// Shows one page of the Training section.
-  void openTraining([TrainingPage page = TrainingPage.puzzles]) {
+  void openTraining([
+    TrainingPage page = TrainingPage.puzzles,
+    OpeningFocus? opening,
+    String? endgameDrill,
+  ]) {
+    training
+      ..openingFocus = opening
+      ..endgameDrill = endgameDrill;
+    if (opening != null || endgameDrill != null) training.linkSerial++;
     training.page.value = page;
     go(trainingTab);
   }

@@ -233,6 +233,8 @@ class _SolvePanel extends StatelessWidget {
                 child: Text(
                   own
                       ? 'Your Blunders'
+                      : s.kind == SessionKind.quickFix
+                      ? 'Quick fix'
                       : calibration
                       ? 'Calibration'
                       : 'Puzzle Training',
@@ -512,7 +514,8 @@ class _Result extends StatelessWidget {
         : 'Not solved';
     final motifs = s.puzzle.motifs;
     final own = s.kind == SessionKind.blunder;
-    final next = own
+    final quick = s.kind == SessionKind.quickFix;
+    final next = own || quick
         ? (s.number < s.total ? 'Next puzzle' : 'Done')
         : s.kind == SessionKind.calibration
         ? (t.profile!.calibration.length >= t.config.calibrationLength
@@ -565,6 +568,8 @@ class _Result extends StatelessWidget {
             onPressed: () {
               final more = own
                   ? t.nextBlunder()
+                  : quick
+                  ? t.nextQuickFix()
                   : s.kind == SessionKind.calibration
                   ? t.nextCalibration()
                   : t.nextInCycle();
