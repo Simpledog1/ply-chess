@@ -51,7 +51,7 @@ void main() {
   testWidgets('a quiet check shows Checking… and Reset clears it', (
     tester,
   ) async {
-    final gate = Completer<double?>();
+    final gate = Completer<MoveCheck?>();
     final d = HabitDrill([item()], evaluate: (_, _) => gate.future);
     addTearDown(d.dispose);
     await show(tester, d);
@@ -64,7 +64,7 @@ void main() {
     await tester.pump();
     expect(find.text('Checking…'), findsNothing);
     expect(boardOn(tester), isTrue);
-    gate.complete(53);
+    gate.complete((win: 53.0, pv: <String>[]));
     await tester.pump();
     expect(find.text('Next position'), findsNothing);
   });

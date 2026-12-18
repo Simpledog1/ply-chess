@@ -57,7 +57,7 @@ void main() {
       playedUci: played,
       bestUci: best,
       bestSan: pos.makeSan(mv(best)).$2,
-      bestWin: win!,
+      bestWin: win!.win,
       loss: 10,
       beforeLabel: '+9.00',
       afterLabel: '0.00',

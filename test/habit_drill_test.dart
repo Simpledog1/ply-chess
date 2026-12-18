@@ -49,7 +49,8 @@ void main() {
     return (
       eval: (fen, mover) async {
         calls.add(fen);
-        return wins[fen];
+        final w = wins[fen];
+        return w == null ? null : (win: w, pv: <String>[]);
       },
       calls: calls,
     );
@@ -132,7 +133,7 @@ void main() {
   });
 
   test('a check shows Checking and a reset drops its stale answer', () async {
-    final gate = Completer<double?>();
+    final gate = Completer<MoveCheck?>();
     var cancels = 0;
     final d = HabitDrill(
       [item()],
@@ -145,7 +146,7 @@ void main() {
     d.reset();
     expect(cancels, 1);
     expect(d.state, DrillState.asking);
-    gate.complete(53); // would have passed
+    gate.complete((win: 53.0, pv: <String>[])); // would have passed
     await pending;
     expect(d.state, DrillState.asking);
     expect(d.passed, isFalse);
@@ -153,7 +154,7 @@ void main() {
   });
 
   test('skipping drops the check and the late answer lands nowhere', () async {
-    final gate = Completer<double?>();
+    final gate = Completer<MoveCheck?>();
     var cancels = 0;
     final d = HabitDrill(
       [item(), item(played: 'a2a3')],
@@ -165,7 +166,7 @@ void main() {
     expect(cancels, 1);
     expect(d.index, 1);
     expect(d.skipped, 1);
-    gate.complete(10);
+    gate.complete((win: 10.0, pv: <String>[]));
     await pending;
     expect(d.index, 1);
     expect(d.state, DrillState.asking);

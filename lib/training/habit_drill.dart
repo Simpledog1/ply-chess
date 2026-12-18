@@ -3,14 +3,21 @@ import 'package:flutter/foundation.dart';
 
 import '../analysis/habits.dart';
 import '../analysis/review.dart' show terminalEval;
+import '../audio/sounds.dart';
 import '../chess/chess_game.dart';
 import '../engine/uci.dart';
 import 'blunder_store.dart';
+import 'move_explainer.dart';
+import 'refutation.dart';
 import 'remediation.dart';
+import 'training_controller.dart' show MoveFeedback;
 
-/// The mover's winning chances (percent) after a move, or null when the
-/// search was stopped before it finished.
-typedef MoveEvaluator = Future<double?> Function(String fenAfter, Side mover);
+/// What a search of the position after a move found: the mover's winning
+/// chances (percent) and the opponent's best line (UCI, may be empty).
+typedef MoveCheck = ({double win, List<String> pv});
+
+/// The check of a move, or null when the search was stopped before it finished.
+typedef MoveEvaluator = Future<MoveCheck?> Function(String fenAfter, Side mover);
 
 /// Evaluates positions with the shared engine at the review depth, one line,
 /// so the answer is comparable with the stored review.
@@ -19,9 +26,11 @@ MoveEvaluator engineEvaluator(UciEngine engine, {int depth = 14}) =>
       try {
         final pos = Chess.fromSetup(Setup.parseFen(fen));
         final end = terminalEval(pos);
-        if (end != null) return end.winPercentFor(mover);
+        if (end != null) return (win: end.winPercentFor(mover), pv: <String>[]);
         final r = await engine.search(fen: fen, turn: pos.turn, depth: depth);
-        return r.complete ? r.best!.eval.winPercentFor(mover) : null;
+        return r.complete
+            ? (win: r.best!.eval.winPercentFor(mover), pv: r.best!.pv)
+            : null;
       } on Object {
         return null;
       }
@@ -52,6 +61,7 @@ class HabitDrill extends ChangeNotifier {
     this.cancelSearch,
     this.blunders,
     this.onComplete,
+    this.sound,
     this.tolerance = habitTolerance,
   }) : assert(items.isNotEmpty) {
     _enter();
@@ -68,22 +78,51 @@ class HabitDrill extends ChangeNotifier {
 
   /// Called once, when the last position has been answered or skipped.
   final VoidCallback? onComplete;
+
+  /// Plays the answer sounds; silent when null (tests).
+  final void Function(Sfx)? sound;
   final double tolerance;
 
   int index = 0;
+
+  /// The position to solve; it never changes within a position, the board
+  /// shows [boardPosition].
   late Position position;
   DrillState state = DrillState.asking;
 
-  /// The last answer: passed or not, and what to tell the player.
+  /// The last answer: passed or not.
   bool passed = false;
+
+  /// Technical details of the last answer (numbers, SAN), for a "details"
+  /// line; the player reads [headline] and [reason].
   String? message;
+
+  /// The answer in plain words: a short verdict and one sentence why.
+  String? headline, reason;
+
+  /// How the last move went, for the board's colours; [feedbackId] changes
+  /// with every answer so animations replay.
+  MoveFeedback feedback = MoveFeedback.none;
+  int feedbackId = 0;
+
+  /// The move the player just made and the board after it (null when the
+  /// board shows [position]: a free retry still marks the squares it tried).
+  Position? shown;
+  String? shownUci;
+
+  /// What to play on the board after an answer: how a wrong move is punished,
+  /// or how a good one could continue. Null when there is no line to show.
+  Demo? demo;
+
+  /// Hint: 0 none, 1 the piece, 2 the move.
+  int hintLevel = 0;
 
   /// Positions answered right the first time, answered wrong, and skipped.
   int right = 0, wrong = 0, skipped = 0;
 
   int _token = 0;
   int _wrongHere = 0;
-  bool _retryUsed = false;
+  bool _retryUsed = false, _hinted = false;
   bool _done = false, _disposed = false;
 
   HabitPosition get item => items[index];
@@ -91,17 +130,47 @@ class HabitDrill extends ChangeNotifier {
   bool get locked => state == DrillState.locked;
   bool get checking => state == DrillState.checking;
   Side get side => position.turn;
+  Position get boardPosition => shown ?? position;
 
   /// Whether the drill is on its last position.
   bool get isLast => index == items.length - 1;
 
+  /// The engine's move and what it leads to, as a green demo.
+  Demo? get best => bestDemo(
+    Chess.fromSetup(Setup.parseFen(item.fen)),
+    item.bestPv.isNotEmpty ? item.bestPv : [item.bestUci],
+  );
+
+  /// The first move of the hint, once the hint has gone far enough.
+  Move? get hintMove => hintLevel >= 2 ? Move.parse(item.bestUci) : null;
+  Square? get hintFrom => hintLevel >= 1
+      ? switch (Move.parse(item.bestUci)) {
+          NormalMove m => m.from,
+          _ => null,
+        }
+      : null;
+
   void _enter() {
     position = Chess.fromSetup(Setup.parseFen(item.fen));
     state = item.thinkFirst ? DrillState.locked : DrillState.asking;
-    passed = false;
-    message = null;
+    _clearAnswer();
     _wrongHere = 0;
     _retryUsed = false;
+    _hinted = false;
+    hintLevel = 0;
+  }
+
+  void _clearAnswer() {
+    passed = false;
+    message = headline = reason = null;
+    feedback = MoveFeedback.none;
+    shown = null;
+    shownUci = null;
+    demo = null;
+  }
+
+  void _sound(Sfx s) {
+    sound?.call(s);
   }
 
   /// Ends the "Think first" wait (it ran out, or the player skipped it).
@@ -111,82 +180,187 @@ class HabitDrill extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A hint: first the piece to move, then the move.
+  void hint() {
+    if (state != DrillState.asking || hintLevel >= 2) return;
+    hintLevel++;
+    _hinted = true;
+    _sound(Sfx.hint);
+    notifyListeners();
+  }
+
   /// Plays the player's [move]. Ignored while locked, checking or answered.
   Future<void> play(NormalMove move) async {
     if (state != DrillState.asking || !position.isLegal(move)) return;
     final uci = standardUci(position, move);
     final san = position.makeSan(move).$2;
     final here = index;
+    final habit = item.habit;
+    hintLevel = 0;
     if (uci == item.bestUci) {
-      return _pass('$san is Stockfish\'s choice.');
+      final line = parseLine(
+        position,
+        item.bestPv.isNotEmpty ? item.bestPv : [item.bestUci],
+      );
+      return _pass(
+        move,
+        uci,
+        'Great move!',
+        explainBest(position, line).text,
+        item.bestPv.skip(1).toList(),
+        '$san is Stockfish\'s choice.',
+      );
     }
     if (uci == item.playedUci) {
-      return _fail('That is the move from your game. ${item.comparison}');
+      return _fail(
+        move,
+        uci,
+        'That was your move in the game.',
+        item.replyPv,
+        'That is the move from your game. ${item.comparison}',
+      );
     }
     final eval = evaluate;
     if (eval == null) {
       return _fail(
+        move,
+        uci,
+        'Not the best move.',
+        const [],
         'Only the engine\'s best move can be checked right now. '
         '${item.comparison}',
       );
     }
     final token = ++_token;
     state = DrillState.checking;
+    shown = position.play(move);
+    shownUci = uci;
     notifyListeners();
-    final after = position.play(move);
-    final win = await eval(after.fen, item.side);
+    final after = shown!;
+    final check = await eval(after.fen, item.side);
     // A reset, skip or next position since then: the answer is stale.
     if (_disposed || token != _token || here != index) return;
-    if (win == null) {
+    if (check == null) {
       state = DrillState.asking;
+      shown = null;
+      shownUci = null;
       message = 'Could not check that move. Try again.';
       return notifyListeners();
     }
-    final gap = item.bestWin - win;
+    final gap = item.bestWin - check.win;
     if (gap > tolerance) {
       return _fail(
+        move,
+        uci,
+        'Not quite.',
+        check.pv,
         '$san gives up ${gap.round()} points against ${item.bestSan}. '
         '${item.comparison}',
       );
     }
-    final habit = item.habit;
     if (habit != null &&
         repeatsHabit(habit, position, item.side, move, item.bestUci)) {
       if (!_retryUsed) {
         _retryUsed = true;
         state = DrillState.asking;
+        shown = null;
+        feedback = MoveFeedback.retry;
+        feedbackId++;
+        headline = 'Safe, but it is your habit again.';
+        reason =
+            'It holds, but ${habit.label.toLowerCase()} is what you came to '
+            'fix — try a different idea.';
         message =
             '$san holds, but it is the habit again (${item.label}). '
             'Try another move.';
+        _sound(Sfx.hint);
         return notifyListeners();
       }
       return _fail(
+        move,
+        uci,
+        'The habit again.',
+        check.pv,
         '$san repeats the habit (${item.label}). ${item.comparison}',
       );
     }
     _pass(
+      move,
+      uci,
+      'Solid choice',
+      habit == null
+          ? 'About as strong as the engine\'s move.'
+          : 'It avoids the habit and keeps the position healthy.',
+      check.pv,
       '$san holds: within ${tolerance.round()} points of ${item.bestSan} '
       '(${gap.abs().toStringAsFixed(1)}).',
     );
   }
 
-  void _pass(String text) {
+  void _pass(
+    NormalMove move,
+    String uci,
+    String title,
+    String why,
+    List<String> followPv,
+    String details,
+  ) {
     passed = true;
-    message = text;
+    headline = title;
+    reason = why;
+    message = details;
     state = DrillState.answered;
-    if (_wrongHere == 0) right++;
+    shown = position.play(move);
+    shownUci = uci;
+    feedback = isLast ? MoveFeedback.solved : MoveFeedback.correct;
+    feedbackId++;
+    demo = continuation(shown!, followPv);
+    _sound(isLast ? Sfx.solved : Sfx.correct);
+    if (_wrongHere == 0 && !_hinted) right++;
     blunders?.record(_blunderId, firstTry: _wrongHere == 0);
     notifyListeners();
   }
 
-  void _fail(String text) {
+  void _fail(
+    NormalMove? move,
+    String? uci,
+    String title,
+    List<String> pv,
+    String details,
+  ) {
     passed = false;
-    message = text;
+    message = details;
+    headline = title;
     state = DrillState.answered;
-    _wrongHere++;
-    wrong++;
-    blunders?.addHabit(item);
+    feedback = move == null ? MoveFeedback.solution : MoveFeedback.wrong;
+    feedbackId++;
+    if (move == null) {
+      shown = null;
+      shownUci = null;
+      demo = best;
+      reason = demo?.why.text ?? 'This is the engine\'s choice.';
+    } else {
+      shown = position.play(move);
+      shownUci = uci;
+      demo = refutationFrom(position, move, pv, habit: item.habit);
+      reason =
+          (demo?.why ??
+                  explainWrongMove(position, move, const [], habit: item.habit))
+              .text;
+    }
+    _sound(Sfx.wrong);
+    if (_wrongHere++ == 0) {
+      wrong++;
+      blunders?.addHabit(item);
+    }
     notifyListeners();
+  }
+
+  /// Shows the engine's answer: the position counts as missed.
+  void giveUp() {
+    if (state != DrillState.asking && state != DrillState.checking) return;
+    _abandonCheck();
+    _fail(null, null, 'Here is a better move.', const [], item.comparison);
   }
 
   String get _blunderId => item.blunderId;
@@ -197,7 +371,16 @@ class HabitDrill extends ChangeNotifier {
     _abandonCheck();
     position = Chess.fromSetup(Setup.parseFen(item.fen));
     state = DrillState.asking;
-    message = null;
+    _clearAnswer();
+    notifyListeners();
+  }
+
+  /// After a miss: the same position again. It stays counted as missed.
+  void tryAgain() {
+    if (state != DrillState.answered || passed) return;
+    position = Chess.fromSetup(Setup.parseFen(item.fen));
+    state = DrillState.asking;
+    _clearAnswer();
     notifyListeners();
   }
 

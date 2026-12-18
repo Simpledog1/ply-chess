@@ -37,7 +37,14 @@ class HabitPosition {
     this.prevFen,
     this.prevUci,
     this.seconds,
+    this.bestPv = const [],
+    this.replyPv = const [],
   });
+
+  /// The engine's line from the best move, and from the opponent's reply to
+  /// the move played in the game (both UCI, from the stored review; may be
+  /// empty). The second is the refutation of the game move.
+  final List<String> bestPv, replyPv;
 
   /// The habit this position belongs to; null for a missed tactic that is
   /// not tied to one.
@@ -93,6 +100,8 @@ class HabitPosition {
     'b4': beforeLabel,
     'af': afterLabel,
     'sec': ?seconds,
+    if (bestPv.isNotEmpty) 'bpv': bestPv,
+    if (replyPv.isNotEmpty) 'rpv': replyPv,
   };
 
   /// Rebuilds a position saved in the blunder queue ([puzzle] is the
@@ -123,6 +132,8 @@ class HabitPosition {
         prevFen: puzzle.fen,
         prevUci: puzzle.moves.first,
         seconds: (meta['sec'] as num?)?.toDouble(),
+        bestPv: (meta['bpv'] as List?)?.cast<String>() ?? const [],
+        replyPv: (meta['rpv'] as List?)?.cast<String>() ?? const [],
       );
     } on Object {
       return null;
@@ -202,6 +213,8 @@ List<HabitPosition> _newestFirst(
       prevFen: ply == 0 ? null : game.positionAt(ply - 1).fen,
       prevUci: ply == 0 ? null : game.plies[ply - 1].uci,
       seconds: secondsSpent(game, ply),
+      bestPv: a.pv,
+      replyPv: b.pv,
     ),
   );
 }

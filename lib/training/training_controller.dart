@@ -79,6 +79,9 @@ enum MoveFeedback {
 
   /// The solution is being shown.
   solution,
+
+  /// A fine move that repeats a habit (Habit Drill): try another.
+  retry,
 }
 
 /// Progress of a puzzle download.
