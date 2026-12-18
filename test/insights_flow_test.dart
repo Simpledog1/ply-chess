@@ -277,6 +277,11 @@ void main() {
       tester,
     ) async {
       await open(tester, games: tenGames);
+      await tester.scrollUntilVisible(
+        find.text('Drill all missed tactics'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Drill all missed tactics'), findsOneWidget);
     });
   });

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/ply_theme.dart';
 
-/// A flat page section on the panel surface: a title, an optional action in
-/// the header, then its content. No border, no nested card.
+/// A page section: a card on the panel surface with a title, an optional
+/// action beside the title, then its content.
 class InsightsSection extends StatelessWidget {
   const InsightsSection({
     super.key,
@@ -23,43 +23,25 @@ class InsightsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = PlyPalette.of(context);
-    final heading = Text(
-      title,
-      style: Theme.of(context).textTheme.titleSmall
-          ?.copyWith(fontWeight: FontWeight.w600),
-    );
+    final heading = Text(title, style: Theme.of(context).textTheme.titleMedium);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        Space.lg,
-        Space.md,
-        Space.lg,
-        Space.md,
-      ),
-      decoration: BoxDecoration(
-        color: p.panel,
-        borderRadius: BorderRadius.circular(panelRadius),
-      ),
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: PlyPalette.of(context).panelBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            height: 32,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: about == null
-                        ? heading
-                        : Tooltip(message: about!, child: heading),
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: about == null
+                    ? heading
+                    : Tooltip(message: about!, child: heading),
+              ),
+              ?trailing,
+            ],
           ),
+          const SizedBox(height: Space.sm),
           ...children,
         ],
       ),

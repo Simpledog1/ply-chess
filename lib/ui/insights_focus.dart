@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Focus;
 import '../analysis/habit_copy.dart';
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
+import '../analysis/review.dart' show MoveClass;
 import '../theme/ply_theme.dart';
 import '../training/focus_store.dart';
 import '../training/remediation.dart';
@@ -38,14 +39,12 @@ class FocusHero extends StatelessWidget {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
-    final shell = BoxDecoration(
-      color: p.panel,
-      borderRadius: BorderRadius.circular(panelRadius),
-    );
-    Widget panel(List<Widget> children) => Container(
+    Widget panel(List<Widget> children, {bool accent = false}) => Container(
       width: double.infinity,
       padding: const EdgeInsets.all(Space.lg),
-      decoration: shell,
+      decoration: p.panelBox(
+        accent: accent ? classColor(MoveClass.mistake) : null,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: children,
@@ -186,7 +185,7 @@ class FocusHero extends StatelessWidget {
                 ),
             ],
           ),
-        ]);
+        ], accent: true);
       },
     );
   }

@@ -337,8 +337,10 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
         ?.copyWith(color: p.muted);
     return ListenableBuilder(
       listenable: bulk,
-      builder: (context, _) => SizedBox(
+      builder: (context, _) => Container(
         width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: p.panelBox(),
         child: bulk.running
             ? BulkProgress(bulk: bulk)
             : Wrap(

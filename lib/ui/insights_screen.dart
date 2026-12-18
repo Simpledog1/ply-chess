@@ -5,6 +5,7 @@ import '../analysis/insights.dart';
 import '../analysis/insights_controller.dart';
 import '../theme/ply_theme.dart';
 import '../training/focus_store.dart';
+import 'insights_cards.dart';
 import 'insights_focus.dart';
 import 'insights_habits.dart';
 import 'insights_overview.dart';
@@ -171,19 +172,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ),
                         gap,
                       ],
-                      OverviewSection(ins: ins),
+                      OverviewCards(ins: ins),
                       gap,
-                      TrendSection(ins: ins),
+                      SidePair(TrendSection(ins: ins), PhasesSection(ins: ins)),
+                      gap,
+                      SidePair(
+                        WeaknessesSection(ins: ins),
+                        LearningSection(ins: ins),
+                      ),
                       if (ins.openingProblems.isNotEmpty) ...[
                         gap,
                         OpeningsSection(ins: ins),
                       ],
                       gap,
                       MissedTacticsSection(ins: ins),
-                      gap,
-                      WeaknessesSection(ins: ins),
-                      gap,
-                      LearningSection(ins: ins),
                       gap,
                       const PinnedSection(),
                     ],
