@@ -306,8 +306,15 @@ class BulkProgress extends StatelessWidget {
 /// Above a working report: whose games it is based on, with Update and
 /// Change account.
 class InsightsUpdateRow extends StatefulWidget {
-  const InsightsUpdateRow({super.key, required this.reviewedGames});
+  const InsightsUpdateRow({
+    super.key,
+    required this.reviewedGames,
+    this.clockNote = false,
+  });
   final int reviewedGames;
+
+  /// The games have no clock times: say what Update does about it.
+  final bool clockNote;
 
   @override
   State<InsightsUpdateRow> createState() => _InsightsUpdateRowState();
@@ -330,10 +337,8 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
         ?.copyWith(color: p.muted);
     return ListenableBuilder(
       listenable: bulk,
-      builder: (context, _) => Container(
+      builder: (context, _) => SizedBox(
         width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: p.panelBox(),
         child: bulk.running
             ? BulkProgress(bulk: bulk)
             : Wrap(
@@ -344,6 +349,8 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
                   Text(
                     'Based on ${profile.site.label} · ${profile.username} · '
                     '${widget.reviewedGames} games',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontFeatures: tabularFigures),
                   ),
                   TextButton(
                     onPressed: () => startBulkReview(
@@ -366,6 +373,12 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
                               color: Theme.of(context).colorScheme.error,
                             )
                           : muted,
+                    ),
+                  if (widget.clockNote)
+                    Text(
+                      'No clock times in these games. Update fetches them, '
+                      'which turns on the rushing and time-trouble checks.',
+                      style: muted,
                     ),
                 ],
               ),

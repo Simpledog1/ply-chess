@@ -149,17 +149,19 @@ class HabitDrill extends ChangeNotifier {
         '${item.comparison}',
       );
     }
-    if (repeatsHabit(item.habit, position, item.side, move, item.bestUci)) {
+    final habit = item.habit;
+    if (habit != null &&
+        repeatsHabit(habit, position, item.side, move, item.bestUci)) {
       if (!_retryUsed) {
         _retryUsed = true;
         state = DrillState.asking;
         message =
-            '$san holds, but it is the habit again (${item.habit.label}). '
+            '$san holds, but it is the habit again (${item.label}). '
             'Try another move.';
         return notifyListeners();
       }
       return _fail(
-        '$san repeats the habit (${item.habit.label}). ${item.comparison}',
+        '$san repeats the habit (${item.label}). ${item.comparison}',
       );
     }
     _pass(
@@ -187,7 +189,7 @@ class HabitDrill extends ChangeNotifier {
     notifyListeners();
   }
 
-  String get _blunderId => 'habit:${item.habit.name}:${item.fen}';
+  String get _blunderId => item.blunderId;
 
   /// Back to the start of this position, dropping any check in progress.
   void reset() {

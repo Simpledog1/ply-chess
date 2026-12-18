@@ -39,7 +39,9 @@ class HabitPosition {
     this.seconds,
   });
 
-  final HabitId habit;
+  /// The habit this position belongs to; null for a missed tactic that is
+  /// not tied to one.
+  final HabitId? habit;
   final String gameId;
   final int ply;
 
@@ -66,6 +68,11 @@ class HabitPosition {
 
   Side get side => Setup.parseFen(fen).turn;
 
+  String get label => habit?.label ?? 'Missed tactic';
+
+  /// Where it is kept in the blunder queue.
+  String get blunderId => 'habit:${habit?.name ?? 'tactic'}:$fen';
+
   /// Rushed positions get the "Think first" lock.
   bool get thinkFirst => habit == HabitId.impulse;
 
@@ -76,7 +83,7 @@ class HabitPosition {
       '($beforeLabel).';
 
   Map<String, dynamic> toMeta() => {
-    'id': habit.name,
+    'id': habit?.name ?? 'tactic',
     'g': gameId,
     'ply': ply,
     'pl': playedUci,
@@ -96,7 +103,8 @@ class HabitPosition {
     Map<String, dynamic> meta,
   ) {
     try {
-      final habit = HabitId.values.byName(meta['id'] as String);
+      final id = meta['id'] as String;
+      final habit = id == 'tactic' ? null : HabitId.values.byName(id);
       final before = Chess.fromSetup(Setup.parseFen(puzzle.fen));
       final opp = Move.parse(puzzle.moves.first)!;
       return HabitPosition(
@@ -130,49 +138,72 @@ List<HabitPosition> habitPositions(
   int limit = 12,
 }) {
   final byId = {for (final g in games) g.id: g};
-  final found = <(DateTime, HabitPosition)>[];
-  for (final (id, ply) in stat.events) {
-    final g = byId[id];
-    final data = g?.review;
-    if (g == null || data == null || ply >= data.positions.length - 1) continue;
-    final a = data.positions[ply], b = data.positions[ply + 1];
-    final best = a?.bestMove;
-    if (a == null || b == null || best == null) continue;
-    final game = g.game;
-    final pos = game.positionAt(ply);
-    final played = game.plies[ply];
-    final bestMove = Move.parse(best);
-    if (best == played.uci || bestMove == null || !pos.isLegal(bestMove)) {
-      continue;
-    }
-    final mover = pos.turn;
-    final wb = a.eval.winPercentFor(mover), wa = b.eval.winPercentFor(mover);
-    found.add((
-      g.date,
-      HabitPosition(
-        habit: stat.habit,
-        gameId: id,
-        ply: ply,
-        fen: pos.fen,
-        playedSan: played.san,
-        playedUci: played.uci,
-        bestUci: best,
-        bestSan: pos.makeSan(bestMove).$2,
-        bestWin: wb,
-        loss: math.max(0, wb - wa),
-        beforeLabel: a.eval.label,
-        afterLabel: b.eval.label,
-        prevFen: ply == 0 ? null : game.positionAt(ply - 1).fen,
-        prevUci: ply == 0 ? null : game.plies[ply - 1].uci,
-        seconds: secondsSpent(game, ply),
-      ),
-    ));
+  return _newestFirst([
+    for (final (id, ply) in stat.events)
+      ?_positionAt(byId[id], ply, stat.habit),
+  ], limit);
+}
+
+/// The player's missed tactics (see [Insights.missedTactics]) as drill
+/// positions, newest game first.
+List<HabitPosition> missedTacticPositions(
+  Iterable<(SavedGame, int)> moves, {
+  int limit = 12,
+}) => _newestFirst([
+  for (final (g, ply) in moves) ?_positionAt(g, ply, null),
+], limit);
+
+List<HabitPosition> _newestFirst(
+  List<(DateTime, HabitPosition)?> found,
+  int n,
+) {
+  final list = found.nonNulls.toList()
+    ..sort((x, y) {
+      final d = y.$1.compareTo(x.$1);
+      return d != 0 ? d : y.$2.loss.compareTo(x.$2.loss);
+    });
+  return [for (final f in list.take(n)) f.$2];
+}
+
+/// The position before move [ply] of [g], with what its review says; null
+/// when the review has no usable best move there.
+(DateTime, HabitPosition)? _positionAt(SavedGame? g, int ply, HabitId? habit) {
+  final data = g?.review;
+  if (g == null || data == null || ply >= data.positions.length - 1) {
+    return null;
   }
-  found.sort((x, y) {
-    final d = y.$1.compareTo(x.$1);
-    return d != 0 ? d : y.$2.loss.compareTo(x.$2.loss);
-  });
-  return [for (final f in found.take(limit)) f.$2];
+  final a = data.positions[ply], b = data.positions[ply + 1];
+  final best = a?.bestMove;
+  if (a == null || b == null || best == null) return null;
+  final game = g.game;
+  final pos = game.positionAt(ply);
+  final played = game.plies[ply];
+  final bestMove = Move.parse(best);
+  if (best == played.uci || bestMove == null || !pos.isLegal(bestMove)) {
+    return null;
+  }
+  final mover = pos.turn;
+  final wb = a.eval.winPercentFor(mover), wa = b.eval.winPercentFor(mover);
+  return (
+    g.date,
+    HabitPosition(
+      habit: habit,
+      gameId: g.id,
+      ply: ply,
+      fen: pos.fen,
+      playedSan: played.san,
+      playedUci: played.uci,
+      bestUci: best,
+      bestSan: pos.makeSan(bestMove).$2,
+      bestWin: wb,
+      loss: math.max(0, wb - wa),
+      beforeLabel: a.eval.label,
+      afterLabel: b.eval.label,
+      prevFen: ply == 0 ? null : game.positionAt(ply - 1).fen,
+      prevUci: ply == 0 ? null : game.plies[ply - 1].uci,
+      seconds: secondsSpent(game, ply),
+    ),
+  );
 }
 
 // --- where each habit sends the player -------------------------------------

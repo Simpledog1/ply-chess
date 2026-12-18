@@ -100,7 +100,10 @@ class TrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
-    final label = theme.textTheme.labelSmall!.copyWith(color: p.muted);
+    final label = theme.textTheme.labelSmall!.copyWith(
+      color: p.muted,
+      fontFeatures: tabularFigures,
+    );
     final values = [for (final t in points) t.$2];
     // Round bounds, so the gridlines read as whole tens.
     final lo = math.max(0, ((values.reduce(math.min) - 5) / 10).floor() * 10);
@@ -152,7 +155,9 @@ class TrendChart extends StatelessWidget {
                     top: math.max(0, at.last.dy - 20),
                     child: Text(
                       '${values.last.toStringAsFixed(1)}%',
-                      style: theme.textTheme.labelLarge,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontFeatures: tabularFigures,
+                      ),
                     ),
                   ),
                   for (var i = 0; i < at.length; i++)
@@ -162,6 +167,10 @@ class TrendChart extends StatelessWidget {
                       top: 0,
                       bottom: 0,
                       child: Tooltip(
+                        textStyle: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onInverseSurface,
+                          fontFeatures: tabularFigures,
+                        ),
                         message:
                             '${_date(points[i].$1)} · '
                             '${values[i].toStringAsFixed(1)}%',

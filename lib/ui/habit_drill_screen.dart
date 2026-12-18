@@ -39,7 +39,10 @@ Future<void> openHabitDrill(
         : null,
     cancelSearch: s.engine.stop,
     blunders: s.training.blunders,
-    onComplete: () => s.focus?.drillDone(items.first.habit),
+    onComplete: () {
+      final h = items.first.habit;
+      if (h != null) s.focus?.drillDone(h);
+    },
   );
   await navigator.push(
     MaterialPageRoute<void>(
@@ -106,7 +109,7 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
         final panel = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(item.habit.label, style: theme.textTheme.titleMedium),
+            Text(item.label, style: theme.textTheme.titleMedium),
             Text(
               d.finished
                   ? 'Finished'

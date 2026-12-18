@@ -133,7 +133,7 @@ class BlunderStore extends ChangeNotifier {
   Future<void> addHabit(HabitPosition p) async {
     final prev = p.prevFen, prevUci = p.prevUci;
     if (prev == null || prevUci == null) return;
-    final id = 'habit:${p.habit.name}:${p.fen}';
+    final id = p.blunderId;
     final old = _items[id];
     if (old != null) return record(id, firstTry: false);
     _items[id] = Blunder(

@@ -78,8 +78,11 @@ class MyMove {
 }
 
 class OpeningProblem {
-  OpeningProblem(this.opening, this.errors, this.games);
+  OpeningProblem(this.opening, this.errors, this.games, this.side);
   final String opening;
+
+  /// The colour the player had most often in these games.
+  final Side side;
   final int errors;
   final int games;
 }
@@ -99,7 +102,11 @@ class Insights {
     required this.habits,
     required this.clockGames,
     required this.gameHabits,
+    required this.byColour,
   });
+
+  /// Results and accuracy of the games played with each colour.
+  final Map<Side, ColourStat> byColour;
 
   /// Every analysed game with its habit observations, oldest first (for
   /// measuring a focus on the games played since it started).
@@ -174,6 +181,7 @@ class Insights {
     final habitGames = <(String, GameHabits)>[];
     final gameHabits = <(SavedGame, GameHabits)>[];
     var clockGames = 0;
+    final byColour = {Side.white: ColourStat(), Side.black: ColourStat()};
     for (final g in used) {
       final ga = analyse(g);
       final rs = ga.reviews;
@@ -195,6 +203,7 @@ class Insights {
       if (acc != null) trend.add((g.date, acc));
       final res = g.myResult;
       if (res != null) results[res] = results[res]! + 1;
+      byColour[g.myColor!]!.add(res, acc);
     }
 
     bool err(MyMove m) => m.review.cls.isError;
@@ -323,6 +332,10 @@ class Insights {
             e.key,
             e.value.length,
             e.value.map((m) => m.game.id).toSet().length,
+            e.value.where((m) => m.game.myColor == Side.white).length * 2 >=
+                    e.value.length
+                ? Side.white
+                : Side.black,
           ),
     ]..sort((a, b) => b.errors.compareTo(a.errors));
 
@@ -340,7 +353,39 @@ class Insights {
       habits: aggregateHabits(habitGames),
       clockGames: clockGames,
       gameHabits: gameHabits,
+      byColour: byColour,
     );
+  }
+}
+
+/// Games, results and mean accuracy with one colour.
+class ColourStat {
+  int games = 0, wins = 0, draws = 0, losses = 0;
+  double _accSum = 0;
+  int _accN = 0;
+
+  void add(String? result, double? accuracy) {
+    games++;
+    switch (result) {
+      case 'win':
+        wins++;
+      case 'draw':
+        draws++;
+      case 'loss':
+        losses++;
+    }
+    if (accuracy != null) {
+      _accSum += accuracy;
+      _accN++;
+    }
+  }
+
+  double? get accuracy => _accN == 0 ? null : _accSum / _accN;
+
+  /// Wins count 1, draws a half; null with no finished game.
+  double? get score {
+    final played = wins + draws + losses;
+    return played == 0 ? null : (wins + draws / 2) / played;
   }
 }
 
