@@ -249,11 +249,15 @@ class _ResultAvatar extends StatelessWidget {
               width: 18,
               height: 18,
               decoration: BoxDecoration(
-                color: color,
+                color: badgeColors(context, color!).$1,
                 shape: BoxShape.circle,
                 border: Border.all(color: p.background, width: 2),
               ),
-              child: Icon(icon, size: 11, color: Colors.white),
+              child: Icon(
+                icon,
+                size: 11,
+                color: badgeColors(context, color).$2,
+              ),
             ),
           ),
         ],

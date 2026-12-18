@@ -35,7 +35,7 @@ class _ResultSquare extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: o?.$1 ?? p.background,
+          color: o == null ? p.background : badgeColors(context, o.$1).$1,
           borderRadius: BorderRadius.circular(controlRadius),
           border: Border.all(
             color: current ? Theme.of(context).colorScheme.primary : p.line,
@@ -44,7 +44,11 @@ class _ResultSquare extends StatelessWidget {
         ),
         child: o == null
             ? null
-            : Icon(o.$2, size: size * 0.68, color: Colors.white),
+            : Icon(
+                o.$2,
+                size: size * 0.68,
+                color: badgeColors(context, o.$1).$2,
+              ),
       ),
     );
   }

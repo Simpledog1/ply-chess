@@ -380,7 +380,9 @@ class _WhatIfMove extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontStyle: FontStyle.italic,
                 fontWeight: current ? FontWeight.w700 : null,
-                color: m != null && m.cls.isError ? classColor(m.cls) : null,
+                color: m != null && m.cls.isError
+                    ? classInk(context, m.cls)
+                    : null,
               ),
             ),
           ),
@@ -647,7 +649,7 @@ class _SideTile extends StatelessWidget {
                     child: Text(
                       '${summary.counts[c]} ${classSymbol(c)}',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: classColor(c),
+                        color: classInk(context, c),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -708,7 +710,7 @@ class _MomentRow extends StatelessWidget {
                           Text(
                             m.cls.label,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: classColor(m.cls),
+                              color: classInk(context, m.cls),
                               fontWeight: FontWeight.w600,
                             ),
                           ),

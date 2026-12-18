@@ -67,6 +67,13 @@ class PlyTabs<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
     final style = Theme.of(context).textTheme.labelLarge;
+    if (Theme.of(context).brightness == Brightness.light) {
+      return _TabTrack<T>(
+        tabs: tabs,
+        selected: selected,
+        onSelected: onSelected,
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: p.line)),
@@ -93,6 +100,66 @@ class PlyTabs<T> extends StatelessWidget {
                         ),
                       ),
                     ),
+                    child: Text(
+                      label,
+                      style: style?.copyWith(
+                        color: value == selected ? p.text : p.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The light-surface form of [PlyTabs]: a darker track with a white pill,
+/// edged, under the chosen tab.
+class _TabTrack<T> extends StatelessWidget {
+  const _TabTrack({
+    required this.tabs,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final Map<T, String> tabs;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final style = Theme.of(context).textTheme.labelLarge;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 6),
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: p.raised,
+        borderRadius: BorderRadius.circular(controlRadius + 2),
+      ),
+      child: Row(
+        children: [
+          for (final MapEntry(key: value, value: label) in tabs.entries)
+            Expanded(
+              child: Semantics(
+                selected: value == selected,
+                button: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(controlRadius),
+                  onTap: () => onSelected(value),
+                  child: Container(
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: value == selected
+                        ? BoxDecoration(
+                            color: p.panel,
+                            borderRadius: BorderRadius.circular(controlRadius),
+                            border: Border.all(color: p.edge),
+                          )
+                        : null,
                     child: Text(
                       label,
                       style: style?.copyWith(

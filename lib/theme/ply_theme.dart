@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
@@ -50,13 +52,18 @@ class PlyPalette extends ThemeExtension<PlyPalette> {
   );
 
   static const light = PlyPalette(
-    background: Color(0xFFF1EFEA),
+    background: Color(0xFFE9E6E0),
     panel: Color(0xFFFFFFFF),
-    raised: Color(0xFFECE9E3),
-    line: Color(0x14000000),
+    raised: Color(0xFFDDD9D1),
+    line: Color(0x29000000),
     text: Color(0xFF1C1B18),
-    muted: Color(0xFF635F56),
+    muted: Color(0xFF5A564D),
   );
+
+  /// A control's outline: stronger than [line], so inputs and segments keep
+  /// a crisp edge on light surfaces.
+  Color get edge =>
+      background.computeLuminance() > 0.5 ? const Color(0x59000000) : line;
 
   /// A side panel or page section: flat, no border.
   BoxDecoration panelBox({Color? accent}) => _box(panel, accent);
@@ -197,7 +204,7 @@ ThemeData plyTheme(
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: control,
-        side: BorderSide(color: p.line),
+        side: BorderSide(color: p.edge),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
     ),
@@ -208,10 +215,27 @@ ThemeData plyTheme(
       style: IconButton.styleFrom(shape: control, iconSize: 20),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
-      style: SegmentedButton.styleFrom(
-        shape: control,
-        side: BorderSide(color: p.line),
-      ),
+      style: b == Brightness.dark
+          ? SegmentedButton.styleFrom(
+              shape: control,
+              side: BorderSide(color: p.line),
+            )
+          : ButtonStyle(
+              shape: WidgetStatePropertyAll(control),
+              // A darker track, and a white pill with a dark edge for the
+              // chosen segment.
+              backgroundColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.selected) ? p.panel : p.raised,
+              ),
+              foregroundColor: WidgetStatePropertyAll(p.text),
+              side: WidgetStateProperty.resolveWith(
+                (s) => BorderSide(
+                  color: s.contains(WidgetState.selected)
+                      ? p.text.withValues(alpha: 0.7)
+                      : p.edge,
+                ),
+              ),
+            ),
     ),
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 400),
@@ -254,18 +278,37 @@ ThemeData plyTheme(
       isDense: true,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(controlRadius),
-        borderSide: BorderSide.none,
+        borderSide: b == Brightness.dark
+            ? BorderSide.none
+            : BorderSide(color: p.edge),
       ),
+      focusedBorder: b == Brightness.dark
+          ? null
+          : OutlineInputBorder(
+              borderRadius: BorderRadius.circular(controlRadius),
+              borderSide: BorderSide(color: p.text, width: 1.5),
+            ),
     ),
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? accent : p.raised,
       ),
-      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      // Light: an off switch keeps an edge, so it is not lost on the page.
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => b == Brightness.light && !s.contains(WidgetState.selected)
+            ? p.edge
+            : Colors.transparent,
+      ),
       thumbColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? onAccent : p.muted,
       ),
     ),
+    sliderTheme: b == Brightness.light
+        ? SliderThemeData(
+            inactiveTrackColor: const Color(0xFFC4C0B7),
+            inactiveTickMarkColor: p.muted.withValues(alpha: 0.5),
+          )
+        : null,
     dividerTheme: DividerThemeData(color: p.line, thickness: 1, space: 1),
   );
 }
@@ -302,11 +345,48 @@ Color classColor(MoveClass c) => switch (c) {
   MoveClass.forced => const Color(0xFF888D93),
 };
 
-/// [classColor] for text: darker on light surfaces so it stays readable.
+/// WCAG contrast ratio of two colours.
+double contrastRatio(Color a, Color b) {
+  final x = a.computeLuminance(), y = b.computeLuminance();
+  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+}
+
+/// [color] darkened until it has at least [min] contrast on [surface].
+Color darkenFor(Color color, Color surface, {double min = 4.5}) {
+  var out = color;
+  for (var t = 0.0; t <= 1 && contrastRatio(out, surface) < min; t += 0.05) {
+    out = Color.lerp(color, Colors.black, t)!;
+  }
+  return out;
+}
+
+/// [classColor] for text: on light surfaces darkened until it reads at 4.5:1
+/// even on the raised surface (the hardest one). Dark mode keeps the colour.
 Color classInk(BuildContext context, MoveClass c) =>
     Theme.of(context).brightness == Brightness.dark
     ? classColor(c)
-    : Color.lerp(classColor(c), Colors.black, 0.35)!;
+    : darkenFor(classColor(c), PlyPalette.light.raised);
+
+/// A badge's fill and the colour of the symbol on it. Dark mode keeps the
+/// colour with a white symbol. On light surfaces the symbol is dark when the
+/// colour is light enough for it, else the fill is darkened under a white one,
+/// so the symbol is always at least 4.5:1.
+(Color, Color) badgeColors(BuildContext context, Color fill) {
+  if (Theme.of(context).brightness == Brightness.dark) {
+    return (fill, Colors.white);
+  }
+  const ink = Color(0xFF1C1B18);
+  if (contrastRatio(ink, fill) >= 4.5) return (fill, ink);
+  var out = fill;
+  for (
+    var t = 0.0;
+    t <= 1 && contrastRatio(Colors.white, out) < 4.5;
+    t += 0.05
+  ) {
+    out = Color.lerp(fill, Colors.black, t)!;
+  }
+  return (out, Colors.white);
+}
 
 String classSymbol(MoveClass c) => switch (c) {
   MoveClass.brilliant => '!!',
@@ -335,17 +415,18 @@ class ClassBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = classIcon(cls);
+    final (fill, glyph) = badgeColors(context, classColor(cls));
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: classColor(cls), shape: BoxShape.circle),
+      decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: icon != null
-          ? Icon(icon, color: Colors.white, size: size * 0.7)
+          ? Icon(icon, color: glyph, size: size * 0.7)
           : Text(
               classSymbol(cls),
               style: TextStyle(
-                color: Colors.white,
+                color: glyph,
                 fontWeight: FontWeight.w800,
                 fontSize: size * 0.5,
                 height: 1,
