@@ -1,13 +1,17 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 
+import '../chess/chess_game.dart';
 import '../theme/ply_theme.dart';
 import '../training/habit_drill.dart';
+import '../training/refutation.dart';
 import '../training/remediation.dart';
-import 'board/chess_board.dart';
+import '../training/training_controller.dart' show MoveFeedback;
+import 'analysis_controller.dart';
+import 'board/feedback_board.dart';
+import 'analyze_screen.dart' show PuzzleAnalysisScreen;
 import 'services.dart';
 
 /// Opens a drill on [items] (positions from the player's own games). The
@@ -37,8 +41,10 @@ Future<void> openHabitDrill(
             }
           }
         : null,
+    fetch: free ? s.refuter : null,
     cancelSearch: s.engine.stop,
     blunders: s.training.blunders,
+    sound: (x) => unawaited(s.sound?.play(x)),
     onComplete: () {
       final h = items.first.habit;
       if (h != null) s.focus?.drillDone(h);
@@ -46,18 +52,71 @@ Future<void> openHabitDrill(
   );
   await navigator.push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          HabitDrillScreen(drill, showCoordinates: s.settings.showCoordinates),
+      builder: (ctx) => HabitDrillScreen(
+        drill,
+        showCoordinates: s.settings.showCoordinates,
+        demonstrate: s.settings.demonstrateWrong,
+        onAnalyse: (item) => _analyse(ctx, s, item),
+      ),
     ),
   );
   drill.dispose();
   s.analysis.resumeLive();
 }
 
+/// Opens [item]'s position on an analysis board of its own, over the drill,
+/// so the drill is still there when the player comes back.
+void _analyse(BuildContext context, Services s, HabitPosition item) {
+  final board =
+      AnalysisController(
+          engine: s.engine,
+          store: s.store,
+          settings: s.settings,
+          sound: s.sound,
+        )
+        ..rateEveryMove = true
+        ..load(ChessGame.fromFen(item.fen), orientation: item.side)
+        ..toggleEngine();
+  Navigator.of(context)
+      .push(
+        MaterialPageRoute<void>(
+          builder: (ctx) => s.withAnalysis(
+            board,
+            PuzzleAnalysisScreen(onBack: () => Navigator.of(ctx).pop()),
+          ),
+        ),
+      )
+      .whenComplete(() {
+        if (board.engineOn) board.toggleEngine();
+        // After this frame, when nothing listens to it any more.
+        WidgetsBinding.instance.addPostFrameCallback((_) => board.dispose());
+      });
+}
+
+(Square, Square)? _squares(String? uci) => uci == null || uci.length < 4
+    ? null
+    : (
+        Square.fromName(uci.substring(0, 2)),
+        Square.fromName(uci.substring(2, 4)),
+      );
+
 class HabitDrillScreen extends StatefulWidget {
-  const HabitDrillScreen(this.drill, {this.showCoordinates = true, super.key});
+  const HabitDrillScreen(
+    this.drill, {
+    this.showCoordinates = true,
+    this.demonstrate = true,
+    this.onAnalyse,
+    super.key,
+  });
   final HabitDrill drill;
   final bool showCoordinates;
+
+  /// Play a wrong move's punishment by itself; when false a "Why?" button
+  /// plays it on request.
+  final bool demonstrate;
+
+  /// Opens a position on an analysis board (hidden when null).
+  final void Function(HabitPosition item)? onAnalyse;
 
   @override
   State<HabitDrillScreen> createState() => _HabitDrillScreenState();
@@ -68,12 +127,76 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
   int _left = thinkSeconds;
   int _lockedFor = -1;
 
+  /// The demo on the board, and the one the drill offered that we have
+  /// already decided about (so a new answer plays at most once).
+  DemoPlayer? _player;
+  Demo? _considered;
+
+  /// A move shown as an arrow while the pointer is over its chip.
+  (String, Color)? _preview;
+  bool _details = false;
+
   HabitDrill get d => widget.drill;
+
+  /// For the panel widgets, which live outside this State.
+  void update(VoidCallback f) => setState(f);
+
+  @override
+  void initState() {
+    super.initState();
+    d.addListener(_onDrill);
+  }
 
   @override
   void dispose() {
+    d.removeListener(_onDrill);
     _timer?.cancel();
+    _player?.cancel();
     super.dispose();
+  }
+
+  /// A new answer's demo plays by itself (a wrong move's punishment, a
+  /// give-up's better move); the player's next try drops it.
+  void _onDrill() {
+    if (!mounted) return;
+    final demo = d.state == DrillState.answered ? d.demo : null;
+    if (identical(demo, _considered)) {
+      if (d.state != DrillState.answered && _player != null) _drop();
+      return;
+    }
+    _considered = demo;
+    _drop();
+    if (demo == null) return;
+    final auto =
+        (d.feedback == MoveFeedback.wrong && widget.demonstrate) ||
+        d.feedback == MoveFeedback.solution;
+    if (auto) _start(demo);
+  }
+
+  void _drop() {
+    _player?.cancel();
+    if (_player != null && mounted) setState(() => _player = null);
+  }
+
+  void _start(Demo demo) {
+    _player?.cancel();
+    final p = DemoPlayer(
+      demo,
+      sound: d.sound,
+      instant: MediaQuery.disableAnimationsOf(context),
+    )..play();
+    setState(() {
+      _player = p;
+      _preview = null;
+    });
+  }
+
+  /// A click, Esc or Space on the board while a demo is up: for a wrong move
+  /// that means "let me try again".
+  void _onCancel() {
+    final bad = !(_player?.demo.good ?? true);
+    setState(() => _player = null);
+    if (bad && d.feedback == MoveFeedback.wrong) d.tryAgain();
   }
 
   /// Runs the "Think first" countdown once per locked position.
@@ -95,153 +218,556 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
     }
   }
 
+  String _san(String? uci) {
+    final m = uci == null ? null : Move.parse(uci);
+    if (m == null || !d.position.isLegal(m)) return '';
+    return d.position.makeSan(m).$2;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: d,
+      builder: (context, _) {
+        _syncLock();
+        final hint = d.hintMove;
+        final preview = _preview;
+        final shown = _squares(d.shownUci);
+        final board = FeedbackBoard(
+          position: d.boardPosition,
+          orientation: d.side,
+          showCoordinates: widget.showCoordinates,
+          feedback: d.feedback,
+          feedbackId: d.feedbackId,
+          lastMove: shown,
+          markMove: d.feedback == MoveFeedback.none ? null : shown,
+          hintFrom: d.hintFrom,
+          arrow: preview != null
+              ? _squares(preview.$1)
+              : hint is NormalMove
+              ? (hint.from, hint.to)
+              : null,
+          arrowColor: preview?.$2 ?? feedbackGreen.withValues(alpha: 0.85),
+          onMove: d.state == DrillState.asking ? d.play : null,
+          demo: _player,
+          onDemoCancel: _onCancel,
+        );
+        final p = PlyPalette.of(context);
+        final panel = Container(
+          decoration: p.panelBox(),
+          clipBehavior: Clip.antiAlias,
+          child: _Panel(this),
+        );
+        return Scaffold(
+          appBar: AppBar(title: const Text('Habit drill')),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                if (c.maxWidth >= 900) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: Center(child: board)),
+                        const SizedBox(width: 16),
+                        SizedBox(width: 400, child: panel),
+                      ],
+                    ),
+                  );
+                }
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: SizedBox(
+                        height: c.maxHeight * 0.55,
+                        child: Center(child: board),
+                      ),
+                    ),
+                    Expanded(child: panel),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel(this.s);
+  final _HabitDrillScreenState s;
+
+  HabitDrill get d => s.d;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
-    return ListenableBuilder(
-      listenable: d,
-      builder: (context, _) {
-        _syncLock();
-        final item = d.item;
-        final answered = d.state == DrillState.answered;
-        final panel = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(item.label, style: theme.textTheme.titleMedium),
-            Text(
-              d.finished
-                  ? 'Finished'
-                  : 'Position ${d.index + 1} of ${d.items.length} · '
-                        '${d.side == Side.white ? 'White' : 'Black'} to move',
-              style: muted,
-            ),
-            const SizedBox(height: Space.md),
-            if (d.finished)
-              Text(
-                '${d.right} right first time · ${d.wrong} missed · '
-                '${d.skipped} skipped',
-                style: theme.textTheme.titleSmall,
-              )
-            else if (d.locked) ...[
-              Text('Think first', style: theme.textTheme.titleSmall),
-              const Text(
-                'Check the opponent\'s threats and your candidate moves.',
-              ),
-              if (item.seconds != null)
-                Text(
-                  'In the game you took ${item.seconds!.round()} s.',
-                  style: muted,
+    final item = d.item;
+    final answered = d.state == DrillState.answered;
+    final white = d.side == Side.white;
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        if (d.finished)
+          ..._summary(context)
+        else ...[
+          Text(
+            '${item.label} · Position ${d.index + 1} of ${d.items.length}',
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          _DrillStrip(d),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 24,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.circle,
+                  size: 14,
+                  color: white ? Colors.white : Colors.black,
+                  shadows: const [Shadow(blurRadius: 2)],
                 ),
-              const SizedBox(height: Space.sm),
-              Row(
-                children: [
-                  Text(
-                    '$_left s',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your turn · ${white ? 'White' : 'Black'} to move',
+                    style: theme.textTheme.bodyMedium,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: d.unlock,
-                    child: const Text('Skip wait'),
-                  ),
-                ],
-              ),
-            ] else if (d.checking)
-              Row(
-                children: [
+                ),
+                if (d.checking) ...[
                   const SizedBox(
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  const SizedBox(width: Space.sm),
+                  const SizedBox(width: 8),
                   Text('Checking…', style: muted),
                 ],
-              )
-            else if (d.message != null)
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (d.locked)
+            _think(context)
+          else if (answered || d.feedback == MoveFeedback.retry)
+            _FeedbackCard(s)
+          else
+            _prompt(context),
+          const SizedBox(height: 12),
+          _actions(context),
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _summary(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    return [
+      Text('Finished', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 8),
+      _DrillStrip(d),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: p.cardBox(),
+        child: Text(
+          '${d.right} right first time · ${d.wrong} missed · '
+          '${d.skipped} skipped',
+          style: theme.textTheme.titleSmall,
+        ),
+      ),
+      const SizedBox(height: 12),
+      FilledButton(
+        autofocus: true,
+        onPressed: () => Navigator.of(context).maybePop(),
+        child: const Text('Close'),
+      ),
+    ];
+  }
+
+  Widget _think(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: p.cardBox(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Think first', style: theme.textTheme.titleSmall),
+          const Text('Check the opponent\'s threats and your candidate moves.'),
+          if (d.item.seconds != null)
+            Text(
+              'In the game you took ${d.item.seconds!.round()} s.',
+              style: muted,
+            ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
               Text(
-                d.message!,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: answered && !d.passed ? theme.colorScheme.error : null,
+                '${s._left} s',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-              )
-            else
-              Text('Find a good move.', style: muted),
-            const SizedBox(height: Space.md),
-            if (d.finished)
-              FilledButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                child: const Text('Close'),
-              )
-            else
-              Row(
-                children: [
-                  if (answered)
-                    FilledButton(
-                      onPressed: d.next,
-                      child: Text(d.isLast ? 'Finish' : 'Next position'),
-                    ),
-                  if (!answered) ...[
-                    OutlinedButton(
-                      onPressed: d.reset,
-                      child: const Text('Reset'),
-                    ),
-                    const SizedBox(width: Space.sm),
-                    TextButton(onPressed: d.skip, child: const Text('Skip')),
-                  ],
-                ],
               ),
-          ],
-        );
-        final last = d.state == DrillState.answered
-            ? Move.parse(item.bestUci)
-            : null;
-        return Scaffold(
-          appBar: AppBar(title: const Text('Habit drill')),
-          body: LayoutBuilder(
-            builder: (context, c) {
-              final wide = c.maxWidth >= 760;
-              final size = max(
-                240.0,
-                min(
-                  wide ? c.maxWidth - 412 : c.maxWidth - 32,
-                  wide ? c.maxHeight - 32 : c.maxHeight * 0.55,
+              const Spacer(),
+              TextButton(onPressed: d.unlock, child: const Text('Skip wait')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _prompt(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: p.cardBox(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Find a better move than you played in your game',
+            style: theme.textTheme.titleSmall,
+          ),
+          if (d.hintLevel == 1)
+            Text('Hint: move the highlighted piece.', style: muted)
+          else if (d.hintLevel >= 2)
+            Text('Hint: the arrow shows the move.', style: muted)
+          else if (d.message != null)
+            Text(d.message!, style: muted),
+        ],
+      ),
+    );
+  }
+
+  Widget _actions(BuildContext context) {
+    final answered = d.state == DrillState.answered;
+    final asking = d.state == DrillState.asking || d.checking;
+    final analyse = s.widget.onAnalyse;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        if (asking) ...[
+          Tooltip(
+            message: 'First the piece, then the move. Costs first-try credit.',
+            child: OutlinedButton.icon(
+              onPressed: d.checking || d.hintLevel >= 2 ? null : d.hint,
+              icon: const Icon(Icons.lightbulb_outline, size: 18),
+              label: Text(
+                d.hintLevel == 0 ? 'Hint' : 'More (${d.hintLevel}/2)',
+              ),
+            ),
+          ),
+          Tooltip(
+            message: 'Back to the starting position',
+            child: OutlinedButton.icon(
+              onPressed: d.reset,
+              icon: const Icon(Icons.restart_alt, size: 18),
+              label: const Text('Reset'),
+            ),
+          ),
+          Tooltip(
+            message: 'Shows the better move; the position counts as missed',
+            child: OutlinedButton.icon(
+              onPressed: d.giveUp,
+              icon: const Icon(Icons.flag_outlined, size: 18),
+              label: const Text('Give up'),
+            ),
+          ),
+          TextButton(onPressed: d.skip, child: const Text('Skip')),
+        ],
+        if (answered && !d.passed)
+          OutlinedButton.icon(
+            onPressed: () {
+              s._player?.cancel();
+              s.update(() => s._player = null);
+              d.tryAgain();
+            },
+            icon: const Icon(Icons.replay, size: 18),
+            label: const Text('Try again'),
+          ),
+        if (answered && analyse != null)
+          OutlinedButton.icon(
+            onPressed: () => analyse(d.item),
+            icon: const Icon(Icons.manage_search, size: 18),
+            label: const Text('Analyse position'),
+          ),
+        if (answered)
+          FilledButton.icon(
+            autofocus: true,
+            onPressed: d.next,
+            icon: const Icon(Icons.arrow_forward, size: 18),
+            label: Text(d.isLast ? 'Finish' : 'Next'),
+          ),
+      ],
+    );
+  }
+}
+
+/// One dot per position: right first time, solved with help, missed,
+/// skipped, still to come; the current one has a ring.
+class _DrillStrip extends StatelessWidget {
+  const _DrillStrip(this.d);
+  final HabitDrill d;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (var i = 0; i < d.items.length; i++)
+          Builder(
+            builder: (context) {
+              final mark = d.outcomes[i];
+              final current = i == d.index && !d.finished;
+              final color = switch (mark) {
+                DrillMark.right => feedbackGreen,
+                DrillMark.helped => feedbackAmber,
+                DrillMark.missed => feedbackRed,
+                DrillMark.skipped => p.muted,
+                DrillMark.todo => null,
+              };
+              return Tooltip(
+                message:
+                    'Position ${i + 1}: ${switch (mark) {
+                      DrillMark.right => 'right first time',
+                      DrillMark.helped => 'solved with help',
+                      DrillMark.missed => 'missed',
+                      DrillMark.skipped => 'skipped',
+                      DrillMark.todo => current ? 'now' : 'to come',
+                    }}',
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    border: Border.all(
+                      color: current
+                          ? Theme.of(context).colorScheme.primary
+                          : (color ?? p.muted),
+                      width: current ? 2.5 : 1.5,
+                    ),
+                  ),
+                  child: current && color == null
+                      ? Center(
+                          child: Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
-              );
-              final board = SizedBox.square(
-                dimension: size,
-                child: ChessBoard(
-                  position: d.position,
-                  orientation: d.side,
-                  showCoordinates: widget.showCoordinates,
-                  lastMove: last is NormalMove ? (last.from, last.to) : null,
-                  onMove: d.state == DrillState.asking ? d.play : null,
-                ),
-              );
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: wide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          board,
-                          const SizedBox(width: 24),
-                          SizedBox(width: 340, child: panel),
-                        ],
-                      )
-                    : Column(
-                        children: [board, const SizedBox(height: 16), panel],
-                      ),
               );
             },
           ),
-        );
-      },
+      ],
+    );
+  }
+}
+
+/// The answer in plain words: a verdict, one sentence why, the ways to see it
+/// on the board, and the technical line (moves and numbers) tucked below.
+class _FeedbackCard extends StatelessWidget {
+  const _FeedbackCard(this.s);
+  final _HabitDrillScreenState s;
+
+  HabitDrill get d => s.d;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    final retry = d.feedback == MoveFeedback.retry;
+    final color = d.passed
+        ? feedbackGreen
+        : retry
+        ? feedbackAmber
+        : d.feedback == MoveFeedback.solution
+        ? feedbackGreen
+        : feedbackRed;
+    final icon = d.passed
+        ? Icons.check_circle
+        : retry
+        ? Icons.info
+        : d.feedback == MoveFeedback.solution
+        ? Icons.lightbulb
+        : Icons.cancel;
+    final demo = d.demo;
+    final playing = s._player != null;
+    final mine = d.shownUci;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      child: Container(
+        key: ValueKey('${d.index} ${d.feedbackId}'),
+        padding: const EdgeInsets.all(12),
+        decoration: p.cardBox(accent: color),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: color, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    d.headline ?? '',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            if (d.reason != null) ...[
+              const SizedBox(height: 6),
+              Text(d.reason!, style: theme.textTheme.bodyMedium),
+            ],
+            if (!retry && (demo != null || !d.passed)) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (demo != null && !demo.good)
+                    OutlinedButton.icon(
+                      onPressed: () => s._start(demo),
+                      icon: Icon(
+                        playing ? Icons.replay : Icons.play_arrow,
+                        size: 18,
+                      ),
+                      label: Text(
+                        s.widget.demonstrate ? 'Replay refutation' : 'Why?',
+                      ),
+                    ),
+                  if (demo != null && demo.good && d.passed)
+                    OutlinedButton.icon(
+                      onPressed: () => s._start(demo),
+                      icon: const Icon(Icons.play_arrow, size: 18),
+                      label: const Text('See follow-up'),
+                    ),
+                  if (!d.passed && d.feedback != MoveFeedback.solution)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        final b = d.best;
+                        if (b != null) s._start(b);
+                      },
+                      icon: const Icon(Icons.lightbulb_outline, size: 18),
+                      label: const Text('Show best move'),
+                    ),
+                  if (d.feedback == MoveFeedback.solution && demo != null)
+                    OutlinedButton.icon(
+                      onPressed: () => s._start(demo),
+                      icon: const Icon(Icons.replay, size: 18),
+                      label: const Text('Replay'),
+                    ),
+                ],
+              ),
+            ],
+            if (mine != null || !d.passed) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (mine != null && s._san(mine).isNotEmpty)
+                    _MoveChip(
+                      'Your move ${s._san(mine)}',
+                      color: d.passed ? feedbackGreen : feedbackRed,
+                      onPreview: (on) => s.update(
+                        () => s._preview = on
+                            ? (mine, d.passed ? feedbackGreen : feedbackRed)
+                            : null,
+                      ),
+                    ),
+                  if (!d.passed || d.item.bestUci != mine)
+                    _MoveChip(
+                      'Best ${d.item.bestSan}',
+                      color: feedbackGreen,
+                      onPreview: (on) => s.update(
+                        () => s._preview = on
+                            ? (d.item.bestUci, feedbackGreen)
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (d.message != null) ...[
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: () => s.update(() => s._details = !s._details),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        s._details ? 'Hide details' : 'Details',
+                        style: muted,
+                      ),
+                      Icon(
+                        s._details ? Icons.expand_less : Icons.expand_more,
+                        size: 16,
+                        color: p.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (s._details) Text(d.message!, style: muted),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A move as a small chip; hovering (or tapping) shows it on the board.
+class _MoveChip extends StatelessWidget {
+  const _MoveChip(this.label, {required this.color, required this.onPreview});
+  final String label;
+  final Color color;
+  final void Function(bool on) onPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => onPreview(true),
+      onExit: (_) => onPreview(false),
+      child: GestureDetector(
+        onTap: () => onPreview(true),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.16),
+            border: Border.all(color: color.withValues(alpha: 0.7)),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+        ),
+      ),
     );
   }
 }

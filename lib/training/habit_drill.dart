@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart';
 
@@ -50,6 +52,9 @@ enum DrillState {
   answered,
 }
 
+/// How a position of the drill ended, for the progress strip.
+enum DrillMark { todo, right, helped, missed, skipped }
+
 /// A short drill on the player's own positions where a habit fired. Quiet
 /// positions have several good moves, so an answer passes when it is the
 /// engine's best move or at most [tolerance] win-% points worse and not the
@@ -62,6 +67,7 @@ class HabitDrill extends ChangeNotifier {
     this.blunders,
     this.onComplete,
     this.sound,
+    this.fetch,
     this.tolerance = habitTolerance,
   }) : assert(items.isNotEmpty) {
     _enter();
@@ -81,6 +87,10 @@ class HabitDrill extends ChangeNotifier {
 
   /// Plays the answer sounds; silent when null (tests).
   final void Function(Sfx)? sound;
+
+  /// Searches the line that punishes a move with no stored line (the game
+  /// move of a position saved before lines were kept); null: engine busy.
+  final PvFetcher? fetch;
   final double tolerance;
 
   int index = 0;
@@ -119,6 +129,12 @@ class HabitDrill extends ChangeNotifier {
 
   /// Positions answered right the first time, answered wrong, and skipped.
   int right = 0, wrong = 0, skipped = 0;
+
+  /// How each position ended so far.
+  late final List<DrillMark> outcomes = List.filled(
+    items.length,
+    DrillMark.todo,
+  );
 
   int _token = 0;
   int _wrongHere = 0;
@@ -316,7 +332,9 @@ class HabitDrill extends ChangeNotifier {
     feedbackId++;
     demo = continuation(shown!, followPv);
     _sound(isLast ? Sfx.solved : Sfx.correct);
-    if (_wrongHere == 0 && !_hinted) right++;
+    final first = _wrongHere == 0 && !_hinted;
+    outcomes[index] = first ? DrillMark.right : DrillMark.helped;
+    if (first) right++;
     blunders?.record(_blunderId, firstTry: _wrongHere == 0);
     notifyListeners();
   }
@@ -349,10 +367,32 @@ class HabitDrill extends ChangeNotifier {
               .text;
     }
     _sound(Sfx.wrong);
+    outcomes[index] = DrillMark.missed;
     if (_wrongHere++ == 0) {
       wrong++;
       blunders?.addHabit(item);
     }
+    if (move != null && demo == null && pv.isEmpty && fetch != null) {
+      unawaited(_fetchDemo(move, feedbackId));
+    }
+    notifyListeners();
+  }
+
+  /// A late line for [move] (searched, not stored): drops out when the
+  /// player has moved on.
+  Future<void> _fetchDemo(NormalMove move, int id) async {
+    final here = index;
+    final d = await findRefutation(
+      before: position,
+      played: move,
+      fetch: fetch,
+      habit: item.habit,
+      cancel: cancelSearch,
+    );
+    if (_disposed || d == null || here != index || id != feedbackId) return;
+    if (state != DrillState.answered || passed) return;
+    demo = d;
+    reason = d.why.text;
     notifyListeners();
   }
 
@@ -386,7 +426,10 @@ class HabitDrill extends ChangeNotifier {
 
   /// Leaves this position unanswered (it is not counted as failed).
   void skip() {
-    if (state != DrillState.answered) skipped++;
+    if (state != DrillState.answered) {
+      skipped++;
+      outcomes[index] = DrillMark.skipped;
+    }
     next();
   }
 

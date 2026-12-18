@@ -229,7 +229,8 @@ void main() {
       await tester.tap(find.text('Start 5-min Fix Drill'));
       await tester.pumpAndSettle();
       expect(find.byType(HabitDrillScreen), findsOneWidget);
-      expect(find.text('Position 1 of 8 · White to move'), findsOneWidget);
+      expect(find.textContaining('Position 1 of 8'), findsOneWidget);
+      expect(find.text('Your turn · White to move'), findsOneWidget);
     });
 
     testWidgets('a row\'s Fix opens the drill on that habit', (tester) async {
@@ -237,7 +238,7 @@ void main() {
       await tester.tap(find.text('Fix'));
       await tester.pumpAndSettle();
       expect(find.byType(HabitDrillScreen), findsOneWidget);
-      expect(find.text('Releasing tension early'), findsWidgets);
+      expect(find.textContaining('Releasing tension early'), findsWidgets);
     });
 
     testWidgets('a row opens to snapshots that open the game', (tester) async {

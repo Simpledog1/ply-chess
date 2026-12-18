@@ -75,10 +75,16 @@ void main() {
     await show(tester, d);
     await d.play(mv('g2g3'));
     await tester.pump();
-    expect(find.textContaining('move from your game'), findsOneWidget);
-    await tester.tap(find.text('Next position'));
+    // Plain English first; the numbers sit behind "Details".
+    expect(find.text('That was your move in the game.'), findsOneWidget);
+    expect(find.textContaining('move from your game'), findsNothing);
+    await tester.tap(find.text('Details'));
     await tester.pump();
-    expect(find.text('Position 2 of 2 · White to move'), findsOneWidget);
+    expect(find.textContaining('move from your game'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(find.textContaining('Position 2 of 2'), findsOneWidget);
+    expect(find.text('Your turn · White to move'), findsOneWidget);
     await d.play(mv('b1d2'));
     await tester.pump();
     await tester.tap(find.text('Finish'));
