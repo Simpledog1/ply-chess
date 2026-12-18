@@ -7,8 +7,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'no_engine.dart';
+
 import 'package:ply/chess/chess_game.dart';
-import 'package:ply/engine/engine_service.dart';
 import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/online/online_games.dart';
@@ -190,7 +192,7 @@ void main() {
   testWidgets('the right picture sits beside the right player', (tester) async {
     final settings = Settings(dir);
     final games = GameStore(dir);
-    final engine = EngineService();
+    final engine = noEngine();
     final profiles = store();
     await tester.runAsync(() async {
       profiles.request(ChessSite.chessCom, 'ann');

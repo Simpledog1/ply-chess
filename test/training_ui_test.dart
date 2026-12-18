@@ -6,8 +6,10 @@ import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'no_engine.dart';
+
 import 'package:ply/audio/sounds.dart';
-import 'package:ply/engine/engine_service.dart';
 import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
@@ -27,7 +29,7 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     final settings = Settings(dir);
     final store = GameStore(dir);
-    final engine = EngineService();
+    final engine = noEngine();
     final catalogue = PuzzleCatalogue(dir);
     await tester.runAsync(
       () => catalogue.load(
@@ -278,7 +280,7 @@ Future<(WidgetTester, TrainingController)> _customHarness(
   addTearDown(() => dir.deleteSync(recursive: true));
   final settings = Settings(dir);
   final store = GameStore(dir);
-  final engine = EngineService();
+  final engine = noEngine();
   final catalogue = PuzzleCatalogue(dir);
   await tester.runAsync(
     () => catalogue.load(

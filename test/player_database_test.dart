@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ply/engine/engine_service.dart';
+
+import 'no_engine.dart';
+
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/online/online_games.dart';
 import 'package:ply/online/player_database.dart';
@@ -91,7 +93,7 @@ void main() {
     Future<(SpyReviewer, AnalysisController)> open(WidgetTester tester) async {
       final settings = Settings(dir);
       final store = GameStore(dir);
-      final engine = EngineService();
+      final engine = noEngine();
       final analysis = AnalysisController(
         engine: engine,
         store: store,

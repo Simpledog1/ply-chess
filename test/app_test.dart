@@ -5,8 +5,10 @@ import 'package:dartchess/dartchess.dart' show Square;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'no_engine.dart';
+
 import 'package:ply/chess/chess_game.dart';
-import 'package:ply/engine/engine_service.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/main.dart';
 import 'package:ply/storage/game_store.dart';
@@ -26,7 +28,7 @@ void main() {
     dir = Directory.systemTemp.createTempSync('ply_app');
     final store = GameStore(dir);
     final settings = Settings(dir);
-    final engine = EngineService();
+    final engine = noEngine();
     services = Services(
       store: store,
       settings: settings,

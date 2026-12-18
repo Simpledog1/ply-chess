@@ -6,11 +6,13 @@ import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
+
+import 'no_engine.dart';
+
 import 'package:ply/audio/sound_service.dart';
 import 'package:ply/audio/sounds.dart';
 import 'package:ply/audio/synth.dart';
 import 'package:ply/chess/chess_game.dart';
-import 'package:ply/engine/engine_service.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
@@ -203,7 +205,7 @@ void main() {
 
   test('stepping through history and board moves each sound once', () async {
     final a = AnalysisController(
-      engine: EngineService(),
+      engine: noEngine(),
       store: GameStore(dir),
       settings: settings,
       sound: sound,

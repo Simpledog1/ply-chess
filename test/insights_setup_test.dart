@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'no_engine.dart';
+
 import 'package:ply/analysis/bulk_review.dart';
-import 'package:ply/engine/engine_service.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/online/online_games.dart';
 import 'package:ply/storage/game_store.dart';
@@ -59,7 +61,7 @@ void main() {
     addTearDown(tester.view.reset);
     final settings = Settings(dir);
     final store = GameStore(dir);
-    final engine = EngineService();
+    final engine = noEngine();
     await tester.runAsync(() async {
       if (profile != null) {
         await settings.useProfile(profile.site, profile.username);

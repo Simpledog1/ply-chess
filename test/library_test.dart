@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ply/engine/engine_service.dart';
+
+import 'no_engine.dart';
+
 import 'package:ply/library/lessons.dart';
 import 'package:ply/library/study.dart';
 import 'package:ply/main.dart';
@@ -63,7 +65,7 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     final settings = Settings(dir);
     final store = GameStore(dir);
-    final engine = EngineService();
+    final engine = noEngine();
     final catalogue = PuzzleCatalogue(dir);
     await tester.runAsync(() => catalogue.load(starterCsv: csv));
     tester.view.physicalSize = const Size(1440, 900);
