@@ -231,6 +231,16 @@ class GameStore extends ChangeNotifier {
     await _save();
   }
 
+  /// Replaces the stored games with the same ids, saving once.
+  Future<void> replaceAll(Iterable<SavedGame> games) async {
+    for (final g in games) {
+      final i = _games.indexWhere((x) => x.id == g.id);
+      if (i >= 0) _games[i] = g;
+    }
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> addAll(Iterable<SavedGame> games) async {
     _games.addAll(games);
     notifyListeners();

@@ -157,6 +157,7 @@ class BulkReviewer extends ChangeNotifier {
     };
     final batch = <SavedGame>[];
     final fresh = <SavedGame>[];
+    final refreshed = <SavedGame>[];
     final now = DateTime.now();
     var i = 0;
     for (final pgn in pgns) {
@@ -169,7 +170,16 @@ class BulkReviewer extends ChangeNotifier {
       final id = OnlineGame(game).id;
       final have = existing[id];
       if (have != null) {
-        batch.add(have);
+        // Games saved before clocks were requested get their clock times now.
+        // The moves are identical, so the stored review stays valid.
+        final fill = game.clocks.isNotEmpty && have.game.clocks.isEmpty
+            ? have.copyWith(pgn: pgn)
+            : have;
+        if (!identical(fill, have)) {
+          existing[id] = fill;
+          refreshed.add(fill);
+        }
+        batch.add(fill);
         continue;
       }
       final color = GameStore.detectColor(game, [feed.username]);
@@ -186,6 +196,13 @@ class BulkReviewer extends ChangeNotifier {
       batch.add(saved);
     }
     if (fresh.isNotEmpty) await store.addAll(fresh);
+    if (refreshed.isNotEmpty) {
+      try {
+        await store.replaceAll(refreshed);
+      } on Object {
+        // best effort: without the write there are just no clocks yet
+      }
+    }
     return batch;
   }
 }

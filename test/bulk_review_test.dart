@@ -27,14 +27,10 @@ void main() {
 
   FakeApi api(List<String> pgns) => FakeApi({
     '/api/user/ply_tester': (_) => json({'username': 'Ply_Tester'}),
-    '/api/games/user/ply_tester': (_) =>
-        HttpReply(200, pgns.join('\n\n')),
+    '/api/games/user/ply_tester': (_) => HttpReply(200, pgns.join('\n\n')),
   });
 
-  BulkReviewer reviewer(
-    FakeApi a, {
-    bool Function()? busy,
-  }) => BulkReviewer(
+  BulkReviewer reviewer(FakeApi a, {bool Function()? busy}) => BulkReviewer(
     store: store,
     engine: () async => engine,
     depth: () => 8,
@@ -42,10 +38,7 @@ void main() {
     get: a.call,
   );
 
-  final games = [
-    lichessGame('g1', '10:00:00'),
-    lichessGame('g2', '11:00:00'),
-  ];
+  final games = [lichessGame('g1', '10:00:00'), lichessGame('g2', '11:00:00')];
 
   test('downloads, saves and reviews every game', () async {
     final r = reviewer(api(games));
@@ -160,5 +153,34 @@ void main() {
     expect(r.phase, BulkPhase.failed);
     expect(r.message, contains('another analysis'));
     expect(store.games.where((g) => g.review != null), isEmpty);
+  });
+
+  test('games saved without clocks get them on update, review kept', () async {
+    final first = reviewer(api([games.first]));
+    await first.start(ChessSite.lichess, 'Ply_Tester', 10);
+    final before = store.games.single;
+    expect(before.game.clocks, isEmpty);
+    expect(before.review?.complete, isTrue);
+
+    final withClocks = games.first.replaceFirst(
+      '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 1-0',
+      '1. e4 {[%clk 0:03:02]} e5 {[%clk 0:03:02]} 2. Nf3 {[%clk 0:03:03]} '
+          'Nc6 {[%clk 0:03:03]} 3. Bc4 {[%clk 0:03:04]} Nf6 {[%clk 0:03:03]} '
+          '1-0',
+    );
+    transport.sent.clear();
+    await reviewer(api([withClocks]))
+        .update(ChessSite.lichess, 'Ply_Tester', 10);
+    final after = store.games.single;
+    expect(after.id, before.id);
+    expect(after.game.clocks, hasLength(6));
+    expect(after.review?.complete, isTrue);
+    expect(transport.sent.where((s) => s.startsWith('go')), isEmpty);
+  });
+
+  test('a Lichess download asks for clock times', () async {
+    final a = api([games.first]);
+    await reviewer(a).start(ChessSite.lichess, 'Ply_Tester', 1);
+    expect(a.calls.any((u) => u.queryParameters['clocks'] == 'true'), isTrue);
   });
 }

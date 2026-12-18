@@ -22,7 +22,9 @@ class ChessGame {
     required this.initial,
     required List<GamePly> plies,
     Map<String, String>? headers,
+    List<Duration?>? clocks,
   }) : plies = List.unmodifiable(plies),
+       clocks = List.unmodifiable(clocks ?? const []),
        headers = Map.unmodifiable(headers ?? _defaultHeaders());
 
   factory ChessGame.standard() => ChessGame(initial: Chess.initial, plies: []);
@@ -30,6 +32,10 @@ class ChessGame {
   final Position initial;
   final List<GamePly> plies;
   final Map<String, String> headers;
+
+  /// Time left on the mover's clock after each ply (PGN `[%clk]`); empty
+  /// when the PGN has none, otherwise one entry per ply (null = missing).
+  final List<Duration?> clocks;
 
   static Map<String, String> _defaultHeaders() => {
     'Event': '?',
@@ -66,6 +72,7 @@ class ChessGame {
         GamePly(san: san, uci: uci, after: after),
       ],
       headers: headers,
+      clocks: clocks.isEmpty ? null : [...clocks.take(ply), null],
     );
   }
 
@@ -76,7 +83,7 @@ class ChessGame {
   }
 
   ChessGame withHeaders(Map<String, String> h) =>
-      ChessGame(initial: initial, plies: plies, headers: h);
+      ChessGame(initial: initial, plies: plies, headers: h, clocks: clocks);
 
   /// Result as stored in the headers, or derived from a finished final position.
   String get result {
@@ -153,6 +160,7 @@ class ChessGame {
     }
     final initial = pos;
     final plies = <GamePly>[];
+    final clocks = <Duration?>[];
     for (final node in g.moves.mainline()) {
       final move = pos.parseSan(node.san);
       if (move == null) {
@@ -162,9 +170,24 @@ class ChessGame {
       }
       final (after, san) = pos.makeSan(move);
       plies.add(GamePly(san: san, uci: standardUci(pos, move), after: after));
+      clocks.add(_clockOf(node.comments));
       pos = after;
     }
-    return ChessGame(initial: initial, plies: plies, headers: g.headers);
+    return ChessGame(
+      initial: initial,
+      plies: plies,
+      headers: g.headers,
+      // Only keep clocks when the PGN really has them.
+      clocks: clocks.any((c) => c != null) ? clocks : null,
+    );
+  }
+
+  static Duration? _clockOf(List<String>? comments) {
+    for (final c in comments ?? const <String>[]) {
+      final clk = PgnComment.fromPgn(c).clock;
+      if (clk != null) return clk;
+    }
+    return null;
   }
 
   /// Exports PGN. Optional [comments] and [nags] are keyed by ply index
@@ -179,12 +202,16 @@ class ChessGame {
     final root = PgnNode<PgnNodeData>();
     PgnNode<PgnNodeData> node = root;
     for (var i = 0; i < plies.length; i++) {
-      final c = comments?[i];
+      final clk = clocks.length > i ? clocks[i] : null;
+      final c = [
+        ?comments?[i],
+        if (clk != null) PgnComment(clock: clk).makeComment(),
+      ].join(' ');
       final n = nags?[i];
       final child = PgnChildNode(
         PgnNodeData(
           san: plies[i].san,
-          comments: c == null ? null : [c],
+          comments: c.isEmpty ? null : [c],
           nags: n == null ? null : [n],
         ),
       );

@@ -186,7 +186,7 @@ class GameFeed {
         'max': '$pageSize',
         'perfType': 'ultraBullet,bullet,blitz,rapid,classical,correspondence',
         'opening': 'true',
-        'clocks': 'false',
+        'clocks': 'true',
         'evals': 'false',
         'until': ?_until?.toString(),
       }),
