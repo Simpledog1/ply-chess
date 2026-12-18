@@ -224,6 +224,27 @@ void main() {
       expect(p.cancelled, isTrue);
     });
 
+    testWidgets('a fork is marked when it lands, its prize at the end', (
+      tester,
+    ) async {
+      final d = await findRefutation(
+        before: pos('6k1/8/8/8/1n6/8/7P/R3K3 w - - 0 1'),
+        played: mv('h2h3'),
+        knownPv: ['b4c2', 'e1d1', 'c2a1'],
+      );
+      final p = DemoPlayer(d!)..play();
+      addTearDown(p.dispose);
+      await tester.pump(const Duration(milliseconds: 230));
+      expect(p.frame.step, 1);
+      expect(
+        p.frame.marks,
+        containsAll([Square.fromName('c2'), Square.fromName('a1')]),
+      );
+      await tester.pump(const Duration(seconds: 3));
+      expect(p.done, isTrue);
+      expect(p.frame.marks, [Square.fromName('a1')]);
+    });
+
     testWidgets('reduced motion jumps to the final frame without timers', (
       tester,
     ) async {

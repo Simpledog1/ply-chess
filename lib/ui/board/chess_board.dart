@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
@@ -61,6 +62,7 @@ class ChessBoard extends StatefulWidget {
     this.arrows = const [],
     this.showCoordinates = true,
     this.badge,
+    this.marks = const [],
     this.onBlocked,
     this.shapes = const [],
     this.onShape,
@@ -82,6 +84,10 @@ class ChessBoard extends StatefulWidget {
 
   /// Optional small marker drawn on a square (e.g. move classification).
   final (Square, Widget)? badge;
+
+  /// Squares to call out, each with its colour: the captured piece, the
+  /// forked targets, the mated king. Drawn as a tint with a ring.
+  final List<(Square, Color)> marks;
 
   /// Told why when a piece can't be moved: it is the other side's turn, or
   /// the game is over.
@@ -319,6 +325,7 @@ class _ChessBoardState extends State<ChessBoard>
                 dark: colors?.dark ?? BoardColors.dark,
                 lastMove: widget.lastMove,
                 lastMoveColor: widget.lastMoveColor ?? BoardColors.lastMove,
+                marks: widget.marks,
                 selected: shown,
                 dests: shown == null ? const {} : (_dests[shown] ?? const {}),
                 occupied: (s) => pos.board.pieceAt(s) != null,
@@ -539,6 +546,7 @@ class _SquaresPainter extends CustomPainter {
     required this.dark,
     required this.lastMove,
     required this.lastMoveColor,
+    required this.marks,
     required this.selected,
     required this.dests,
     required this.occupied,
@@ -553,6 +561,7 @@ class _SquaresPainter extends CustomPainter {
   final Color dark;
   final (Square, Square)? lastMove;
   final Color lastMoveColor;
+  final List<(Square, Color)> marks;
   final Square? selected;
   final Set<Square> dests;
   final bool Function(Square) occupied;
@@ -579,6 +588,17 @@ class _SquaresPainter extends CustomPainter {
       for (final s in [lm.$1, lm.$2]) {
         canvas.drawRect(rect(s), Paint()..color = lastMoveColor);
       }
+    }
+    for (final (s, c) in marks) {
+      final r = rect(s);
+      canvas.drawRect(r, Paint()..color = c.withValues(alpha: 0.4));
+      canvas.drawRect(
+        r.deflate(sq * 0.05),
+        Paint()
+          ..color = c
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = sq * 0.08,
+      );
     }
     if (selected != null) {
       canvas.drawRect(rect(selected!), Paint()..color = BoardColors.selected);
@@ -675,6 +695,7 @@ class _SquaresPainter extends CustomPainter {
       old.dark != dark ||
       old.lastMove != lastMove ||
       old.lastMoveColor != lastMoveColor ||
+      !listEquals(old.marks, marks) ||
       old.selected != selected ||
       old.dests != dests ||
       old.check != check ||

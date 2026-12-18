@@ -225,6 +225,8 @@ class DemoPlayer extends ChangeNotifier {
       _positions[i + 1],
       lastMove: _squares(demo.moves[i]),
       step: i + 1,
+      // A fork is seen the moment it lands; the end shows what it wins.
+      marks: i == 0 ? demo.why.involved : const [],
     );
     _tell();
     _timer = Timer(dwell, () => _arrow(i + 1));
@@ -236,7 +238,7 @@ class DemoPlayer extends ChangeNotifier {
     _frame = DemoFrame(
       _positions[played],
       lastMove: played == 0 ? null : _squares(demo.moves[played - 1]),
-      marks: demo.why.marks,
+      marks: [?demo.why.decisive],
       step: played,
     );
     _tell();
