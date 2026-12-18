@@ -69,6 +69,14 @@ NormalMove wrongMoveIn(PuzzleSession s) {
   throw StateError('No wrong move available');
 }
 
+/// Waits until [ok] holds, instead of sleeping a fixed time: the controller's
+/// timers are real, and a busy machine runs them late.
+Future<void> until(bool Function() ok) async {
+  for (var i = 0; i < 1000 && !ok(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
+
 /// Plays the solver's own solution through the controller.
 Future<void> solve(TrainingController c) async {
   final s = c.session!;
@@ -495,7 +503,7 @@ void main() {
         expect(c.play(right), MoveVerdict.ignored);
         expect(s.solver.wrongMoves, 1); // the ignored move is not counted
         // Then taken back: the real position is untouched.
-        await Future<void>.delayed(const Duration(milliseconds: 80));
+        await until(() => !s.busy);
         expect(s.busy, isFalse);
         expect(s.shownPosition, isNull);
         expect(s.boardPosition.fen, start);
@@ -515,7 +523,7 @@ void main() {
         final s = c.session!;
         for (var i = 0; i < 3; i++) {
           expect(c.play(wrongMoveIn(s)), MoveVerdict.wrong);
-          await Future<void>.delayed(const Duration(milliseconds: 80));
+          await until(() => !s.busy);
         }
         await solve(c);
         final a = c.profile!.calibration.single;
@@ -548,7 +556,7 @@ void main() {
         expect(s.message, 'Incorrect move. Here is the solution.');
         expect(s.boardPosition.fen, s.solver.start.play(wrong).fen);
         expect(s.over, isTrue); // recorded as not solved straight away
-        await Future<void>.delayed(const Duration(milliseconds: 60));
+        await until(() => s.feedback == MoveFeedback.solution);
         expect(s.feedback, MoveFeedback.solution);
         for (var i = 0; i < 100 && s.busy; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 5));
