@@ -25,8 +25,10 @@ implementation as it is, for maintainers.
 The chess rules (legality, FEN, SAN, castling, en passant, promotion) come
 from `dartchess`, the board is Ply's `ChessBoard`, and moves are compared as
 normalized UCI with `standardUci`, the same helpers the game analyser uses.
-Stockfish is not used by training: every puzzle comes with a verified
-solution.
+Stockfish does not check puzzle answers: every puzzle comes with a verified
+solution. It is used only to show why a wrong move fails (`refutation.dart`,
+one short search after the move, never while a review owns the engine) and to
+grade Habit drill answers.
 
 ## Puzzle source and licensing
 

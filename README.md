@@ -23,7 +23,9 @@ is no account to create and nothing to pay.
 - 🔀 **Try "what if?":** move a piece and find out whether your idea works
 - 🧩 **Train tactics:** solve the same puzzles three times until you see them instantly
 - 🔁 **Learn from your own blunders:** they come back as puzzles until you stop repeating them
-- 📖 **Practise openings and endings:** drill the openings you really play, and textbook endgames against Stockfish
+- 🧠 **Fix your habits:** Insights names what keeps going wrong, and a short drill on your own positions helps you stop
+- 👀 **See why a move fails:** a wrong move plays out on the board, with a plain sentence saying why
+- 📖 **Practise openings and endings:** drill the openings you really play, and endgames against Stockfish
 - 📚 **Study:** short lessons with positions to solve, plus your own PGN studies
 - 🔒 **Private:** your analysis stays on your PC; no account, no tracking
 
@@ -69,9 +71,13 @@ unchanged.
 you, choose your own: how many puzzles, how hard, which themes.
 
 **Insights.** Patterns across the games you have reviewed. Type your Lichess or
-Chess.com name once and Ply downloads and reviews your recent games for you;
-a recurring weakness has a **Train this** button that opens matching puzzles. This example has
-only one game, so Ply says it needs more before naming a weakness.
+Chess.com name once and Ply downloads and reviews your recent games for you.
+Ply looks for 13 habits, such as releasing tension early, pushing pawns in
+front of your king or ignoring threats, and only names one when there is enough
+evidence. A habit has a **Fix** button for a short drill on positions from your
+games, and a recurring weakness has a **Train this** button that opens matching
+puzzles. This example has only one game, so Ply says it needs more before
+naming a weakness.
 
 ![The Insights page after one reviewed game](docs/screenshots/desktop_insights.png)
 
@@ -116,6 +122,9 @@ that patterns become second nature.
 - Solve the set three times. Ply tracks accuracy, time and streaks.
 - Use hints when stuck, or **give up** to see the solution, then analyse the
   puzzle on the board.
+- When you play a wrong move, Ply shows on the board why it fails: the
+  opponent's best reply slides in with an arrow and a short sentence names what
+  you lose. Click the board, or press Esc or Space, to go back to your turn.
 - Mistakes and blunders from games you analyse become puzzles too, and come
   back at growing intervals until you get them right.
 - About 7,900 puzzles are included, and you can download more.
@@ -128,8 +137,11 @@ drills.
 
 ### Openings and endings
 - **Opening trainer:** practise the openings from your own games and see where
-  you leave known theory.
-- **Endgame drills:** play textbook endings against Stockfish.
+  you leave known theory. It works offline from the games saved on your PC.
+- **Endgame drills:** play endings against Stockfish in six groups
+  (Checkmates, Pawn, Rook, Minor piece, Queen and Imbalances), more than 100
+  positions in all. You either win or hold the draw, and your progress is
+  saved on this PC.
 
 ![The Lucena position, ready to be played against Stockfish](docs/screenshots/endgame.png)
 
@@ -143,6 +155,17 @@ Turn on **local history** to keep reviewed games, search them, and let
 **Insights** point out mistakes that keep coming back. History is off until
 you switch it on; **Review my games** and the Insights set-up switch it on for
 you because they save the games they review.
+
+- **Habit drills:** a short drill on positions from your own games where a
+  habit happened. A move passes if it is Stockfish's choice, or close to it and
+  not the habit again. A right move gets a green tick and a chime; a wrong
+  move is played out on the board so you see why. Rushed positions start with a
+  five second **Think first** pause.
+- **Quick fix:** 12 puzzles for a habit, without touching your collection or
+  rating.
+- **Focus:** pin a habit and see how it changes over your next games.
+- Prefer to work it out yourself? Turn off **Demonstrate why wrong moves fail**
+  in Settings, and a **Why?** button shows it only when you ask.
 
 ### Make it yours
 Light or dark theme, four board colours, and sounds for moves, captures,
@@ -232,9 +255,10 @@ find public games, and you can skip it and open PGN files.
 
 **Do I need to install Stockfish?** No, it is included.
 
-**Does it work offline?** Analysis, PGN files, training and lessons work
-without internet. Loading games, new player profiles and downloading more
-puzzles need it.
+**Does it work offline?** Analysis, PGN files, training, habit drills, endgame
+drills, the Opening trainer (from your saved games) and lessons work without
+internet. Loading games, new player profiles and downloading more puzzles need
+it.
 
 **Where are my games kept?** On your PC, in `%APPDATA%\Simpledog1\Ply` (paste
 that into File Explorer's address bar). Games are kept only if you turn on

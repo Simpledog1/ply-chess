@@ -10,7 +10,7 @@ import 'import_export.dart' show snack;
 import 'services.dart';
 import 'sound_settings.dart';
 
-const appVersion = '1.8.0';
+const appVersion = '1.9.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});

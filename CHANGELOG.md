@@ -1,8 +1,57 @@
 # Changelog
 
-## Unreleased
+## 1.9.0 — Fix your habits, and see why a move fails
+
+### Added
+- **See why a wrong move fails:** in Habit drill, Your blunders, puzzles,
+  Quick fix and the Library lessons, a wrong move now plays out on the board.
+  The opponent's best reply slides in with an arrow, the piece that is lost or
+  the king that is mated is marked, and one plain sentence says why, such as
+  "Walks into a fork winning your Rook." It takes about half a second a move.
+  Click the board, press Esc or Space, or press **Try again** to stop it and
+  go back to your turn. **Show best move** plays the better line. It is worked
+  out on your PC from Stockfish and the board; nothing is sent anywhere, and
+  it is skipped while a review is using the engine. A new Settings switch,
+  **Demonstrate why wrong moves fail**, turns the automatic playback off; a
+  **Why?** button then plays it when you ask.
+- **Habit drills:** a habit in Insights opens a short drill on positions from
+  your own games where it happened. Quiet positions have several good moves,
+  so a move passes if it is Stockfish's choice, or within 3 points of it and
+  not the habit again; a fine move that repeats the habit gets one free retry.
+  Rushed positions start with a five second **Think first** pause (**Skip
+  wait**). A right move shows a green tick and the puzzle chime, a wrong one a
+  red cross, a shake and the demonstration above. There is a Hint, Try again,
+  Give up and Analyse position, and a row of dots shows how the drill is going.
+  Missed positions join your blunders.
+- **Quick fix:** 12 matching puzzles for a habit. It never changes your
+  collection, rating or cycles.
+- **Smarter Insights:** Ply now looks for 13 habits, for example releasing
+  tension early, pushing pawns in front of your king, a king left in the
+  centre, a passive king in endgames and ignoring threats. Each is compared
+  with your other moves in similar positions, and is only named when there is
+  enough evidence. Games with clock times (Lichess downloads keep them) also
+  show rushing critical moves and time-trouble mistakes. Pin a habit as your
+  focus to see how it changes. Some habits link to the Opening trainer, which
+  works offline from your saved games, or to a matching endgame drill.
+- **More endgame drills:** six groups (Checkmates, Pawn, Rook, Minor piece,
+  Queen and Imbalances) with 29 topics and more than 100 positions, each
+  checked with Stockfish. You either win or hold the draw, and your progress
+  is saved on this PC. This replaces the seven textbook endings.
+- **Analysis:** right-drag draws arrows and circles on the board, the mouse
+  wheel steps through moves, and a blocked piece says why. Hover the evaluation
+  graph to see the move.
+- **Smaller additions:** analyse a finished puzzle on its own board, analyse
+  from any section and go back to it, a speaker button to mute puzzle sounds,
+  a labelled study board, the Board drills as separate pages, and a history
+  banner you can hide.
 
 ### Changed
+- **Look:** a calmer, flat desktop design with neutral greys, a narrower
+  navigation rail, Training in pages behind a hover menu, one move-feedback
+  strip and a quieter Game Analysis panel, new Insights charts and a new
+  knight logo. Light mode is crisper: stronger panel edges and selected
+  segments, a framed evaluation bar, and move colours dark enough to read
+  easily.
 - **License:** Ply's own code is now offered under the GNU GPL version 3 or
   later, credited to Simpledog1 (see `LICENSE` and `NOTICE`). Versions up to
   1.8.0 stay available under the MIT License they were released with.
