@@ -27,7 +27,7 @@ void main() {
             '${theme.name}_${sfx.name}.wav',
             wavFor(theme, sfx),
           );
-          backend.play(s, 0);
+          backend.play(s, 0, speed: 1.02);
         }
       }
     },

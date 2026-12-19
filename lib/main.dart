@@ -58,6 +58,7 @@ Future<void> main() async {
     hashMb: settings.hashMb,
   );
   final sound = SoundService(settings, SoloudBackend());
+  unawaited(sound.preload());
   final profiles = ProfileStore(dir);
   await profiles.load();
   final blunders = BlunderStore(dir);

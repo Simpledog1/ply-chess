@@ -31,9 +31,13 @@ class FakeAudio implements AudioBackend {
     return name;
   }
 
+  final speeds = <double>[];
+
   @override
-  void play(Object sound, double volume) =>
-      played.add((sound as String, volume));
+  void play(Object sound, double volume, {double speed = 1}) {
+    played.add((sound as String, volume));
+    speeds.add(speed);
+  }
 
   List<String> get names => [
     for (final p in played) p.$1.split('_').last.replaceAll('.wav', ''),
@@ -145,6 +149,28 @@ void main() {
     settings.mutedSounds = {SoundCategory.puzzles, SoundCategory.moves};
     await sound.play(Sfx.correct, after: Sfx.capture);
     expect(audio.names, ['capture', 'correct']);
+  });
+
+  test('pieces vary slightly in speed; signals never do', () async {
+    for (var i = 0; i < 20; i++) {
+      await sound.play(Sfx.move);
+      await sound.play(Sfx.check);
+      await sound.play(Sfx.correct, after: Sfx.move);
+    }
+    final moves = [for (var i = 0; i < 60; i += 3) audio.speeds[i]];
+    expect(moves.every((s) => s >= 0.97 && s <= 1.03), isTrue);
+    expect(moves.toSet().length, greaterThan(10));
+    for (var i = 0; i < 60; i++) {
+      if (i % 3 != 0) expect(audio.speeds[i], 1);
+    }
+  });
+
+  test('preload builds every sound of the theme once', () async {
+    await sound.preload();
+    expect(audio.loaded, hasLength(Sfx.values.length));
+    await sound.play(Sfx.mate);
+    expect(audio.loaded, hasLength(Sfx.values.length));
+    expect(audio.played, hasLength(1));
   });
 
   test('Board check rings and mate keeps falling after a move is over', () {
