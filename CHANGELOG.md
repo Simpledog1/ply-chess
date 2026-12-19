@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **New Board sounds:** pieces are crisper, with the recording's hiss, rumble
+  and 20 ms of leading silence removed. Capture, castling, promotion, check,
+  checkmate, draw and puzzle feedback each have their own redesigned sound.
+  Checkmate is a king toppling over.
+- Every sound in every theme is set to a measured loudness, so checkmate and
+  puzzle chimes no longer jump out and switching theme no longer changes the
+  volume.
+- Puzzle and lesson verdicts now let you hear your own move land first.
+- Lower delay: the audio device stays awake between moves, uses a smaller
+  buffer and builds sounds at startup. Interrupted sounds fade, not click.
+
+### Added
+- Sounds for the opening trainer's replies, stepping through engine lines,
+  and an endgame move that throws the result away.
+
 ## 1.9.0 — Fix your habits, and see why a move fails
 
 ### Added
