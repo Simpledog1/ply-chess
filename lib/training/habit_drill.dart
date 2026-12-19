@@ -86,7 +86,7 @@ class HabitDrill extends ChangeNotifier {
   final VoidCallback? onComplete;
 
   /// Plays the answer sounds; silent when null (tests).
-  final void Function(Sfx)? sound;
+  final void Function(Sfx, {Sfx? after})? sound;
 
   /// Searches the line that punishes a move with no stored line (the game
   /// move of a position saved before lines were kept); null: engine busy.
@@ -185,8 +185,8 @@ class HabitDrill extends ChangeNotifier {
     demo = null;
   }
 
-  void _sound(Sfx s) {
-    sound?.call(s);
+  void _sound(Sfx s, {Sfx? after}) {
+    sound?.call(s, after: after);
   }
 
   /// Ends the "Think first" wait (it ran out, or the player skipped it).
@@ -331,7 +331,10 @@ class HabitDrill extends ChangeNotifier {
     feedback = isLast ? MoveFeedback.solved : MoveFeedback.correct;
     feedbackId++;
     demo = continuation(shown!, followPv);
-    _sound(isLast ? Sfx.solved : Sfx.correct);
+    _sound(
+      isLast ? Sfx.solved : Sfx.correct,
+      after: pieceSound(position, move),
+    );
     final first = _wrongHere == 0 && !_hinted;
     outcomes[index] = first ? DrillMark.right : DrillMark.helped;
     if (first) right++;
@@ -366,7 +369,10 @@ class HabitDrill extends ChangeNotifier {
                   explainWrongMove(position, move, const [], habit: item.habit))
               .text;
     }
-    _sound(Sfx.wrong);
+    _sound(
+      Sfx.wrong,
+      after: move == null ? null : pieceSound(position, move),
+    );
     outcomes[index] = DrillMark.missed;
     if (_wrongHere++ == 0) {
       wrong++;

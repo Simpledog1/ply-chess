@@ -114,7 +114,7 @@ class _LessonReaderState extends State<_LessonReader> {
     _mark = (move.from, move.to);
     switch (verdict) {
       case MoveVerdict.correct:
-        unawaited(sound?.play(Sfx.correct));
+        unawaited(sound?.play(Sfx.correct, after: pieceSound(before, move)));
         _fb = MoveFeedback.correct;
         _message = 'Correct! Keep going.';
         _reply = Timer(const Duration(milliseconds: 450), () {
@@ -128,13 +128,13 @@ class _LessonReaderState extends State<_LessonReader> {
           unawaited(sound?.play(moveSound(before, next)));
         });
       case MoveVerdict.solved:
-        unawaited(sound?.play(Sfx.solved));
+        unawaited(sound?.play(Sfx.solved, after: pieceSound(before, move)));
         _fb = MoveFeedback.solved;
         _message = 'Solved!';
         final settings = Services.of(context).settings;
         unawaited(settings.update((x) => x.libraryDone.add(s.puzzle.id)));
       case MoveVerdict.wrong:
-        unawaited(sound?.play(Sfx.wrong));
+        unawaited(sound?.play(Sfx.wrong, after: pieceSound(before, move)));
         _fb = MoveFeedback.wrong;
         _shown = before.play(move);
         _wrong = (before, move);

@@ -234,8 +234,9 @@ class AnalysisController extends ChangeNotifier {
     p = p.clamp(0, line.length);
     if (p == ply && preview == null) return;
     final moved = p != ply;
+    final back = p < ply;
     ply = p;
-    if (moved) _stepSound();
+    if (moved) _stepSound(back: back);
     checkError = null;
     _clearPreview();
     notifyListeners();
@@ -244,7 +245,13 @@ class AnalysisController extends ChangeNotifier {
 
   /// The sound of the move that led to the shown position, so stepping
   /// through a game with the arrow keys sounds like playing it.
-  void _stepSound() {
+  /// Stepping back is only a piece returning, so it never re-announces a
+  /// capture or a check.
+  void _stepSound({bool back = false}) {
+    if (back) {
+      unawaited(sound?.play(Sfx.move));
+      return;
+    }
     if (ply == 0) return;
     final m = Move.parse(line.plies[ply - 1].uci);
     if (m == null) return;
@@ -297,6 +304,7 @@ class AnalysisController extends ChangeNotifier {
     if (next == null) return null;
     _followReview = false;
     var sfx = moveSound(position, move);
+    Sfx? lead;
     final r = retry;
     if (r != null && r.awaitingMove) {
       if (position.makeSan(move).$2 != r.current.bestSan) {
@@ -309,8 +317,9 @@ class AnalysisController extends ChangeNotifier {
       r.phase = RetryPhase.solved;
       r.found++;
       sfx = Sfx.correct;
+      lead = pieceSound(position, move);
     }
-    unawaited(sound?.play(sfx));
+    unawaited(sound?.play(sfx, after: lead));
     if (!freePlay) {
       _setLine(next, ply + 1);
       return null;
@@ -892,7 +901,14 @@ class AnalysisController extends ChangeNotifier {
 
   void previewStep(int delta) {
     if (preview == null) return;
+    final from = previewIndex;
     previewIndex = (previewIndex + delta).clamp(0, preview!.length - 1);
+    if (previewIndex < from) unawaited(sound?.play(Sfx.move));
+    if (previewIndex > from) {
+      // previewIndex is at least 1 here, having just moved forward.
+      final m = Move.parse(previewUcis![previewIndex])!;
+      unawaited(sound?.play(moveSound(preview![previewIndex - 1], m)));
+    }
     notifyListeners();
   }
 

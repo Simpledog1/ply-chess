@@ -179,7 +179,14 @@ class _EndgameScreenState extends State<EndgameScreen> {
       final r = await _search(game, const Duration(milliseconds: 600));
       if (!_current(game, rev)) return;
       final best = r.bestMove == null ? null : Move.parse(r.bestMove!);
-      if (r.best != null) game.judge(r.best!.eval);
+      if (r.best != null) {
+        final running = !game.over;
+        game.judge(r.best!.eval);
+        // The engine just saw that the player's move threw the result away.
+        if (running && game.over) {
+          unawaited(_services!.sound?.play(Sfx.wrong));
+        }
+      }
       setState(() {
         if (game.over) return;
         if (best is NormalMove) {

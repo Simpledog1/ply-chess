@@ -45,7 +45,7 @@ Future<void> openHabitDrill(
     fetch: free ? s.refuter : null,
     cancelSearch: s.engine.stop,
     blunders: s.training.blunders,
-    sound: (x) => unawaited(s.sound?.play(x)),
+    sound: (x, {after}) => unawaited(s.sound?.play(x, after: after)),
     onComplete: () {
       final h = items.first.habit;
       if (h != null) s.focus?.drillDone(h);

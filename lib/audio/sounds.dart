@@ -48,6 +48,12 @@ Sfx moveSound(Position before, Move move) {
   if (after.isCheckmate) return Sfx.mate;
   if (after.isStalemate || after.isInsufficientMaterial) return Sfx.draw;
   if (after.isCheck) return Sfx.check;
+  return pieceSound(before, move);
+}
+
+/// Only what the hand did (move, capture, castle, promote), whatever it led
+/// to. Plays under puzzle feedback, which gives the verdict itself.
+Sfx pieceSound(Position before, Move move) {
   if (move is! NormalMove) return Sfx.move;
   if (move.promotion != null) return Sfx.promote;
   final piece = before.board.pieceAt(move.from);

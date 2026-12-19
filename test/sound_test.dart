@@ -137,6 +137,16 @@ void main() {
     }
   });
 
+  test('a muted category drops out of a pair', () async {
+    settings.mutedSounds = {SoundCategory.puzzles};
+    await sound.play(Sfx.correct, after: Sfx.capture);
+    settings.mutedSounds = {SoundCategory.moves};
+    await sound.play(Sfx.correct, after: Sfx.capture);
+    settings.mutedSounds = {SoundCategory.puzzles, SoundCategory.moves};
+    await sound.play(Sfx.correct, after: Sfx.capture);
+    expect(audio.names, ['capture', 'correct']);
+  });
+
   test('Board check rings and mate keeps falling after a move is over', () {
     // Share of a sound's energy that comes after its first 100 ms.
     double late(Sfx sfx) {
@@ -279,7 +289,14 @@ void main() {
     t.play(Move.parse('f7f8')!);
     await wait();
     // The reply e8-d8 is an ordinary move out of check.
-    expect(audio.names, ['hint', 'wrong', 'correct', 'move', 'solved']);
+    // Your own move is heard under each verdict (b4, e6, then the winning move).
+    expect(audio.names, [
+      'hint',
+      'move+wrong',
+      'move+correct',
+      'move',
+      'move+solved',
+    ]);
     // Let the attempt reach the disk before the folder is removed.
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });

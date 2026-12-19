@@ -34,7 +34,7 @@ void main() {
 
   HabitDrill drill(int positions) => HabitDrill([
     for (var i = 0; i < positions; i++) withPv(),
-  ], sound: (x) => unawaited(sound.play(x)));
+  ], sound: (x, {after}) => unawaited(sound.play(x, after: after)));
 
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 20));
@@ -51,7 +51,7 @@ void main() {
     d.next();
     await d.play(mv('b1d2'));
     await settle();
-    expect(audio.names, ['hint', 'wrong', 'correct', 'solved']);
+    expect(audio.names, ['hint', 'move+wrong', 'move+correct', 'move+solved']);
   });
 
   test(
@@ -61,7 +61,8 @@ void main() {
       final d = drill(1);
       await d.play(mv('b1d2'));
       await settle();
-      expect(audio.played, isEmpty);
+      expect(audio.names, ['move']);
+      audio.played.clear();
       // The master switch silences everything.
       settings.mutedSounds.clear();
       settings.soundOn = false;

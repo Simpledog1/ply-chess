@@ -198,7 +198,8 @@ class TrainingController extends ChangeNotifier {
   /// Silent when null (tests).
   final SoundService? sound;
 
-  void _sound(Sfx s) => unawaited(sound?.play(s));
+  void _sound(Sfx s, {Sfx? after}) =>
+      unawaited(sound?.play(s, after: after));
 
   TrainingProfile? get profile => store.profile;
   TrainingCollection? get active => store.active;
@@ -451,7 +452,7 @@ class TrainingController extends ChangeNotifier {
         s.feedback = MoveFeedback.correct;
         s.message = 'Correct! Keep going.';
         s.busy = true;
-        _sound(Sfx.correct);
+        _sound(Sfx.correct, after: pieceSound(before, move));
         _later(s, replyDelay, () {
           final before = s.solver.position;
           final replyMove = Move.parse(s.puzzle.moves[s.solver.index])!;
@@ -465,7 +466,7 @@ class TrainingController extends ChangeNotifier {
         s.message = s.solver.firstTryCorrect
             ? 'Puzzle solved!'
             : 'Puzzle solved (with help).';
-        _sound(Sfx.solved);
+        _sound(Sfx.solved, after: pieceSound(before, move));
         _finish(s);
       case MoveVerdict.wrong:
         _showWrong(s, before, move, expectedUci);
@@ -503,7 +504,7 @@ class TrainingController extends ChangeNotifier {
     s.shownMove = s.solver.tried.last;
     s.lastWrong = (before, move, s.solver.tried.last, expectedUci);
     s.busy = true;
-    _sound(Sfx.wrong);
+    _sound(Sfx.wrong, after: pieceSound(before, move));
   }
 
   void _takeBack(PuzzleSession s) {

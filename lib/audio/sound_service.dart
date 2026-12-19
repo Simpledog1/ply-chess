@@ -59,44 +59,63 @@ class SoundService {
   final AudioBackend backend;
   final DateTime Function() _now;
 
-  final _loaded = <(SoundTheme, Sfx), Future<Object>>{};
-  Sfx? _last;
+  final _loaded = <(SoundTheme, Sfx, Sfx?), Future<Object>>{};
+  (Sfx, Sfx?)? _last;
   DateTime? _lastAt;
   int _request = 0;
 
   /// The same sound twice within this time is one event reported twice.
   static const dedupe = Duration(milliseconds: 60);
 
-  Future<void> play(Sfx sfx) async {
-    if (!settings.soundOn || settings.mutedSounds.contains(sfx.category)) {
-      return;
+  /// Plays [sfx]; with [after], that sound first and [sfx] right behind it
+  /// (see [synthesize]). A muted category drops out of the pair.
+  Future<void> play(Sfx sfx, {Sfx? after}) async {
+    if (!settings.soundOn) return;
+    bool heard(Sfx s) => !settings.mutedSounds.contains(s.category);
+    if (after != null && !heard(after)) after = null;
+    if (!heard(sfx)) {
+      if (after == null) return;
+      sfx = after;
+      after = null;
     }
     final now = _now();
-    if (sfx == _last && now.difference(_lastAt!) < dedupe) return;
-    _last = sfx;
+    if ((sfx, after) == _last && now.difference(_lastAt!) < dedupe) return;
+    _last = (sfx, after);
     _lastAt = now;
-    await _emit(settings.soundTheme, sfx);
+    await _emit(settings.soundTheme, sfx, after);
   }
 
   /// Plays [sfx] of [theme] from Settings, even for a muted category.
   Future<void> preview(SoundTheme theme, Sfx sfx) async {
-    if (settings.soundOn) await _emit(theme, sfx);
+    if (settings.soundOn) await _emit(theme, sfx, null);
   }
 
-  Future<void> _emit(SoundTheme theme, Sfx sfx) async {
+  Future<Object> _load(SoundTheme theme, Sfx sfx, Sfx? after) async {
+    final key = (theme, sfx, after);
+    try {
+      return await _loaded.putIfAbsent(key, () {
+        final lead = after == null ? '' : '${after.name}+';
+        return backend.load(
+          '${theme.name}_$lead${sfx.name}.wav',
+          wavFor(theme, sfx, after: after),
+        );
+      });
+    } catch (_) {
+      _loaded.remove(key); // try again next time
+      rethrow;
+    }
+  }
+
+  Future<void> _emit(SoundTheme theme, Sfx sfx, Sfx? after) async {
     final request = ++_request;
     try {
-      final sound = await _loaded.putIfAbsent(
-        (theme, sfx),
-        () => backend.load('${theme.name}_${sfx.name}.wav', wavFor(theme, sfx)),
-      );
+      final sound = await _load(theme, sfx, after);
       // A newer sound was asked for while this one loaded: skip it.
       if (request != _request || !settings.soundOn) return;
       backend.play(sound, settings.soundVolume * settings.effectVolume);
     } catch (e) {
-      // No audio device or a failed load: stay silent, try again next time.
+      // No audio device or a failed load: stay silent.
       debugPrint('Ply audio: could not play ${sfx.name}: $e');
-      _loaded.remove((theme, sfx));
     }
   }
 }

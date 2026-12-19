@@ -139,10 +139,22 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
   void _move(NormalMove m) {
     final before = _drill!.position;
     final right = _drill!.play(m);
-    unawaited(
-      Services.of(context).sound
-          ?.play(right ? moveSound(before, m) : Sfx.wrong),
-    );
+    final sound = Services.of(context).sound;
+    if (!right) {
+      unawaited(sound?.play(Sfx.wrong));
+    } else {
+      // The drill has already answered: play your move, then the reply.
+      final mine = moveSound(before, m);
+      final between = before.play(m);
+      final reply = _drill!.position.fen == between.fen
+          ? null
+          : _drill!.lastMove;
+      unawaited(
+        reply == null
+            ? sound?.play(mine)
+            : sound?.play(moveSound(between, reply), after: mine),
+      );
+    }
     setState(() {});
   }
 

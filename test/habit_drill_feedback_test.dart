@@ -42,7 +42,11 @@ void main() {
   setUp(() => heard = []);
 
   HabitDrill drill(List<HabitPosition> items, {MoveEvaluator? evaluate}) =>
-      HabitDrill(items, evaluate: evaluate, sound: heard.add);
+      HabitDrill(
+        items,
+        evaluate: evaluate,
+        sound: (x, {after}) => heard.add(x),
+      );
 
   test('the best move stays on the board, green, with the correct sound', () async {
     final d = drill([withPv(), withPv()]);

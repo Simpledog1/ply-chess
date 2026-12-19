@@ -61,9 +61,9 @@ void main() {
     await settle(2);
     a.goTo(1);
     await settle(2);
-    a.goTo(0); // the start position has no move to sound
+    a.goTo(0); // taking moves back only sounds a piece returning
     await settle(2);
-    expect(audio.names, ['capture', 'move']);
+    expect(audio.names, ['capture', 'move', 'move']);
   });
 
   test('the board follows the position being analysed', () async {
@@ -137,7 +137,7 @@ void main() {
       expect(a.hidesAnswer, isFalse);
       expect(a.ply, 3);
       await settle(2);
-      expect(audio.names, ['wrong', 'correct']);
+      expect(audio.names, ['wrong', 'move+correct']);
       a.retryNext();
       expect(a.retry!.finished, isTrue);
       a.exitRetry();
