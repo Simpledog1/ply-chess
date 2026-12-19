@@ -24,6 +24,7 @@ import '../insights_charts.dart';
 import '../opening_trainer_screen.dart';
 import '../services.dart';
 import '../../theme/ply_theme.dart';
+import '../../theme/widgets.dart';
 
 part 'training_progress.dart';
 part 'training_solve.dart';

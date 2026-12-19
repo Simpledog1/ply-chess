@@ -2,6 +2,51 @@ import 'package:flutter/material.dart';
 
 import 'ply_theme.dart';
 
+/// One square of a run of exercises (puzzles, drill positions): the outcome's
+/// colour and icon, empty while still to come, outlined when current.
+class ResultSquare extends StatelessWidget {
+  const ResultSquare({
+    super.key,
+    required this.tooltip,
+    this.outcome,
+    this.current = false,
+    this.size = 22,
+  });
+
+  final String tooltip;
+  final (Color, IconData)? outcome;
+  final bool current;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final o = outcome;
+    return Tooltip(
+      message: tooltip,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: o == null ? p.background : badgeColors(context, o.$1).$1,
+          borderRadius: BorderRadius.circular(controlRadius),
+          border: Border.all(
+            color: current ? Theme.of(context).colorScheme.primary : p.line,
+            width: current ? 2 : 1,
+          ),
+        ),
+        child: o == null
+            ? null
+            : Icon(
+                o.$2,
+                size: size * 0.68,
+                color: badgeColors(context, o.$1).$2,
+              ),
+      ),
+    );
+  }
+}
+
 /// A small clickable chip, for a move or line that can be previewed.
 class PlyChip extends StatelessWidget {
   const PlyChip({

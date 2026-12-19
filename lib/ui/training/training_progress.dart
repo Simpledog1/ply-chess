@@ -25,31 +25,13 @@ class _ResultSquare extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = PlyPalette.of(context);
     final o = attempt == null ? null : _outcome(attempt!);
-    final label =
-        'Puzzle $number: ${o?.$3 ?? (current ? 'current' : 'to come')}';
-    return Tooltip(
-      message: label,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: o == null ? p.background : badgeColors(context, o.$1).$1,
-          borderRadius: BorderRadius.circular(controlRadius),
-          border: Border.all(
-            color: current ? Theme.of(context).colorScheme.primary : p.line,
-            width: current ? 2 : 1,
-          ),
-        ),
-        child: o == null
-            ? null
-            : Icon(
-                o.$2,
-                size: size * 0.68,
-                color: badgeColors(context, o.$1).$2,
-              ),
-      ),
+    return ResultSquare(
+      tooltip:
+          'Puzzle $number: ${o?.$3 ?? (current ? 'current' : 'to come')}',
+      outcome: o == null ? null : (o.$1, o.$2),
+      current: current,
+      size: size,
     );
   }
 }

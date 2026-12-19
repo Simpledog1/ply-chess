@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../chess/chess_game.dart';
 import '../theme/ply_theme.dart';
+import '../theme/widgets.dart';
 import '../training/habit_drill.dart';
 import '../training/refutation.dart';
 import '../training/remediation.dart';
@@ -519,70 +520,36 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// One dot per position: right first time, solved with help, missed,
-/// skipped, still to come; the current one has a ring.
+/// One square per position, the same design as the puzzle result strip.
 class _DrillStrip extends StatelessWidget {
   const _DrillStrip(this.d);
   final HabitDrill d;
 
   @override
-  Widget build(BuildContext context) {
-    final p = PlyPalette.of(context);
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (var i = 0; i < d.items.length; i++)
-          Builder(
-            builder: (context) {
-              final mark = d.outcomes[i];
-              final current = i == d.index && !d.finished;
-              final color = switch (mark) {
-                DrillMark.right => feedbackGreen,
-                DrillMark.helped => feedbackAmber,
-                DrillMark.missed => feedbackRed,
-                DrillMark.skipped => p.muted,
-                DrillMark.todo => null,
-              };
-              return Tooltip(
-                message:
-                    'Position ${i + 1}: ${switch (mark) {
-                      DrillMark.right => 'right first time',
-                      DrillMark.helped => 'solved with help',
-                      DrillMark.missed => 'missed',
-                      DrillMark.skipped => 'skipped',
-                      DrillMark.todo => current ? 'now' : 'to come',
-                    }}',
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color,
-                    border: Border.all(
-                      color: current
-                          ? Theme.of(context).colorScheme.primary
-                          : (color ?? p.muted),
-                      width: current ? 2.5 : 1.5,
-                    ),
-                  ),
-                  child: current && color == null
-                      ? Center(
-                          child: Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                        )
-                      : null,
-                ),
-              );
-            },
-          ),
-      ],
+  Widget build(BuildContext context) => Wrap(
+    spacing: 4,
+    runSpacing: 4,
+    children: [
+      for (var i = 0; i < d.items.length; i++) _square(i),
+    ],
+  );
+
+  Widget _square(int i) {
+    final current = i == d.index && !d.finished;
+    final (outcome, word) = switch (d.outcomes[i]) {
+      DrillMark.right => ((feedbackGreen, Icons.check), 'right first time'),
+      DrillMark.helped => ((feedbackAmber, Icons.check), 'solved with help'),
+      DrillMark.missed => ((feedbackRed, Icons.close), 'missed'),
+      DrillMark.skipped => (
+        (const Color(0xFF888D93), Icons.skip_next),
+        'skipped',
+      ),
+      DrillMark.todo => (null, current ? 'now' : 'to come'),
+    };
+    return ResultSquare(
+      tooltip: 'Position ${i + 1}: $word',
+      outcome: outcome,
+      current: current,
     );
   }
 }
