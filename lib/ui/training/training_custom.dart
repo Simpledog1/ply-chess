@@ -23,6 +23,48 @@ Future<void> openCustomCollection(
   );
 }
 
+/// Starts a custom collection for something the player wants to practise
+/// (a weakness in Insights, a lesson's idea). [criteriaFor] gets the
+/// player's puzzle rating; null means there is nothing to build. Without a
+/// calibrated profile, or while another collection is running, a message
+/// says why and Training opens instead. [button] names the button pressed.
+void trainThemes(
+  BuildContext context,
+  CustomCriteria? Function(double estimate) criteriaFor, {
+  String button = 'Train this',
+}) {
+  final s = Services.of(context);
+  final t = s.training;
+  final prof = t.profile;
+  final messenger = ScaffoldMessenger.of(context);
+  if (prof == null || !prof.calibrated) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Set up Puzzle Training first, then come back and press $button.',
+        ),
+      ),
+    );
+    s.openTraining();
+    return;
+  }
+  if (t.active != null) {
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Finish your current collection in Training before starting '
+          'another.',
+        ),
+      ),
+    );
+    s.openTraining();
+    return;
+  }
+  final criteria = criteriaFor(prof.estimate);
+  if (criteria == null) return;
+  openCustomCollection(context, initial: criteria, onCreated: s.openTraining);
+}
+
 /// Length tags say how long a puzzle is, not what it teaches.
 const _lengthThemes = {'oneMove', 'short', 'long', 'veryLong'};
 

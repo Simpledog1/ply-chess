@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'no_engine.dart';
+import 'training_test.dart' show plan;
 
 import 'package:ply/library/learning_store.dart';
 import 'package:ply/library/lessons.dart';
@@ -164,6 +165,122 @@ void main() {
     await tester.tap(find.text('Library'));
     await tester.pump();
     expect(find.text('1 of 4 solved'), findsOneWidget);
+  });
+
+  group('Train this idea', () {
+    late Directory dir;
+    late ValueNotifier<int> tab;
+    setUp(() => dir = Directory.systemTemp.createTempSync('ply_lesson_train'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    /// The fork lesson, open, with training set up as asked.
+    Future<void> openFork(
+      WidgetTester tester, {
+      required bool profile,
+      bool active = false,
+    }) async {
+      final settings = Settings(dir);
+      final store = GameStore(dir);
+      final engine = noEngine();
+      final catalogue = PuzzleCatalogue(dir);
+      late TrainingController training;
+      // Built in real time: its save queue must not live in fake time.
+      await tester.runAsync(() async {
+        await catalogue.load(starterCsv: csv);
+        training = TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        );
+        if (profile) {
+          await training.createProfile(
+            source: RatingSource.lichess,
+            rating: 1500,
+          );
+          await training.skipCalibration();
+        }
+        if (active) await training.createCollection(plan(50));
+      });
+      tab = ValueNotifier(0);
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Services(
+          store: store,
+          settings: settings,
+          engine: engine,
+          analysis: AnalysisController(
+            engine: engine,
+            store: store,
+            settings: settings,
+          ),
+          browser: GamesBrowser(settings: settings),
+          training: training,
+          tab: tab,
+          child: const PlyApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Library'));
+      await tester.pump();
+      await tester.tap(find.text('The fork'));
+      await tester.pump();
+    }
+
+    testWidgets('without a training profile it explains and goes to Training', (
+      tester,
+    ) async {
+      await openFork(tester, profile: false);
+      await tester.ensureVisible(find.byKey(const Key('lesson-train')));
+      await tester.tap(find.byKey(const Key('lesson-train')));
+      await tester.pump();
+      expect(
+        find.text(
+          'Set up Puzzle Training first, then come back and press '
+          'Train this idea.',
+        ),
+        findsOneWidget,
+      );
+      expect(tab.value, 1);
+    });
+
+    testWidgets('with a collection already running it says so', (tester) async {
+      await openFork(tester, profile: true, active: true);
+      await tester.ensureVisible(find.byKey(const Key('lesson-train')));
+      await tester.tap(find.byKey(const Key('lesson-train')));
+      await tester.pump();
+      expect(
+        find.text(
+          'Finish your current collection in Training before starting '
+          'another.',
+        ),
+        findsOneWidget,
+      );
+      expect(tab.value, 1);
+    });
+
+    testWidgets('with a profile it opens the builder set to the idea', (
+      tester,
+    ) async {
+      await openFork(tester, profile: true);
+      await tester.ensureVisible(find.byKey(const Key('lesson-train')));
+      await tester.tap(find.byKey(const Key('lesson-train')));
+      await tester.pumpAndSettle();
+      expect(find.text('Custom collection'), findsWidgets);
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Fork'))
+            .selected,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('custom-size')))
+            .controller!
+            .text,
+        '50',
+      );
+    });
   });
 
   for (final demonstrate in [true, false]) {

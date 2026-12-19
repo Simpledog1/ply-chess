@@ -13,10 +13,12 @@ import '../../training/puzzle.dart';
 import '../../training/puzzle_solver.dart';
 import '../../training/refutation.dart';
 import '../../training/training_controller.dart' show MoveFeedback;
+import '../../training/weakness_themes.dart';
 import '../board/chess_board.dart';
 import '../board/feedback_board.dart';
 import '../import_export.dart' show snack;
 import '../services.dart';
+import '../training/training_screen.dart' show trainThemes;
 import '../../theme/ply_theme.dart';
 
 part 'lesson_reader.dart';

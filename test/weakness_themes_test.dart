@@ -1,7 +1,41 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/training/custom_collection.dart';
 import 'package:ply/training/weakness_themes.dart';
 
 void main() {
+  group('criteriaForThemes', () {
+    test('asks for 50 puzzles from 200 below to 100 above, to 50', () {
+      final c = criteriaForThemes({'fork'}, 1500);
+      expect(c.size, 50);
+      expect(c.minRating, 1300);
+      expect(c.maxRating, 1600);
+      expect(c.themes, {'fork'});
+    });
+
+    test('stays inside the rating bounds', () {
+      expect(criteriaForThemes({'fork'}, 450).minRating, 400);
+      expect(criteriaForThemes({'fork'}, 3300).maxRating, 3200);
+    });
+
+    test('keeps the size inside the collection limits', () {
+      expect(criteriaForThemes({'fork'}, 1500, size: 5).size, 10);
+      expect(criteriaForThemes({'fork'}, 1500, size: 5000).size, 1000);
+    });
+
+    test('a weakness uses the same rule', () {
+      expect(criteriaForWeakness('Unknown', 1500), isNull);
+      final c = criteriaForWeakness('Tactics', 1500)!;
+      final d = criteriaForThemes(themesForWeakness('Tactics'), 1500);
+      expect((c.size, c.minRating, c.maxRating, c.themes), (
+        d.size,
+        d.minRating,
+        d.maxRating,
+        d.themes,
+      ));
+      expect(CustomCriteria.minSize, 10);
+    });
+  });
+
   test('each Insights weakness maps to its puzzle themes', () {
     expect(themesForWeakness('Tactics'), {
       'fork',

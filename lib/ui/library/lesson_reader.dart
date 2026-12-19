@@ -330,6 +330,25 @@ class _LessonReaderState extends State<_LessonReader> {
               ],
             ),
           ],
+          const SizedBox(height: 14),
+          Text(
+            'Solve about 50 puzzles with this idea three times, at your level.',
+            style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonalIcon(
+              key: const Key('lesson-train'),
+              onPressed: () => trainThemes(
+                context,
+                (estimate) => criteriaForThemes({l.theme}, estimate),
+                button: 'Train this idea',
+              ),
+              icon: const Icon(Icons.fitness_center, size: 18),
+              label: const Text('Train this idea'),
+            ),
+          ),
         ],
       ),
     );

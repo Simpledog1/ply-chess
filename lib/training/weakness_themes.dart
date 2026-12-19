@@ -28,12 +28,23 @@ Set<String> themesForWeakness(String title) => _themesByWeakness[title] ?? {};
 CustomCriteria? criteriaForWeakness(String title, double estimate) {
   final themes = themesForWeakness(title);
   if (themes.isEmpty) return null;
+  return criteriaForThemes(themes, estimate);
+}
+
+/// A custom collection of [size] puzzles (50 unless asked) with any of
+/// [themes], from 200 below to 100 above [estimate] (the puzzle rating),
+/// rounded to 50 and kept inside the allowed ratings and sizes.
+CustomCriteria criteriaForThemes(
+  Set<String> themes,
+  double estimate, {
+  int size = 50,
+}) {
   int round50(double v) => ((v / 50).round() * 50).clamp(
     CustomCriteria.lowestRating,
     CustomCriteria.highestRating,
   );
   return CustomCriteria(
-    size: 50,
+    size: size.clamp(CustomCriteria.minSize, CustomCriteria.maxSize),
     minRating: round50(estimate - 200),
     maxRating: round50(estimate + 100),
     themes: themes,

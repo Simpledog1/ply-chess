@@ -195,7 +195,10 @@ pin, skewer, discoveredAttack, discoveredCheck, hangingPiece, mate, doubleCheck)
 Defence (defensiveMove, trappedPiece), Converting advantages (advantage,
 crushing), Opening, Quiet middlegames (quietMove, middlegame), Endgame.
 `criteriaForWeakness` asks for 50 puzzles from 200 below to 100 above the
-puzzle rating, rounded to 50.
+puzzle rating, rounded to 50 (`criteriaForThemes` is the same rule for any
+set of themes). A Library lesson's **Train this idea** button uses it for
+the lesson's theme, through the same checks as Insights' **Train this**: a
+calibrated profile and no collection already running.
 
 ## Reviewing games for Insights
 

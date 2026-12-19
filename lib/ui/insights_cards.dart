@@ -8,7 +8,6 @@ import '../theme/ply_theme.dart';
 import '../training/weakness_themes.dart';
 import 'insights_charts.dart';
 import 'insights_parts.dart';
-import 'services.dart';
 import 'training/training_screen.dart';
 
 /// Two sections side by side on a wide window, stacked on a narrow one.
@@ -411,36 +410,7 @@ class WeaknessTile extends StatelessWidget {
 
   /// Opens a custom puzzle collection for this area.
   void _train(BuildContext context) {
-    final s = Services.of(context);
-    final t = s.training;
-    final prof = t.profile;
-    final messenger = ScaffoldMessenger.of(context);
-    if (prof == null || !prof.calibrated) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Set up Puzzle Training first, then come back and press Train this.',
-          ),
-        ),
-      );
-      s.openTraining();
-      return;
-    }
-    if (t.active != null) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Finish your current collection in Training before starting '
-            'another.',
-          ),
-        ),
-      );
-      s.openTraining();
-      return;
-    }
-    final criteria = criteriaForWeakness(w.title, prof.estimate);
-    if (criteria == null) return;
-    openCustomCollection(context, initial: criteria, onCreated: s.openTraining);
+    trainThemes(context, (estimate) => criteriaForWeakness(w.title, estimate));
   }
 
   @override
