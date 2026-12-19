@@ -150,6 +150,8 @@ drills.
 ### Study
 - Eight lessons: loose pieces, forks, pins, skewers, discovered attacks,
   back-rank mate, deflection and mate in two. Each has four positions to solve.
+  **Train this idea** turns a lesson into a Woodpecker collection of puzzles
+  with the same idea, at your level.
 - Open an annotated PGN and read it move by move with the author's notes.
 
 ### Track your habits
