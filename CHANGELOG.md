@@ -15,6 +15,10 @@
   buffer and builds sounds at startup. Interrupted sounds fade, not click.
 
 ### Added
+- **More puzzles in the rarest themes:** the bundled pack grows from 7,938 to
+  8,323 puzzles, so under-promotion, smothered mate, Boden's mate, equality and
+  a few other themes have enough puzzles to train on. Every earlier puzzle is
+  unchanged.
 - **Lesson to Woodpecker:** each Library lesson has a **Train this idea**
   button that opens a custom collection of about 50 puzzles with that idea, at
   your level.

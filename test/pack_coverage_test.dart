@@ -8,11 +8,6 @@ import 'package:ply/training/puzzle.dart';
 
 import 'training_test.dart' show pack;
 
-/// Set to null once `assets/puzzles/lichess_starter.csv` has been rebuilt
-/// with `node tool/build_puzzle_pack.js ... --extend` (needs the Lichess
-/// export, which is not in the repository).
-const _rebuildPending = 'needs the rebuilt starter pack (plan task 7, step 5)';
-
 void main() {
   test('the pack builder ranks motifs exactly like the app', () {
     final js = File('tool/build_puzzle_pack.js').readAsStringSync();
@@ -76,5 +71,5 @@ void main() {
       expect(counts[t] ?? 0, greaterThanOrEqualTo(100), reason: t);
     }
     expect(counts['underPromotion'] ?? 0, greaterThanOrEqualTo(20));
-  }, skip: _rebuildPending);
+  });
 }

@@ -19,7 +19,7 @@ implementation as it is, for maintainers.
 | `lib/training/recommender.dart` | Rating estimate, calibration, weak themes, collections, cycle order |
 | `lib/training/training_controller.dart` | Glue for the screens; downloads and CSV import |
 | `lib/ui/training/` | Screens: set-up, calibration, planning, dashboard, solving, results, dialogs |
-| `assets/puzzles/lichess_starter.csv` | Bundled starter pack (7,938 puzzles) |
+| `assets/puzzles/lichess_starter.csv` | Bundled starter pack (8,323 puzzles) |
 | `tool/build_puzzle_pack.js` | Rebuilds the starter pack from the Lichess database |
 
 The chess rules (legality, FEN, SAN, castling, en passant, promotion) come
@@ -277,7 +277,10 @@ and a random sample of up to 20,000 valid puzzles is kept.
   castling, advanced pawn and exposed king, 20 for under-promotion), at
   most 4,500 in all and up to 12 per rating band per theme. A theme that the
   usual filters cannot fill is filled from looser ones (deviation ≤ 120,
-  popularity ≥ 50, 100 plays). The builder's `MOTIF_PRIORITY` copies
+  popularity ≥ 50, 100 plays). The shipped pack was topped up this way from
+  the 2026-12-01 export: 385 puzzles added to the 7,938 of 1.4.0 (every
+  original row and id unchanged), and only `equality` needed the looser
+  limits. The builder's `MOTIF_PRIORITY` copies
   `motifPriority` in `lib/training/puzzle.dart`; `test/pack_coverage_test.dart`
   fails if they differ.
 - **Library lesson positions** are fixed by id (`LibraryLesson.pinned`;
