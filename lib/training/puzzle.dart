@@ -147,11 +147,12 @@ class Puzzle {
 
 /// Tactical motifs from most to least telling, used to name a puzzle's
 /// main idea (Lichess lists themes alphabetically, which says nothing).
-const _motifPriority = [
+const motifPriority = [
   'fork',
   'pin',
   'skewer',
   'discoveredAttack',
+  'discoveredCheck',
   'doubleCheck',
   'deflection',
   'attraction',
@@ -182,7 +183,7 @@ const _motifPriority = [
 /// The theme used to spread puzzles out: the most telling tactical motif,
 /// else 'mate' for mating puzzles, else 'other'.
 String primaryThemeOf(List<String> themes) {
-  for (final t in _motifPriority) {
+  for (final t in motifPriority) {
     if (themes.contains(t)) return t;
   }
   for (final t in themes) {
@@ -221,6 +222,7 @@ const _themeNames = {
   'pin': 'Pin',
   'skewer': 'Skewer',
   'discoveredAttack': 'Discovered attack',
+  'discoveredCheck': 'Discovered check',
   'doubleCheck': 'Double check',
   'defensiveMove': 'Defensive move',
   'quietMove': 'Quiet move',

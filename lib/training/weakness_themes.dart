@@ -6,11 +6,12 @@ const _themesByWeakness = <String, Set<String>>{
     'pin',
     'skewer',
     'discoveredAttack',
+    'discoveredCheck',
     'hangingPiece',
     'mate',
     'doubleCheck',
   },
-  'Defence': {'defensiveMove', 'escape', 'trappedPiece'},
+  'Defence': {'defensiveMove', 'trappedPiece'},
   'Converting advantages': {'advantage', 'crushing'},
   'Opening': {'opening'},
   'Quiet middlegames': {'quietMove', 'middlegame'},
@@ -38,3 +39,6 @@ CustomCriteria? criteriaForWeakness(String title, double estimate) {
     themes: themes,
   );
 }
+
+/// The Insights weakness titles that have puzzle themes.
+Iterable<String> get weaknessTitles => _themesByWeakness.keys;

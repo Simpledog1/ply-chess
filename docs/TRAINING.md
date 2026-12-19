@@ -186,8 +186,8 @@ collection is saved like any other (`meta.reason` = "Custom collection") and
 runs the same three cycles.
 
 `themesForWeakness` maps Insights weaknesses to Lichess themes: Tactics (fork,
-pin, skewer, discoveredAttack, hangingPiece, mate, doubleCheck), Defence
-(defensiveMove, escape, trappedPiece), Converting advantages (advantage,
+pin, skewer, discoveredAttack, discoveredCheck, hangingPiece, mate, doubleCheck),
+Defence (defensiveMove, trappedPiece), Converting advantages (advantage,
 crushing), Opening, Quiet middlegames (quietMove, middlegame), Endgame.
 `criteriaForWeakness` asks for 50 puzzles from 200 below to 100 above the
 puzzle rating, rounded to 50.

@@ -8,13 +8,13 @@ void main() {
       'pin',
       'skewer',
       'discoveredAttack',
+      'discoveredCheck',
       'hangingPiece',
       'mate',
       'doubleCheck',
     });
     expect(themesForWeakness('Defence'), {
       'defensiveMove',
-      'escape',
       'trappedPiece',
     });
     expect(themesForWeakness('Converting advantages'), {
