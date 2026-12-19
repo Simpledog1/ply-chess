@@ -15,6 +15,12 @@
   buffer and builds sounds at startup. Interrupted sounds fade, not click.
 
 ### Added
+- **Lesson to Woodpecker:** each Library lesson has a **Train this idea**
+  button that opens a custom collection of about 50 puzzles with that idea, at
+  your level.
+- **Time targets:** in cycles 2 and 3 the Training dashboard shows a time to
+  aim for per puzzle (60% then 40% of your cycle 1 median) and how many
+  first-try solves are on target so far. It is a guide only.
 - Sounds for the opening trainer's replies, stepping through engine lines,
   and an endgame move that throws the result away.
 

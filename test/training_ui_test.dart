@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'no_engine.dart';
+import 'training_test.dart' show attempt, pack;
 
 import 'package:ply/audio/sounds.dart';
 import 'package:ply/main.dart';
@@ -15,6 +16,7 @@ import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
+import 'package:ply/training/recommender.dart' show cycleOrder;
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
@@ -387,6 +389,89 @@ void customCollectionTests() {
     await tester.pump();
     expect(find.text('Not enough suitable puzzles'), findsOneWidget);
     expect(find.text('Download puzzles'), findsOneWidget);
+  });
+
+  testWidgets('cycle 2 shows its time target on the dashboard', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('ply_target_ui');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final store = GameStore(dir);
+    final engine = noEngine();
+    final catalogue = PuzzleCatalogue(dir);
+    final ps = pack.take(10).toList();
+    late TrainingController training;
+    await tester.runAsync(() async {
+      await catalogue.load(
+        starterCsv: File('assets/puzzles/lichess_starter.csv')
+            .readAsStringSync(),
+      );
+      training = TrainingController(
+        catalogue: catalogue,
+        store: TrainingStore(dir),
+        replyDelay: Duration.zero,
+      );
+      await training.createProfile(source: RatingSource.lichess, rating: 1500);
+      await training.skipCalibration();
+      final byId = {for (final p in ps) p.id: p};
+      final one = cycleOrder(ps, 1), two = cycleOrder(ps, 2);
+      await training.store.addCollection(
+        TrainingCollection(
+          id: 'c1',
+          number: 1,
+          puzzles: ps,
+          targetRating: 1400,
+          cycles: [
+            TrainingCycle(
+              number: 1,
+              seed: 1,
+              order: one,
+              status: CycleStatus.completed,
+              attempts: [for (final id in one) attempt(byId[id]!, ms: 20000)],
+            ),
+            TrainingCycle(
+              number: 2,
+              seed: 2,
+              order: two,
+              attempts: [
+                attempt(byId[two[0]]!, ms: 9000),
+                attempt(byId[two[1]]!, ms: 9000),
+                attempt(byId[two[2]]!, ms: 15000),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: training,
+        tab: ValueNotifier(0),
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Training'));
+    await tester.pump();
+    expect(find.text('Cycle 2 of 3 \u00b7 7 to go'), findsOneWidget);
+    expect(
+      find.text('Aim for 12 s or less per puzzle: 2 of 3 on target.'),
+      findsOneWidget,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
   });
 }
 

@@ -29,6 +29,10 @@ class _CycleResults extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               _SummaryStats(AttemptSummary(cycle.attempts)),
+              if (cycleTargetSummary(c, cycle) case final target?) ...[
+                const SizedBox(height: 6),
+                Text(target, style: theme.textTheme.bodySmall),
+              ],
               const SizedBox(height: 12),
               FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size(220, 48)),

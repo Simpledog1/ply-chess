@@ -871,6 +871,8 @@ class _Dashboard extends StatelessWidget {
                   '${cycle.remaining} to go',
                   style: muted,
                 ),
+                if (cycleTargetSummary(c, cycle) case final target?)
+                  Text(target, style: muted),
                 const SizedBox(height: Space.md),
                 Wrap(
                   spacing: Space.sm,

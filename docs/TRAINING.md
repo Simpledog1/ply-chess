@@ -175,6 +175,13 @@ These are Ply's own, explainable rules, not a published standard.
    swapped apart. Each cycle has its own seed; the order is saved, so a
    resumed cycle keeps its order.
 
+**Time targets** (`cycleTimeTarget`): cycles 2 and 3 show a time to aim for,
+the cycle-1 median solving time times 0.6 and 0.4 (`cycleTimeFactors`), in
+whole seconds and never under 5 s. There is none until cycle 1 has 5 solved
+puzzles. The Dashboard and the cycle results say how many first-try solves so
+far beat it. It is information only: nothing is blocked, scored or recorded
+differently.
+
 **Mastery** (`MasteryRules`): a puzzle is *provisionally mastered* when its
 last two attempts were first-try solves within 60 s. A rough guide only.
 
