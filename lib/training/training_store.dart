@@ -502,6 +502,24 @@ class TrainingStore extends ChangeNotifier {
     await _save();
   }
 
+  /// Remembers that the leech drill cleared [ids] of [c]; each is kept once.
+  Future<void> markLeechCleared(
+    TrainingCollection c,
+    Iterable<String> ids,
+  ) async {
+    final have = [
+      if (c.meta['leechCleared'] case final List l) ...l.whereType<String>(),
+    ];
+    final before = have.length;
+    for (final id in ids) {
+      if (!have.contains(id)) have.add(id);
+    }
+    if (have.length == before) return;
+    c.meta['leechCleared'] = have;
+    notifyListeners();
+    await _save();
+  }
+
   /// Deletes the profile and every collection.
   Future<void> deleteAll() async {
     profile = null;
