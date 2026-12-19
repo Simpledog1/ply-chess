@@ -89,6 +89,15 @@ void main() {
     expect(find.text('Drill my openings'), findsOneWidget);
   });
 
+  testWidgets('a weak move opens its fix card', (tester) async {
+    await show(tester);
+    await tester.tap(find.text('Fix').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Fix this opening move'), findsOneWidget);
+    // No engine here: the card says so.
+    expect(find.textContaining('engine is busy'), findsOneWidget);
+  });
+
   testWidgets('a focus keeps one opening and starts a line at once', (
     tester,
   ) async {

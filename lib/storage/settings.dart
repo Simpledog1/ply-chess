@@ -96,6 +96,9 @@ class Settings extends ChangeNotifier {
 
   /// Library practice positions solved (puzzle ids).
   Set<String> libraryDone = {};
+
+  /// Clean practice runs of each weak opening move being fixed.
+  Map<String, int> openingRuns = {};
   List<String> usernames = [];
   int liveDepth = 22;
   bool timeLimitOn = false;
@@ -158,6 +161,11 @@ class Settings extends ChangeNotifier {
       boardStyle = byName(BoardStyle.values, 'boardStyle', boardStyle);
       libraryDone = {
         if (j['libraryDone'] case final List done) ...done.whereType<String>(),
+      };
+      openingRuns = {
+        if (j['openingRuns'] case final Map runs)
+          for (final e in runs.entries)
+            if (e.value case final int n) '${e.key}': n,
       };
       soundOn = pick('soundOn', soundOn);
       double volume(String k, double fallback) =>
@@ -252,6 +260,7 @@ class Settings extends ChangeNotifier {
         'soundTheme': soundTheme.name,
         'mutedSounds': [for (final c in mutedSounds) c.name],
         'libraryDone': libraryDone.toList(),
+        'openingRuns': openingRuns,
         'arrows': arrows.name,
         'hideClassifications': hideClassifications,
         'simpleNotation': simpleNotation,

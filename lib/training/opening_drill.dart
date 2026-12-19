@@ -5,6 +5,7 @@ import 'package:dartchess/dartchess.dart';
 import '../analysis/openings.dart';
 import '../analysis/review.dart' show bookKey;
 import '../chess/chess_game.dart';
+import 'habit_drill.dart' show MoveEvaluator;
 
 /// A move of the player's that left known theory, and how often.
 class BookExit {
@@ -17,6 +18,9 @@ class BookExit {
 
   Position get before => game.positionAt(ply);
   String get san => game.plies[ply].san;
+
+  /// The position and the move: what progress is saved under.
+  String get key => '${bookKey(before)} ${game.plies[ply].uci}';
 }
 
 /// The opening moves of the player's own games with one colour.
@@ -35,10 +39,7 @@ class Repertoire {
           known = false;
           if (before.turn == side) {
             exits
-                .putIfAbsent(
-                  '${bookKey(before)} ${g.plies[i].uci}',
-                  () => BookExit(g, i),
-                )
+                .putIfAbsent(BookExit(g, i).key, () => BookExit(g, i))
                 .count++;
           }
         }
@@ -83,8 +84,8 @@ class Repertoire {
 /// Plays through the openings: the opponent answers as the player's opponents
 /// did, and the player has to stay in theory.
 class OpeningDrill {
-  OpeningDrill(this.repertoire, {Position? from, Random? random})
-    : position = from ?? Chess.initial,
+  OpeningDrill(this.repertoire, {Random? random})
+    : position = Chess.initial,
       _random = random ?? Random() {
     _opponent();
   }
@@ -147,4 +148,119 @@ class OpeningDrill {
       finished = 'No more known theory from here.';
     }
   }
+}
+
+/// Repeating one line until the move that went wrong in it is learned: the
+/// game's own moves up to it, then [target]. A run is clean when it had no
+/// wrong try.
+class OpeningFix {
+  OpeningFix(this.exit, this.target) {
+    restart();
+  }
+
+  static const runsToLearn = 3;
+
+  final BookExit exit;
+
+  /// The move to learn instead of the one played in the game.
+  final Move target;
+
+  late Position position;
+  Move? lastMove;
+  bool clean = true;
+  bool done = false;
+
+  /// The moves played in this run, in SAN.
+  final line = <String>[];
+
+  /// The player's move that is asked for now.
+  Move get wanted => line.length == exit.ply
+      ? target
+      : Move.parse(exit.game.plies[line.length].uci)!;
+
+  void restart() {
+    position = Chess.initial;
+    lastMove = null;
+    clean = true;
+    done = false;
+    line.clear();
+    _opponent();
+  }
+
+  /// The player's move; anything but [wanted] is refused.
+  bool play(NormalMove move) {
+    // Compared by the result: castling has two spellings.
+    if (done ||
+        !position.isLegal(move) ||
+        position.play(move).fen != position.play(wanted).fen) {
+      if (!done) clean = false;
+      return false;
+    }
+    done = line.length == exit.ply;
+    _apply(move);
+    if (!done) _opponent();
+    return true;
+  }
+
+  void _apply(Move move) {
+    line.add(position.makeSan(move).$2);
+    position = position.play(move);
+    lastMove = move;
+  }
+
+  /// The opponent's move as it came in the game.
+  void _opponent() {
+    if (line.length < exit.ply && position.turn != exit.before.turn) {
+      _apply(Move.parse(exit.game.plies[line.length].uci)!);
+    }
+  }
+}
+
+/// What the engine thinks of a move that left theory, for the side that
+/// played it.
+class FixAdvice {
+  const FixAdvice({
+    required this.best,
+    required this.bestSan,
+    required this.bestWin,
+    required this.playedWin,
+    required this.bestPv,
+    required this.replyPv,
+    required this.agrees,
+  });
+
+  final Move best;
+  final String bestSan;
+
+  /// Winning chances (percent) after the best move and after the one played.
+  final double bestWin, playedWin;
+
+  /// The engine's line from the position, and after the move played.
+  final List<String> bestPv, replyPv;
+
+  /// The move played is the engine's own choice.
+  final bool agrees;
+
+  double get cost => max(0, bestWin - playedWin);
+}
+
+/// Null when the engine gave no answer.
+Future<FixAdvice?> assessExit(BookExit exit, MoveEvaluator evaluate) async {
+  final before = exit.before;
+  final played = Move.parse(exit.game.plies[exit.ply].uci)!;
+  final best = await evaluate(before.fen, before.turn);
+  if (best == null || best.pv.isEmpty) return null;
+  final move = Move.parse(best.pv.first);
+  if (move == null || !before.isLegal(move)) return null;
+  final mine = await evaluate(before.play(played).fen, before.turn);
+  if (mine == null) return null;
+  return FixAdvice(
+    best: move,
+    bestSan: before.makeSan(move).$2,
+    bestWin: best.win,
+    playedWin: mine.win,
+    bestPv: best.pv,
+    replyPv: mine.pv,
+    agrees: before.play(move).fen == before.play(played).fen,
+  );
 }

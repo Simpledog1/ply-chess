@@ -137,7 +137,9 @@ drills.
 
 ### Openings and endings
 - **Opening trainer:** practise the openings from your own games and see where
-  you leave known theory. It works offline from the games saved on your PC.
+  you leave known theory. **Fix** shows the stronger move for each of those
+  spots and has you repeat the line until you get it right three times. It works
+  offline from the games saved on your PC.
 - **Endgame drills:** play endings against Stockfish in six groups
   (Checkmates, Pawn, Rook, Minor piece, Queen and Imbalances), more than 100
   positions in all. You either win or hold the draw, and your progress is

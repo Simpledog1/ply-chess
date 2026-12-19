@@ -13,6 +13,7 @@ import '../storage/game_store.dart';
 import '../training/opening_drill.dart';
 import '../training/remediation.dart' show OpeningFocus;
 import 'board/chess_board.dart';
+import 'opening_fix_screen.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
 
@@ -125,8 +126,15 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
     });
   }
 
-  void _start([Position? from]) =>
-      setState(() => _drill = OpeningDrill(_repertoire!, from: from));
+  void _start() => setState(() => _drill = OpeningDrill(_repertoire!));
+
+  Future<void> _fixLeak(BookExit e) async {
+    await openOpeningFix(context, e, _openingOf(e));
+    if (mounted) setState(() {}); // show the new progress
+  }
+
+  String _openingOf(BookExit e) =>
+      _repertoire!.book.openingOf(e.game)?.$2 ?? 'unnamed line';
 
   void _move(NormalMove m) {
     final before = _drill!.position;
@@ -257,11 +265,15 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
                     ),
                     subtitle: Text(
                       '${e.count} game${e.count == 1 ? '' : 's'} · '
-                      '${r.book.openingOf(e.game)?.$2 ?? 'unnamed line'}',
+                      '${_openingOf(e)}',
                     ),
                     trailing: TextButton(
-                      onPressed: () => _start(e.before),
-                      child: const Text('Practise'),
+                      onPressed: () => _fixLeak(e),
+                      child: Text(switch (services.settings.openingRuns[e.key]) {
+                        null => 'Fix',
+                        >= OpeningFix.runsToLearn => 'Learned',
+                        final n => 'Fix · $n/${OpeningFix.runsToLearn}',
+                      }),
                     ),
                   ),
               ],
