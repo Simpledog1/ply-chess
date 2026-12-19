@@ -14,6 +14,7 @@ class LibraryLesson {
     required this.sections,
     this.minRating = 800,
     this.maxRating = 1400,
+    this.pinned = const [],
   });
 
   final String id;
@@ -28,6 +29,12 @@ class LibraryLesson {
   final List<(String, String)> sections;
   final int minRating;
   final int maxRating;
+
+  /// Practice positions fixed by id, shown first and in this order, so a
+  /// bigger or rebuilt puzzle pack never changes what a lesson shows or
+  /// which positions the player has already solved. Free slots are filled
+  /// from the catalogue as before.
+  final List<String> pinned;
 }
 
 const examplesPerLesson = 4;
@@ -37,17 +44,30 @@ const examplesPerLesson = 4;
 /// appears in two lessons.
 Map<String, List<Puzzle>> libraryExamples(Iterable<Puzzle> catalogue) {
   final taken = <String>{};
-  return {for (final l in libraryLessons) l.id: _pick(l, catalogue, taken)};
+  final reserved = {for (final l in libraryLessons) ...l.pinned};
+  return {
+    for (final l in libraryLessons) l.id: _pick(l, catalogue, taken, reserved),
+  };
 }
 
 List<Puzzle> _pick(
   LibraryLesson lesson,
   Iterable<Puzzle> catalogue,
   Set<String> taken,
+  Set<String> reserved,
 ) {
+  final byId = {
+    for (final p in catalogue)
+      if (lesson.pinned.contains(p.id)) p.id: p,
+  };
+  final pinned = [
+    for (final id in lesson.pinned)
+      if (byId[id] != null) byId[id]!,
+  ];
   final fits = [
     for (final p in catalogue)
       if (!taken.contains(p.id) &&
+          !reserved.contains(p.id) &&
           p.source == 'lichess' &&
           p.themes.contains(lesson.theme) &&
           p.rating >= lesson.minRating &&
@@ -62,8 +82,9 @@ List<Puzzle> _pick(
     final n = (b.plays ?? 0).compareTo(a.plays ?? 0);
     return n != 0 ? n : a.id.compareTo(b.id);
   });
-  final picked = fits.take(examplesPerLesson).toList()
+  final filled = fits.take(examplesPerLesson - pinned.length).toList()
     ..sort((a, b) => a.rating.compareTo(b.rating));
+  final picked = [...pinned, ...filled];
   taken.addAll(picked.map((p) => p.id));
   return picked;
 }
@@ -75,6 +96,12 @@ const libraryLessons = [
     level: 'Beginner',
     summary: 'Win what is not defended.',
     theme: 'hangingPiece',
+    pinned: [
+      'lichess:ndH5h',
+      'lichess:9rJ6B',
+      'lichess:9TnFl',
+      'lichess:bEjn0',
+    ],
     maxRating: 1300,
     sections: [
       (
@@ -102,6 +129,12 @@ const libraryLessons = [
     level: 'Beginner',
     summary: 'One piece, two targets.',
     theme: 'fork',
+    pinned: [
+      'lichess:SDPuf',
+      'lichess:afSsL',
+      'lichess:AVJgk',
+      'lichess:ntVHe',
+    ],
     sections: [
       (
         'The idea',
@@ -129,6 +162,12 @@ const libraryLessons = [
     level: 'Beginner',
     summary: 'A piece that cannot move.',
     theme: 'pin',
+    pinned: [
+      'lichess:VhUvL',
+      'lichess:kISbv',
+      'lichess:wP5eY',
+      'lichess:ZIQxi',
+    ],
     sections: [
       (
         'The idea',
@@ -154,6 +193,12 @@ const libraryLessons = [
     level: 'Intermediate',
     summary: 'A pin the other way round.',
     theme: 'skewer',
+    pinned: [
+      'lichess:isQj7',
+      'lichess:zZ8cc',
+      'lichess:5C8cJ',
+      'lichess:KnzYF',
+    ],
     minRating: 900,
     maxRating: 1600,
     sections: [
@@ -175,6 +220,12 @@ const libraryLessons = [
     level: 'Intermediate',
     summary: 'Move one piece, unleash another.',
     theme: 'discoveredAttack',
+    pinned: [
+      'lichess:fvhhM',
+      'lichess:okAje',
+      'lichess:397L6',
+      'lichess:9bHTG',
+    ],
     minRating: 1000,
     maxRating: 1700,
     sections: [
@@ -198,6 +249,12 @@ const libraryLessons = [
     level: 'Beginner',
     summary: 'The king boxed in by its own pawns.',
     theme: 'backRankMate',
+    pinned: [
+      'lichess:kLxrw',
+      'lichess:siLCW',
+      'lichess:T1Z6x',
+      'lichess:twWyj',
+    ],
     maxRating: 1500,
     sections: [
       (
@@ -223,6 +280,12 @@ const libraryLessons = [
     level: 'Intermediate',
     summary: 'Drag the defender away.',
     theme: 'deflection',
+    pinned: [
+      'lichess:EFF5c',
+      'lichess:Ie0W6',
+      'lichess:pnEBD',
+      'lichess:XQtqb',
+    ],
     minRating: 1100,
     maxRating: 1900,
     sections: [
@@ -245,6 +308,12 @@ const libraryLessons = [
     level: 'Intermediate',
     summary: 'Calculate the reply, then finish.',
     theme: 'mateIn2',
+    pinned: [
+      'lichess:wWRsV',
+      'lichess:Vkfa7',
+      'lichess:6B1yS',
+      'lichess:semxA',
+    ],
     minRating: 900,
     maxRating: 1600,
     sections: [

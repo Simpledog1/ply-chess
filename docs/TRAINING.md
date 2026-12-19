@@ -266,6 +266,20 @@ and a random sample of up to 20,000 valid puzzles is kept.
   Then update the export date and SHA-256 in `THIRD_PARTY_NOTICES.md`. The
   selection is deterministic for a given export. `test/puzzle_test.dart`
   checks that every bundled puzzle validates.
+- **Top up themes without changing the pack**: add `--extend <the current
+  pack>` (the output file must be a different file). Every existing row is
+  kept first and unchanged, so puzzle ids saved in training data stay valid;
+  puzzles are added only for themes with fewer than `MIN_PER_THEME` (150 for
+  the main motifs and mating patterns, 100 for promotion, en passant,
+  castling, advanced pawn and exposed king, 20 for under-promotion), at
+  most 4,500 in all and up to 12 per rating band per theme. A theme that the
+  usual filters cannot fill is filled from looser ones (deviation ≤ 120,
+  popularity ≥ 50, 100 plays). The builder's `MOTIF_PRIORITY` copies
+  `motifPriority` in `lib/training/puzzle.dart`; `test/pack_coverage_test.dart`
+  fails if they differ.
+- **Library lesson positions** are fixed by id (`LibraryLesson.pinned`;
+  `test/fixtures/lesson_examples.json` records them), so a rebuilt or bigger
+  pack never changes a lesson or the positions the player has solved.
 - **Tune the rules** in `RecommenderConfig` and `MasteryRules`; the tests in
   `test/training_test.dart` pin the behaviour.
 - **Delete data**: Settings → Profiles & privacy → Delete puzzle training

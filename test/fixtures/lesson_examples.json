@@ -1,0 +1,50 @@
+{
+  "hanging": [
+    "lichess:ndH5h",
+    "lichess:9rJ6B",
+    "lichess:9TnFl",
+    "lichess:bEjn0"
+  ],
+  "fork": [
+    "lichess:SDPuf",
+    "lichess:afSsL",
+    "lichess:AVJgk",
+    "lichess:ntVHe"
+  ],
+  "pin": [
+    "lichess:VhUvL",
+    "lichess:kISbv",
+    "lichess:wP5eY",
+    "lichess:ZIQxi"
+  ],
+  "skewer": [
+    "lichess:isQj7",
+    "lichess:zZ8cc",
+    "lichess:5C8cJ",
+    "lichess:KnzYF"
+  ],
+  "discovered": [
+    "lichess:fvhhM",
+    "lichess:okAje",
+    "lichess:397L6",
+    "lichess:9bHTG"
+  ],
+  "backrank": [
+    "lichess:kLxrw",
+    "lichess:siLCW",
+    "lichess:T1Z6x",
+    "lichess:twWyj"
+  ],
+  "deflection": [
+    "lichess:EFF5c",
+    "lichess:Ie0W6",
+    "lichess:pnEBD",
+    "lichess:XQtqb"
+  ],
+  "mate2": [
+    "lichess:wWRsV",
+    "lichess:Vkfa7",
+    "lichess:6B1yS",
+    "lichess:semxA"
+  ]
+}

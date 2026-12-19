@@ -1,4 +1,5 @@
 // The Chess Library: practice positions, PGN studies and the lesson screen.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;
@@ -15,6 +16,7 @@ import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
+import 'package:ply/training/puzzle.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
@@ -58,6 +60,41 @@ void main() {
     expect(s.steps[1].comment, 'Grab the centre.');
     expect(s.steps[3].comment, '');
     expect(() => parseStudies('not a game'), throwsFormatException);
+  });
+
+  group('lesson positions stay put', () {
+    final recorded =
+        (jsonDecode(
+          File('test/fixtures/lesson_examples.json').readAsStringSync(),
+        ) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, (v as List).cast<String>()),
+        );
+
+    test('the bundled pack gives the recorded positions', () {
+      final got = libraryExamples(parsePuzzleCsv(csv).puzzles);
+      for (final l in libraryLessons) {
+        expect(got[l.id]!.map((p) => p.id), recorded[l.id], reason: l.id);
+      }
+    });
+
+    test('more popular puzzles added to the pack do not displace them', () {
+      final pack = parsePuzzleCsv(csv).puzzles;
+      final first = libraryExamples(pack);
+      final extra = [
+        for (final l in libraryLessons)
+          for (var i = 0; i < 6; i++)
+            Puzzle.fromJson({
+              ...first[l.id]!.first.toJson(),
+              'id': 'lichess:extra${l.id}$i',
+              'pop': 100,
+              'n': 9999999,
+            }),
+      ];
+      final got = libraryExamples([...pack, ...extra]);
+      for (final l in libraryLessons) {
+        expect(got[l.id]!.map((p) => p.id), recorded[l.id], reason: l.id);
+      }
+    });
   });
 
   testWidgets('open a lesson, solve a position, progress is saved', (
