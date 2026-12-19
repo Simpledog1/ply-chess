@@ -264,10 +264,13 @@ and a random sample of up to 20,000 valid puzzles is kept.
   node tool/build_puzzle_pack.js lichess_db_puzzle.csv.zst assets/puzzles/lichess_starter.csv
   ```
   Then update the export date and SHA-256 in `THIRD_PARTY_NOTICES.md`. The
-  selection is deterministic for a given export. `test/puzzle_test.dart`
+  selection is deterministic for a given export, but a plain build no longer
+  reproduces the pack shipped in 1.4.0 (it spreads puzzles by the app's motif
+  priority, so it picks different puzzles and ids): to grow the shipped pack
+  use `--extend` below, never a plain rebuild. `test/puzzle_test.dart`
   checks that every bundled puzzle validates.
 - **Top up themes without changing the pack**: add `--extend <the current
-  pack>` (the output file must be a different file). Every existing row is
+  pack>` (write to a new file, then replace the pack). Every existing row is
   kept first and unchanged, so puzzle ids saved in training data stay valid;
   puzzles are added only for themes with fewer than `MIN_PER_THEME` (150 for
   the main motifs and mating patterns, 100 for promotion, en passant,

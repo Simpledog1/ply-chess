@@ -28,20 +28,23 @@ void main() {
     expect(file.lastModifiedSync(), before);
   });
 
-  test('importing the old settings list is once-only and keeps times', () async {
-    final s = LearningStore(dir);
-    final early = DateTime(2026, 1, 2, 3, 4, 5);
-    await s.markSolved('a', at: early);
-    await s.importLegacy({'a', 'b'});
-    expect(s.solvedIds, {'a', 'b'});
-    expect(s.solvedAt('a'), early);
-    await s.importLegacy({'a', 'b'});
-    expect(s.solvedIds, {'a', 'b'});
-    final b = LearningStore(dir);
-    await b.load();
-    expect(b.solvedIds, {'a', 'b'});
-    expect(b.solvedAt('a'), early);
-  });
+  test(
+    'importing the old settings list is once-only and keeps times',
+    () async {
+      final s = LearningStore(dir);
+      final early = DateTime(2026, 1, 2, 3, 4, 5);
+      await s.markSolved('a', at: early);
+      await s.importLegacy({'a', 'b'});
+      expect(s.solvedIds, {'a', 'b'});
+      expect(s.solvedAt('a'), early);
+      await s.importLegacy({'a', 'b'});
+      expect(s.solvedIds, {'a', 'b'});
+      final b = LearningStore(dir);
+      await b.load();
+      expect(b.solvedIds, {'a', 'b'});
+      expect(b.solvedAt('a'), early);
+    },
+  );
 
   test('importing nothing new writes nothing', () async {
     final s = LearningStore(dir);
@@ -69,6 +72,17 @@ void main() {
       expect(s.solvedIds, {'p1'});
     });
   }
+
+  test('a folder that cannot be written does not stop the app', () async {
+    // The data folder path is taken by a file, so nothing can be saved.
+    final blocked = File('${dir.path}${Platform.pathSeparator}blocked')
+      ..writeAsStringSync('x');
+    final s = LearningStore(Directory(blocked.path));
+    await s.importLegacy({'a'});
+    await s.markSolved('b');
+    expect(s.solvedIds, {'a', 'b'});
+    expect(s.loadError, isNotNull);
+  });
 
   test('with no folder it lives in memory only', () async {
     final s = LearningStore();

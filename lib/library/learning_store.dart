@@ -48,9 +48,14 @@ class LearningStore extends ChangeNotifier {
       // Keep the unreadable file instead of overwriting it on the next save.
       final backup =
           '${file.path}.corrupt-${DateTime.now().millisecondsSinceEpoch}';
-      await file.rename(backup);
       _solved.clear();
-      loadError = 'Lesson progress could not be read and was moved to $backup';
+      try {
+        await file.rename(backup);
+        loadError =
+            'Lesson progress could not be read and was moved to $backup';
+      } on FileSystemException catch (e) {
+        loadError = 'Lesson progress could not be read ($e)';
+      }
     }
     notifyListeners();
   }
@@ -81,9 +86,14 @@ class LearningStore extends ChangeNotifier {
   Future<void> _queue = Future.value();
 
   /// Saves run one at a time; each writes the state as it is when it runs.
+  ///
+  /// A save that fails (a locked or read-only folder) must not stop Ply: the
+  /// progress stays in memory and [loadError] says what happened.
   Future<void> _save() {
-    final next = _queue.then((_) => _write());
-    _queue = next.catchError((Object _) {});
+    final next = _queue.then((_) => _write()).catchError((Object e) {
+      loadError = 'Lesson progress could not be saved: $e';
+    });
+    _queue = next;
     return next;
   }
 

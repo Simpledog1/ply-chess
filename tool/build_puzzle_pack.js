@@ -2,9 +2,15 @@
 // (CC0). Usage:
 //   node tool/build_puzzle_pack.js <lichess_db_puzzle.csv.zst> <out.csv>
 //   node tool/build_puzzle_pack.js <lichess_db_puzzle.csv.zst> <out.csv> --extend <existing_pack.csv>
-// Needs Node 22.15+ (zstd). Built for 1.4.0 from the 2026-11-01 export
-// (sha256 7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253).
-// Selection is deterministic (fixed seed).
+// Needs Node 22.15+ (zstd). The 1.4.0 pack was built from the 2026-11-01
+// export (sha256 7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253).
+// Selection is deterministic (fixed seed) for a given export and version of
+// this script.
+//
+// WARNING: the plain (non --extend) build no longer reproduces the 1.4.0
+// pack. It now spreads puzzles by the app's motif priority (MOTIF_PRIORITY),
+// not by the first listed theme, so it picks different puzzles and ids. Use
+// --extend to grow the shipped pack; a plain build makes a different pack.
 //
 // --extend keeps every row of the existing pack, unchanged and first, then
 // adds puzzles only for the themes the pack holds too few of (MIN_PER_THEME),
