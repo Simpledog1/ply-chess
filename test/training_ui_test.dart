@@ -473,6 +473,135 @@ void customCollectionTests() {
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
     );
   });
+
+  group('leech card', () {
+    final ps = pack.take(10).toList();
+
+    /// Training with [missed] first-try misses per finished cycle (indexes
+    /// into the 10 puzzles), landing on the cycle or collection results.
+    Future<TrainingController> openResults(
+      WidgetTester tester,
+      List<Set<int>> missed, {
+      bool completed = false,
+    }) async {
+      final dir = Directory.systemTemp.createTempSync('ply_leech_ui');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final settings = Settings(dir);
+      final store = GameStore(dir);
+      final engine = noEngine();
+      final catalogue = PuzzleCatalogue(dir);
+      late TrainingController training;
+      await tester.runAsync(() async {
+        await catalogue.load(
+          starterCsv: File('assets/puzzles/lichess_starter.csv')
+              .readAsStringSync(),
+        );
+        training = TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+          replyDelay: Duration.zero,
+        );
+        await training.createProfile(
+          source: RatingSource.lichess,
+          rating: 1500,
+        );
+        await training.skipCalibration();
+        final byId = {for (final p in ps) p.id: p};
+        await training.store.addCollection(
+          TrainingCollection(
+            id: 'c1',
+            number: 1,
+            puzzles: ps,
+            targetRating: 1400,
+            status: completed
+                ? CollectionStatus.completed
+                : CollectionStatus.active,
+            cycles: [
+              for (var n = 0; n < missed.length; n++)
+                TrainingCycle(
+                  number: n + 1,
+                  seed: n + 1,
+                  order: cycleOrder(ps, n + 1),
+                  status: CycleStatus.completed,
+                  attempts: [
+                    for (final id in cycleOrder(ps, n + 1))
+                      attempt(
+                        byId[id]!,
+                        first: !missed[n].contains(ps.indexOf(byId[id]!)),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        );
+      });
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Services(
+          store: store,
+          settings: settings,
+          engine: engine,
+          analysis: AnalysisController(
+            engine: engine,
+            store: store,
+            settings: settings,
+          ),
+          browser: GamesBrowser(settings: settings),
+          training: training,
+          tab: ValueNotifier(0),
+          child: const PlyApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Training'));
+      await tester.pump();
+      return training;
+    }
+
+    testWidgets('after a cycle, leeches offer a drill that opens', (
+      tester,
+    ) async {
+      final t = await openResults(tester, [
+        {2},
+        {2},
+      ]);
+      expect(find.text('1 puzzle keeps slipping'), findsOneWidget);
+      await tester.ensureVisible(find.text('Drill them'));
+      await tester.tap(find.text('Drill them'));
+      await tester.pump();
+      expect(find.text('Leech drill'), findsOneWidget);
+      expect(t.session!.kind, SessionKind.leech);
+    });
+
+    testWidgets('several leeches are counted in the plural', (tester) async {
+      await openResults(tester, [
+        {1, 2},
+        {1, 2},
+      ]);
+      expect(find.text('2 puzzles keep slipping'), findsOneWidget);
+    });
+
+    testWidgets('after the last cycle the card is there too', (tester) async {
+      await openResults(tester, [
+        {4},
+        {5},
+        {4},
+      ], completed: true);
+      expect(find.text('1 puzzle keeps slipping'), findsOneWidget);
+    });
+
+    testWidgets('without leeches there is no card', (tester) async {
+      await openResults(tester, [
+        {1},
+        {2},
+      ]);
+      expect(find.textContaining('slipping'), findsNothing);
+      expect(find.textContaining('keep slipping'), findsNothing);
+      expect(find.text('Drill them'), findsNothing);
+    });
+  });
 }
 
 /// A legal move that is neither the expected move, a checkmate, a

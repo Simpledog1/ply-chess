@@ -46,6 +46,7 @@ class _CycleResults extends StatelessWidget {
             ],
           ),
         ),
+        _LeechCard(c),
         _Card(child: _CollectionReport(c)),
       ],
     );
@@ -112,9 +113,56 @@ class _CollectionResults extends StatelessWidget {
             ],
           ),
         ),
+        _LeechCard(c),
         _Card(child: _CollectionReport(c)),
         const _History(),
       ],
+    );
+  }
+}
+
+/// Puzzles missed in two cycles, with a short drill to clear them. Nothing
+/// when there are none.
+class _LeechCard extends StatelessWidget {
+  const _LeechCard(this.c);
+  final TrainingCollection c;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _watch(context);
+    final n = leeches(c).length;
+    if (n == 0) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return _Card(
+      accent: theme.colorScheme.primary,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  n == 1
+                      ? '1 puzzle keeps slipping'
+                      : '$n puzzles keep slipping',
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'You missed these in two cycles. Solve each one cleanly '
+                  'twice, in a short drill that does not change your cycles '
+                  'or rating.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.md),
+          FilledButton(
+            onPressed: () => t.startLeechRun(c),
+            child: const Text('Drill them'),
+          ),
+        ],
+      ),
     );
   }
 }

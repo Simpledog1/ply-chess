@@ -10,6 +10,7 @@ import '../../analysis/review.dart';
 import '../../audio/sounds.dart';
 import '../../chess/chess_game.dart';
 import '../../training/custom_collection.dart';
+import '../../training/leech.dart';
 import '../../training/puzzle.dart';
 import '../../training/remediation.dart' show HabitPosition;
 import '../../training/puzzle_solver.dart';

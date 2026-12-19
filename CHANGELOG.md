@@ -21,6 +21,10 @@
 - **Time targets:** in cycles 2 and 3 the Training dashboard shows a time to
   aim for per puzzle (60% then 40% of your cycle 1 median) and how many
   first-try solves are on target so far. It is a guide only.
+- **Leech drill:** puzzles you missed in two cycles of a collection are
+  listed after each cycle, with a short drill that asks for each one to be
+  solved cleanly twice in a row. The drill does not touch your cycles or
+  rating.
 - Sounds for the opening trainer's replies, stepping through engine lines,
   and an endgame move that throws the result away.
 

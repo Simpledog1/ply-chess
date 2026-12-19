@@ -11,6 +11,7 @@ import '../audio/sounds.dart';
 import '../online/online_games.dart';
 import 'blunder_store.dart';
 import 'custom_collection.dart';
+import 'leech.dart';
 import 'puzzle.dart';
 import 'puzzle_catalogue.dart';
 import 'puzzle_solver.dart';
@@ -20,7 +21,7 @@ import 'recommender.dart';
 import 'training_stats.dart';
 import 'training_store.dart';
 
-enum SessionKind { calibration, collection, blunder, quickFix }
+enum SessionKind { calibration, collection, blunder, quickFix, leech }
 
 /// The puzzle on the board right now.
 class PuzzleSession {
@@ -411,6 +412,38 @@ class TrainingController extends ChangeNotifier {
     return true;
   }
 
+  // --- leech drill -----------------------------------------------------------
+
+  LeechRun? _leech;
+  TrainingCollection? _leechOf;
+
+  /// Leeches of the current run still to clear (0 when no run).
+  int get leechRemaining {
+    final run = _leech;
+    return run == null ? 0 : run.total - run.cleared.length;
+  }
+
+  /// Drills the puzzles of [c] missed in two cycles, each until solved first
+  /// try twice in a row. A side run like the quick fix: it adds no attempt
+  /// and leaves cycles and the rating estimate alone; only the leeches it
+  /// clears are remembered. False when [c] has none.
+  bool startLeechRun(TrainingCollection c) {
+    final puzzles = leeches(c);
+    if (puzzles.isEmpty) return false;
+    _leech = LeechRun(puzzles);
+    _leechOf = c;
+    return nextLeech();
+  }
+
+  /// The next puzzle of the drill; false when every leech is cleared.
+  bool nextLeech() {
+    final run = _leech;
+    final p = run?.current;
+    if (run == null || p == null) return false;
+    _open(SessionKind.leech, p, run.cleared.length + 1, run.total);
+    return true;
+  }
+
   // --- solving ---------------------------------------------------------------
 
   void _open(SessionKind kind, Puzzle p, int number, int total) {
@@ -733,6 +766,17 @@ class TrainingController extends ChangeNotifier {
   Future<void> _record(SessionKind kind, Attempt a) async {
     // A quick fix leaves no trace in the training data.
     if (kind == SessionKind.quickFix) return;
+    // The leech drill only remembers which leeches it cleared.
+    if (kind == SessionKind.leech) {
+      final run = _leech, col = _leechOf;
+      if (run == null || col == null) return;
+      final before = run.cleared.length;
+      run.record(a.firstTryCorrect);
+      if (run.cleared.length > before) {
+        await store.markLeechCleared(col, [a.puzzleId]);
+      }
+      return;
+    }
     // Own blunders have their own schedule and need no training profile.
     if (kind == SessionKind.blunder) {
       await blunders?.record(a.puzzleId, firstTry: a.firstTryCorrect);

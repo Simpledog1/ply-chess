@@ -207,6 +207,20 @@ set of themes). A Library lesson's **Train this idea** button uses it for
 the lesson's theme, through the same checks as Insights' **Train this**: a
 calibrated profile and no collection already running.
 
+## Leeches
+
+A *leech* is a puzzle of a collection that was not solved first try in at
+least two attempts (so in two cycles). `leeches(c)` lists them in the
+collection's order, minus those already cleared. The cycle and collection
+results show them with a **Drill them** button (`TrainingController.startLeechRun`),
+which plays a `LeechRun`: each leech must be solved first try twice in a row;
+a miss resets its count and brings it back after three other puzzles. The
+drill is a side run like Quick fix (`SessionKind.leech`): it adds no attempt,
+changes no cycle and never moves the rating estimate. The only trace is
+`meta.leechCleared` (puzzle ids) in `training.json`, set when a leech is
+cleared, so it is not offered again. Leaving the drill early keeps the
+clears already earned.
+
 ## Reviewing games for Insights
 
 `BulkReviewer` (`lib/analysis/bulk_review.dart`) downloads up to N games of an
