@@ -94,7 +94,9 @@ class Settings extends ChangeNotifier {
   SoundTheme soundTheme = SoundTheme.board;
   Set<SoundCategory> mutedSounds = {};
 
-  /// Library practice positions solved (puzzle ids).
+  /// Library practice positions solved (puzzle ids) by older versions. Lesson
+  /// progress now lives in `learning.json`; this is only read once, to carry
+  /// it over, and kept so a downgrade still finds it.
   Set<String> libraryDone = {};
 
   /// Clean practice runs of each weak opening move being fixed.

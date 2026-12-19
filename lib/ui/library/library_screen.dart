@@ -56,7 +56,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     final s = Services.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([s.settings, s.training]),
+      listenable: Listenable.merge([s.settings, s.training, s.learning]),
       builder: (context, _) {
         final lesson = _lesson;
         if (lesson != null) {
@@ -139,7 +139,7 @@ class _Shelf extends StatelessWidget {
                       _LessonCard(
                         lesson: l,
                         examples: examples[l.id]!,
-                        done: s.settings.libraryDone,
+                        done: s.learning.solvedIds,
                         onTap: () => onLesson(l),
                       ),
                   ],

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'no_engine.dart';
 
+import 'package:ply/library/learning_store.dart';
 import 'package:ply/library/lessons.dart';
 import 'package:ply/library/study.dart';
 import 'package:ply/main.dart';
@@ -64,6 +65,7 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('ply_library');
     addTearDown(() => dir.deleteSync(recursive: true));
     final settings = Settings(dir);
+    final learning = LearningStore();
     final store = GameStore(dir);
     final engine = noEngine();
     final catalogue = PuzzleCatalogue(dir);
@@ -75,6 +77,7 @@ void main() {
       Services(
         store: store,
         settings: settings,
+        learning: learning,
         engine: engine,
         analysis: AnalysisController(
           engine: engine,
@@ -110,7 +113,7 @@ void main() {
       await tester.pump();
     }
     expect(find.text('Solved!'), findsOneWidget);
-    expect(settings.libraryDone, {puzzle.id});
+    expect(learning.solvedIds, {puzzle.id});
     await tester.tap(find.text('All lessons'));
     await tester.pump();
     expect(find.text('1 of 4 solved'), findsOneWidget);
@@ -118,6 +121,49 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
+  });
+
+  testWidgets('a lesson solved before this version still counts', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('ply_library');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final store = GameStore(dir);
+    final engine = noEngine();
+    final catalogue = PuzzleCatalogue(dir);
+    await tester.runAsync(() => catalogue.load(starterCsv: csv));
+    final first = libraryExamples(catalogue.all)['fork']!.first;
+    // Progress an older Ply kept in settings.json moves into the new store.
+    final learning = LearningStore();
+    await learning.importLegacy({first.id});
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        learning: learning,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        ),
+        tab: ValueNotifier(0),
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Library'));
+    await tester.pump();
+    expect(find.text('1 of 4 solved'), findsOneWidget);
   });
 
   for (final demonstrate in [true, false]) {

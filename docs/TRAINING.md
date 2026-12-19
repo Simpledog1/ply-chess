@@ -56,7 +56,7 @@ grade Habit drill answers.
 Ply stores everything in JSON files in its data folder
 (`%APPDATA%\Simpledog1\Ply` on Windows), written to a temporary file and
 renamed into place (atomic). An unreadable file is renamed
-`*.corrupt-<time>` instead of being overwritten. Training adds two files
+`*.corrupt-<time>` instead of being overwritten. Training adds these files
 next to `settings.json` and `ply_data.json`:
 
 - `puzzles.json` (`PuzzleCatalogue`, schema version 1): downloaded or
@@ -75,6 +75,11 @@ next to `settings.json` and `ply_data.json`:
   - `attempts[]`: puzzle id, rating and themes at the time, start/end,
     elapsed ms, solved, first-try correct, wrong moves, hint level, skipped,
     the moves tried.
+- `learning.json` (`LearningStore`, schema version 1): the Library lesson
+  practice positions the player has solved, `{"version": 1, "solved":
+  {"<puzzle id>": "<ISO time>"}}`. It replaces `libraryDone` in
+  `settings.json`; an older list there is imported once at start-up and left
+  in place so a downgrade keeps working.
 
 How this covers the relational design in the specification:
 

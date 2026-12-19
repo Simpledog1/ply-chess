@@ -5,6 +5,7 @@ import '../analysis/bulk_review.dart';
 import '../audio/sound_service.dart';
 import '../chess/chess_game.dart';
 import '../engine/engine_service.dart';
+import '../library/learning_store.dart';
 import '../online/games_browser.dart';
 import '../online/profiles.dart';
 import '../storage/game_store.dart';
@@ -59,9 +60,11 @@ class Services extends InheritedWidget {
     this.profiles,
     this.bulk,
     EndgameProgress? endgames,
+    LearningStore? learning,
     this.focus,
     required super.child,
-  }) : endgames = endgames ?? EndgameProgress();
+  }) : endgames = endgames ?? EndgameProgress(),
+       learning = learning ?? LearningStore();
 
   /// Cached public player profiles (null in most tests).
   final ProfileStore? profiles;
@@ -82,6 +85,9 @@ class Services extends InheritedWidget {
 
   /// Which endgame drills are solved.
   final EndgameProgress endgames;
+
+  /// Which lesson practice positions are solved.
+  final LearningStore learning;
 
   /// The habit being worked on (null in most tests).
   final FocusStore? focus;
@@ -142,6 +148,7 @@ class Services extends InheritedWidget {
     profiles: profiles,
     bulk: bulk,
     endgames: endgames,
+    learning: learning,
     focus: focus,
     child: child,
   );

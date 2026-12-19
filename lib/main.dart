@@ -27,6 +27,7 @@ import 'ui/settings_screen.dart';
 import 'theme/ply_theme.dart';
 import 'ui/training/training_screen.dart';
 import 'training/blunder_store.dart';
+import 'library/learning_store.dart';
 import 'training/endgame_progress.dart';
 import 'training/focus_store.dart';
 import 'training/puzzle_catalogue.dart';
@@ -50,6 +51,10 @@ Future<void> main() async {
   await trainingStore.load();
   final endgames = EndgameProgress(dir);
   await endgames.load();
+  final learning = LearningStore(dir);
+  await learning.load();
+  // Lesson progress used to live in settings.json; carry it over once.
+  await learning.importLegacy(settings.libraryDone);
   final focus = FocusStore(dir);
   final catalogue = PuzzleCatalogue(dir);
   unawaited(catalogue.load());
@@ -103,6 +108,7 @@ Future<void> main() async {
       profiles: profiles,
       bulk: bulk,
       endgames: endgames,
+      learning: learning,
       focus: focus,
       tab: ValueNotifier(0),
       child: const PlyApp(),

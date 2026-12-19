@@ -131,8 +131,7 @@ class _LessonReaderState extends State<_LessonReader> {
         unawaited(sound?.play(Sfx.solved, after: pieceSound(before, move)));
         _fb = MoveFeedback.solved;
         _message = 'Solved!';
-        final settings = Services.of(context).settings;
-        unawaited(settings.update((x) => x.libraryDone.add(s.puzzle.id)));
+        unawaited(Services.of(context).learning.markSolved(s.puzzle.id));
       case MoveVerdict.wrong:
         unawaited(sound?.play(Sfx.wrong, after: pieceSound(before, move)));
         _fb = MoveFeedback.wrong;
@@ -159,7 +158,7 @@ class _LessonReaderState extends State<_LessonReader> {
     final p = PlyPalette.of(context);
     final l = widget.lesson;
     final s = _solver;
-    final done = Services.of(context).settings.libraryDone;
+    final done = Services.of(context).learning.solvedIds;
     final side = s?.solver == Side.white ? 'White' : 'Black';
     return _ReaderLayout(
       board: s == null
