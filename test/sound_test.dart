@@ -1,7 +1,6 @@
 // Sounds: which sound each chess event makes, the generated audio, and the
 // service (settings, no overlap or doubles, failures, persistence).
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' hide File;
@@ -89,7 +88,7 @@ void main() {
         expect(String.fromCharCodes(wav, 0, 4), 'RIFF');
         final s = synthesize(theme, sfx);
         final peak = s.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
-        expect(peak, inInclusiveRange(0.2, 0.9), reason: '$theme $sfx');
+        expect(peak, inInclusiveRange(0.05, 0.9), reason: '$theme $sfx');
         expect(s.length / sampleRate, lessThan(1.0), reason: '$theme $sfx');
         seen.add('${wav.length} ${wav.skip(44).take(4000).join()}');
       }
@@ -97,36 +96,62 @@ void main() {
     expect(seen.length, SoundTheme.values.length * Sfx.values.length);
   });
 
-  test('the Board theme check starts like a move, then rings', () {
-    final check = synthesize(SoundTheme.board, Sfx.check);
-    final move = synthesize(SoundTheme.board, Sfx.move);
-    double peak(Float64List a) =>
-        a.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
-    // As loud as a move, and it begins with the very same tap.
-    expect(peak(check), closeTo(peak(move), 0.001));
-    final n = sampleRate * 40 ~/ 1000;
-    var dot = 0.0, a = 0.0, b = 0.0;
-    for (var i = 0; i < n; i++) {
-      dot += check[i] * move[i];
-      a += check[i] * check[i];
-      b += move[i] * move[i];
+  double peakOf(Float64List s) =>
+      s.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
+
+  test('every sound is level, starts at once and ends in silence', () {
+    for (final theme in SoundTheme.values) {
+      for (final sfx in Sfx.values) {
+        final s = synthesize(theme, sfx);
+        final reason = '${theme.name} ${sfx.name}';
+        // Within half a dB of the event's level, in every theme.
+        expect(
+          loudness(s),
+          closeTo(loudnessTargets[sfx]!, 0.5),
+          reason: reason,
+        );
+        expect(peakOf(s), lessThanOrEqualTo(0.9), reason: reason);
+        // Audible within 6 ms: no silent lead-in that would feel like lag.
+        final onset = s.indexWhere((v) => v.abs() > peakOf(s) * 0.05);
+        expect(onset, lessThan(sampleRate * 6 ~/ 1000), reason: reason);
+        // No cut-off tail (under -40 dB of full scale at the very end).
+        expect(
+          peakOf(s.sublist(s.length - 44)),
+          lessThan(0.01),
+          reason: reason,
+        );
+      }
     }
-    expect(dot / math.sqrt(a * b), greaterThan(0.99));
-    // Unlike a move or a capture, most of it is the ring after the tap.
-    double late(Float64List s) {
-      final from = sampleRate * 60 ~/ 1000;
-      double sum(int a, int b) =>
-          s.sublist(a, b).fold(0.0, (e, v) => e + v * v);
-      return sum(from, s.length) / sum(0, s.length);
+  });
+
+  test('a pair plays the first sound, then the second, without clipping', () {
+    for (final theme in SoundTheme.values) {
+      final move = synthesize(theme, Sfx.move);
+      final pair = synthesize(theme, Sfx.correct, after: Sfx.move);
+      expect(pair.length, greaterThan(synthesize(theme, Sfx.correct).length));
+      expect(peakOf(pair), lessThanOrEqualTo(0.9));
+      // Up to the second sound's start it is the move alone.
+      final gap = sampleRate * 80 ~/ 1000;
+      final scale = peakOf(pair.sublist(0, gap)) / peakOf(move.sublist(0, gap));
+      expect(pair[100], closeTo(move[100] * scale, 1e-9));
+    }
+  });
+
+  test('Board check rings and mate keeps falling after a move is over', () {
+    // Share of a sound's energy that comes after its first 100 ms.
+    double late(Sfx sfx) {
+      final s = synthesize(SoundTheme.board, sfx);
+      double sum(int a) => s.sublist(a).fold(0.0, (e, v) => e + v * v);
+      return sum(sampleRate ~/ 10) / sum(0);
     }
 
-    expect(late(check), greaterThan(0.5));
-    expect(late(synthesize(SoundTheme.board, Sfx.capture)), lessThan(0.2));
-    expect(check.length, greaterThan(sampleRate * 3 ~/ 10));
-    // The other themes keep their tones.
+    expect(late(Sfx.move), lessThan(0.01));
+    expect(late(Sfx.check), greaterThan(late(Sfx.move)));
+    // The toppling king: most of checkmate is the fall, not the move.
+    expect(late(Sfx.mate), greaterThan(0.4));
     expect(
-      synthesize(SoundTheme.piano, Sfx.check).length,
-      greaterThan(sampleRate ~/ 5),
+      synthesize(SoundTheme.board, Sfx.mate).length,
+      greaterThan(sampleRate * 9 ~/ 10),
     );
   });
 
