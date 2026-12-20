@@ -20,6 +20,7 @@ import 'analysis_controller.dart';
 
 const trainingTab = 1;
 const boardTab = 6;
+const libraryTab = 5;
 
 /// One short engine search for the line that punishes a wrong move, shared by
 /// every trainer. It never starts while a bulk review or an analysis review
@@ -100,6 +101,10 @@ class Services extends InheritedWidget {
 
   /// The page of the Board section; null is the study board.
   final ValueNotifier<Drill?> drill = ValueNotifier(null);
+
+  /// The page of the Library: the name of one shelf, or null for every
+  /// lesson.
+  final ValueNotifier<String?> libraryPage = ValueNotifier(null);
 
   /// True while the analysis is shown over another section. That section
   /// stays as it was underneath, ready to go back to.
@@ -190,6 +195,12 @@ class Services extends InheritedWidget {
   void openBoard([Drill? page]) {
     drill.value = page;
     go(boardTab);
+  }
+
+  /// Shows one page of the Library: a shelf, or every lesson when null.
+  void openLibrary([String? shelf]) {
+    libraryPage.value = shelf;
+    go(libraryTab);
   }
 
   /// Opens a saved game on the analysis board.

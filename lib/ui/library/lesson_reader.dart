@@ -69,8 +69,8 @@ class _LessonReaderState extends State<_LessonReader> {
         played: move,
         fetch: services.refuter,
         cancel: services.engine.stop,
-        escapeTarget: expected is NormalMove &&
-                before.board.pieceAt(expected.to) != null
+        escapeTarget:
+            expected is NormalMove && before.board.pieceAt(expected.to) != null
             ? expected.to
             : null,
       ).then((d) {
@@ -78,7 +78,7 @@ class _LessonReaderState extends State<_LessonReader> {
         if (d == null) {
           setState(() => _searching = false);
           _reply = Timer(
-            const Duration(milliseconds: 700),
+            paced(const Duration(milliseconds: 700)),
             () => mounted ? setState(_takeBack) : null,
           );
           return;
@@ -117,7 +117,7 @@ class _LessonReaderState extends State<_LessonReader> {
         unawaited(sound?.play(Sfx.correct, after: pieceSound(before, move)));
         _fb = MoveFeedback.correct;
         _message = 'Correct! Keep going.';
-        _reply = Timer(const Duration(milliseconds: 450), () {
+        _reply = Timer(paced(const Duration(milliseconds: 450)), () {
           final before = s.position;
           final next = Move.parse(s.puzzle.moves[s.index])!;
           setState(() {
@@ -142,7 +142,7 @@ class _LessonReaderState extends State<_LessonReader> {
           _why();
         } else {
           _reply = Timer(
-            const Duration(milliseconds: 900),
+            paced(const Duration(milliseconds: 900)),
             () => mounted ? setState(_takeBack) : null,
           );
         }

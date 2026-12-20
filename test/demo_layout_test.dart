@@ -270,6 +270,9 @@ void main() {
         await tester.pump();
         await tester.tap(find.text('The fork'));
         await tester.pump();
+        await shot(tester, key, 'library_${tag}_0_list');
+        await tester.tap(find.text('Open lesson'));
+        await tester.pump();
         final lesson = libraryLessons.firstWhere((l) => l.id == 'fork');
         final puzzle = libraryExamples(catalogue.all)[lesson.id]!.first;
         final start = Chess.fromSetup(Setup.parseFen(puzzle.fen))

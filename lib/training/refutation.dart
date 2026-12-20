@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../analysis/habits.dart' show HabitId;
 import '../audio/sounds.dart';
+import '../chess/move_speed.dart';
 import '../engine/uci.dart';
 import 'move_explainer.dart';
 
@@ -215,7 +216,7 @@ class DemoPlayer extends ChangeNotifier {
       step: i,
     );
     _tell();
-    _timer = Timer(arrowLead, () => _move(i));
+    _timer = Timer(paced(arrowLead), () => _move(i));
   }
 
   void _move(int i) {
@@ -229,7 +230,7 @@ class DemoPlayer extends ChangeNotifier {
       marks: i == 0 ? demo.why.involved : const [],
     );
     _tell();
-    _timer = Timer(dwell, () => _arrow(i + 1));
+    _timer = Timer(paced(dwell), () => _arrow(i + 1));
   }
 
   void _finish(int played) {

@@ -224,7 +224,7 @@ class HabitDrill extends ChangeNotifier {
         'Great move!',
         explainBest(position, line).text,
         item.bestPv.skip(1).toList(),
-        '$san is Stockfish\'s choice.',
+        null, // the best move says it all
       );
     }
     if (uci == item.playedUci) {
@@ -319,7 +319,7 @@ class HabitDrill extends ChangeNotifier {
     String title,
     String why,
     List<String> followPv,
-    String details,
+    String? details,
   ) {
     passed = true;
     headline = title;

@@ -26,8 +26,9 @@ Future<void> openCustomCollection(
 /// Starts a custom collection for something the player wants to practise
 /// (a weakness in Insights, a lesson's idea). [criteriaFor] gets the
 /// player's puzzle rating; null means there is nothing to build. Without a
-/// calibrated profile, or while another collection is running, a message
-/// says why and Training opens instead. [button] names the button pressed.
+/// calibrated profile a message says why and Training opens instead; other
+/// open collections carry on beside the new one. [button] names the button
+/// pressed.
 void trainThemes(
   BuildContext context,
   CustomCriteria? Function(double estimate) criteriaFor, {
@@ -48,18 +49,6 @@ void trainThemes(
     s.openTraining();
     return;
   }
-  if (t.active != null) {
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Finish your current collection in Training before starting '
-          'another.',
-        ),
-      ),
-    );
-    s.openTraining();
-    return;
-  }
   final criteria = criteriaFor(prof.estimate);
   if (criteria == null) return;
   openCustomCollection(context, initial: criteria, onCreated: s.openTraining);
@@ -67,6 +56,67 @@ void trainThemes(
 
 /// Length tags say how long a puzzle is, not what it teaches.
 const _lengthThemes = {'oneMove', 'short', 'long', 'veryLong'};
+
+/// The themes worth offering for a collection: the ones with at least 30
+/// puzzles in the library, most common first (at most 40).
+List<String> offeredThemes(Iterable<Puzzle> puzzles) {
+  final counts = <String, int>{};
+  for (final p in puzzles) {
+    for (final th in p.themes) {
+      if (!_lengthThemes.contains(th)) counts[th] = (counts[th] ?? 0) + 1;
+    }
+  }
+  final common = counts.entries.where((e) => e.value >= 30).toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+  return [for (final e in common.take(40)) e.key];
+}
+
+/// Lets the player tick the themes they want in a collection. Returns the
+/// new set, or null when the dialog is dismissed.
+Future<Set<String>?> chooseThemes(
+  BuildContext context, {
+  required List<String> offered,
+  required Set<String> chosen,
+}) {
+  final picked = {...chosen};
+  return showDialog<Set<String>>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: const Text('Choose themes'),
+        content: SizedBox(
+          width: 480,
+          child: SingleChildScrollView(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final th in {...offered, ...chosen})
+                  FilterChip(
+                    label: Text(themeName(th)),
+                    selected: picked.contains(th),
+                    onSelected: (on) => setState(() {
+                      on ? picked.add(th) : picked.remove(th);
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, picked),
+            child: const Text('Use these themes'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class _CustomCollection extends StatefulWidget {
   const _CustomCollection({
@@ -115,15 +165,7 @@ class _CustomCollectionState extends State<_CustomCollection> {
     _max = TextEditingController(text: '${c.maxRating}');
     _themes = {...c.themes};
     _reuse = c.allowReuse;
-    final counts = <String, int>{};
-    for (final p in t.catalogue.all) {
-      for (final th in p.themes) {
-        if (!_lengthThemes.contains(th)) counts[th] = (counts[th] ?? 0) + 1;
-      }
-    }
-    final common = counts.entries.where((e) => e.value >= 30).toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    _offered = [for (final e in common.take(40)) e.key];
+    _offered = offeredThemes(t.catalogue.all);
     // Themes asked for but rare must still be visible and removable.
     for (final th in _themes) {
       if (!_offered.contains(th)) _offered.add(th);
@@ -297,7 +339,8 @@ class _CustomCollectionState extends State<_CustomCollection> {
                               icon: const Icon(Icons.cloud_download_outlined),
                               label: const Text('Download puzzles'),
                             ),
-                            if (!_reuse && plan.availableWithReuse >= plan.wanted)
+                            if (!_reuse &&
+                                plan.availableWithReuse >= plan.wanted)
                               OutlinedButton(
                                 onPressed: () => setState(() => _reuse = true),
                                 child: const Text(

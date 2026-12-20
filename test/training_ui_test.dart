@@ -16,7 +16,7 @@ import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
-import 'package:ply/training/recommender.dart' show cycleOrder;
+import 'package:ply/training/recommender.dart' show CollectionPlan, cycleOrder;
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
@@ -356,6 +356,119 @@ void customCollectionTests() {
     expect(c.puzzles, hasLength(20));
     expect(c.puzzles.every((p) => p.themes.contains('fork')), isTrue);
     expect(c.meta['reason'], 'Custom collection');
+  });
+
+  testWidgets('the preview themes can be added, removed and used', (
+    tester,
+  ) async {
+    final (_, training) = await _customHarness(tester);
+    expect(find.text('A broad mix of tactical themes:'), findsOneWidget);
+    expect(find.byType(InputChip), findsNothing);
+
+    // Add two themes of your own: the collection is aimed at them.
+    await tester.tap(find.byKey(const Key('theme-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.tap(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
+    await tester.tap(find.text('Use these themes'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Fork'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, 'Pin'), findsOneWidget);
+    expect(find.text('A broad mix of tactical themes:'), findsNothing);
+    expect(find.textContaining('Only puzzles with'), findsOneWidget);
+
+    // Remove one: it is gone and the other stays.
+    await tester.tap(find.byTooltip('Remove Pin'));
+    await tester.pump();
+    expect(find.widgetWithText(InputChip, 'Pin'), findsNothing);
+    expect(find.widgetWithText(InputChip, 'Fork'), findsOneWidget);
+
+    // Fork alone may be too few for the collection: the chips stay so the
+    // themes can still be changed. Put Pin back and create.
+    await tester.tap(find.byKey(const Key('theme-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
+    await tester.tap(find.text('Use these themes'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Pin'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.text('Create collection and start cycle 1'),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Create collection and start cycle 1'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    final c = training.active!;
+    expect(
+      c.puzzles.every(
+        (p) => p.themes.contains('fork') || p.themes.contains('pin'),
+      ),
+      isTrue,
+    );
+    expect(c.meta['reason'], contains('Fork'));
+  });
+
+  testWidgets('removing every chosen theme returns to the broad mix', (
+    tester,
+  ) async {
+    await _customHarness(tester);
+    await tester.tap(find.byKey(const Key('theme-add')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
+    await tester.tap(find.text('Use these themes'));
+    await tester.pumpAndSettle();
+    expect(find.text('A broad mix of tactical themes:'), findsNothing);
+    await tester.tap(find.byTooltip('Remove Fork'));
+    await tester.pump();
+    expect(find.byType(InputChip), findsNothing);
+    expect(find.text('A broad mix of tactical themes:'), findsOneWidget);
+  });
+
+  testWidgets('a second collection can be started and switched back', (
+    tester,
+  ) async {
+    final (_, training) = await _customHarness(tester);
+    await tester.runAsync(() async {
+      await training.createCollection(
+        training.planCollection(50, seed: 3) as CollectionPlan,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump();
+    final first = training.active!;
+    // One open collection: its dashboard, and a way to start another.
+    expect(find.byKey(const Key('collection-new')), findsOneWidget);
+    expect(find.byKey(Key('collection-${first.id}')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('collection-new')));
+    await tester.pumpAndSettle();
+    expect(find.text('Next collection'), findsOneWidget);
+    await tester.ensureVisible(
+      find.text('Create collection and start cycle 1'),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Create collection and start cycle 1'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(training.openCollections, hasLength(2));
+    final second = training.active!;
+    expect(second.id, isNot(first.id));
+
+    // Back to the first one from the bar (the puzzle on screen is closed).
+    training.closeSession();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(Key('collection-${first.id}')));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(training.active!.id, first.id);
   });
 
   testWidgets('custom collection: an invalid range blocks create', (

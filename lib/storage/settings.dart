@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
 import '../audio/sounds.dart';
+import '../chess/move_speed.dart';
 import '../online/online_games.dart';
 
 enum ArrowMode {
@@ -117,6 +118,10 @@ class Settings extends ChangeNotifier {
 
   /// Play out on the board why a wrong move in a trainer fails.
   bool demonstrateWrong = true;
+
+  /// How fast replays, demonstrations and replies move the pieces.
+  MoveSpeed get moveSpeed => MoveSpeed.current;
+  set moveSpeed(MoveSpeed v) => MoveSpeed.current = v;
   ArrowMode arrows = ArrowMode.best;
   bool hideClassifications = false;
   ClassOptions classOptions = const ClassOptions();
@@ -191,6 +196,7 @@ class Settings extends ChangeNotifier {
       showCoordinates = pick('showCoordinates', showCoordinates);
       moveHints = pick('moveHints', moveHints);
       demonstrateWrong = pick('demonstrateWrong', demonstrateWrong);
+      moveSpeed = byName(MoveSpeed.values, 'moveSpeed', MoveSpeed.normal);
       arrows = byName(ArrowMode.values, 'arrows', arrows);
       hideClassifications = pick('hideClassifications', hideClassifications);
       simpleNotation = pick('simpleNotation', simpleNotation);
@@ -255,6 +261,7 @@ class Settings extends ChangeNotifier {
         'showCoordinates': showCoordinates,
         'moveHints': moveHints,
         'demonstrateWrong': demonstrateWrong,
+        'moveSpeed': moveSpeed.name,
         'boardStyle': boardStyle.name,
         'soundOn': soundOn,
         'soundVolume': soundVolume,

@@ -26,7 +26,7 @@ is no account to create and nothing to pay.
 - 🧠 **Fix your habits:** Insights names what keeps going wrong, and a short drill on your own positions helps you stop
 - 👀 **See why a move fails:** a wrong move plays out on the board, with a plain sentence saying why
 - 📖 **Practise openings and endings:** drill the openings you really play, and endgames against Stockfish
-- 📚 **Study:** short lessons with positions to solve, plus your own PGN studies
+- 📚 **Study:** 38 short lessons with positions to solve, plus your own PGN studies
 - 🔒 **Private:** your analysis stays on your PC; no account, no tracking
 
 ![Ply showing a game: the board on the left, with accuracy and move ratings on the right](docs/screenshots/desktop_report.png)
@@ -148,8 +148,8 @@ drills.
 ![The Lucena position, ready to be played against Stockfish](docs/screenshots/endgame.png)
 
 ### Study
-- Eight lessons: loose pieces, forks, pins, skewers, discovered attacks,
-  back-rank mate, deflection and mate in two. Each has four positions to solve.
+- 38 lessons on six shelves, from forks and pins to smothered mate, zugzwang
+  and under-promotion. Each has four positions to solve.
   **Train this idea** turns a lesson into a Woodpecker collection of puzzles
   with the same idea, at your level.
 - Open an annotated PGN and read it move by move with the author's notes.

@@ -204,7 +204,10 @@ void main() {
       expect(fb(tester).demo!.playing, isTrue);
       expect(find.text('That was your move in the game.'), findsOneWidget);
       expect(find.text('Replay refutation'), findsOneWidget);
-      expect(find.text('Show best move'), findsOneWidget);
+      // The better move stays secret until the player gives up.
+      expect(find.text('Show best move'), findsNothing);
+      expect(find.textContaining('Best '), findsNothing);
+      expect(find.text('Give up'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       expect(fb(tester).demo!.done, isTrue);
       // Holding the last frame: nothing can be played from it.

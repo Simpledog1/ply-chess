@@ -46,5 +46,185 @@
     "lichess:Vkfa7",
     "lichess:6B1yS",
     "lichess:semxA"
+  ],
+  "defender": [
+    "lichess:RnLqb",
+    "lichess:lvRYG",
+    "lichess:KsVsl",
+    "lichess:KZ2iY"
+  ],
+  "trapped": [
+    "lichess:jlRKa",
+    "lichess:LpWTu",
+    "lichess:uEiuw",
+    "lichess:mwYSE"
+  ],
+  "discheck": [
+    "lichess:YZvuc",
+    "lichess:QcVcb",
+    "lichess:z1ltj",
+    "lichess:ICL5f"
+  ],
+  "doublecheck": [
+    "lichess:waehH",
+    "lichess:rMSkd",
+    "lichess:aH0wx",
+    "lichess:b7CKA"
+  ],
+  "xray": [
+    "lichess:sTFdO",
+    "lichess:qAUIs",
+    "lichess:MgTSa",
+    "lichess:GnChW"
+  ],
+  "clearance": [
+    "lichess:oqaz8",
+    "lichess:oxzR2",
+    "lichess:kJmZQ",
+    "lichess:MLBFB"
+  ],
+  "interference": [
+    "lichess:tlTYh",
+    "lichess:jJgZD",
+    "lichess:oa9BR",
+    "lichess:K62U6"
+  ],
+  "decoy": [
+    "lichess:ShP8P",
+    "lichess:R8FxR",
+    "lichess:RX7U0",
+    "lichess:XKyQ4"
+  ],
+  "intermezzo": [
+    "lichess:6rumR",
+    "lichess:aFnPE",
+    "lichess:euv6P",
+    "lichess:DgL1e"
+  ],
+  "quiet": [
+    "lichess:s5PGt",
+    "lichess:Lp7Wh",
+    "lichess:sti3P",
+    "lichess:jIrSl"
+  ],
+  "zugzwang": [
+    "lichess:MW8M6",
+    "lichess:Od4aY",
+    "lichess:iaKuc",
+    "lichess:ouj2a"
+  ],
+  "sacrifice": [
+    "lichess:Uzx8h",
+    "lichess:5up6Q",
+    "lichess:EUhL7",
+    "lichess:LK1tU"
+  ],
+  "mate1": [
+    "lichess:yd6eW",
+    "lichess:KPAlR",
+    "lichess:BKLTK",
+    "lichess:g2jQG"
+  ],
+  "mate3": [
+    "lichess:sjkQK",
+    "lichess:caAYj",
+    "lichess:IpjIP",
+    "lichess:csZMf"
+  ],
+  "smothered": [
+    "lichess:RK65Z",
+    "lichess:nfNO8",
+    "lichess:3Sl53",
+    "lichess:lrmYk"
+  ],
+  "anastasia": [
+    "lichess:xKuGt",
+    "lichess:lpDZl",
+    "lichess:k06jr",
+    "lichess:HjWoX"
+  ],
+  "arabian": [
+    "lichess:exVQX",
+    "lichess:PIAPA",
+    "lichess:o5psP",
+    "lichess:Xves5"
+  ],
+  "boden": [
+    "lichess:BYNlA",
+    "lichess:Cg6UE",
+    "lichess:tPqgR",
+    "lichess:0AgtT"
+  ],
+  "opera": [
+    "lichess:vQAdz",
+    "lichess:mTNC7",
+    "lichess:5qoxb",
+    "lichess:o7OYq"
+  ],
+  "dovetail": [
+    "lichess:wXSJe",
+    "lichess:u0TMc",
+    "lichess:PMqdD",
+    "lichess:YcR9z"
+  ],
+  "hook": [
+    "lichess:OMJpK",
+    "lichess:dUB0J",
+    "lichess:I4gC5",
+    "lichess:I7GuZ"
+  ],
+  "epaulette": [
+    "lichess:petTv",
+    "lichess:slBBV",
+    "lichess:gkQB2",
+    "lichess:pC8FZ"
+  ],
+  "promotion": [
+    "lichess:xcW6J",
+    "lichess:dKeb5",
+    "lichess:erSYy",
+    "lichess:FLEoz"
+  ],
+  "underpromotion": [
+    "lichess:xoH96",
+    "lichess:Ya09o",
+    "lichess:zUEZB",
+    "lichess:VWKmA"
+  ],
+  "enpassant": [
+    "lichess:CNBVg",
+    "lichess:rOhQo",
+    "lichess:mEiaI",
+    "lichess:ZodeV"
+  ],
+  "advancedpawn": [
+    "lichess:QKR3I",
+    "lichess:z5IHr",
+    "lichess:ksrEr",
+    "lichess:RXYqj"
+  ],
+  "exposedking": [
+    "lichess:uV1Bu",
+    "lichess:6IYuG",
+    "lichess:Lbjpv",
+    "lichess:KDKwo"
+  ],
+  "f2f7": [
+    "lichess:nC7Nw",
+    "lichess:gzBoQ",
+    "lichess:VtpPW",
+    "lichess:8O3B0"
+  ],
+  "defence": [
+    "lichess:cqU6U",
+    "lichess:D0j2G",
+    "lichess:aKLGo",
+    "lichess:ezOJt"
+  ],
+  "escape": [
+    "lichess:ass4Q",
+    "lichess:uR7Tp",
+    "lichess:8KpEb",
+    "lichess:Iri6p"
   ]
 }

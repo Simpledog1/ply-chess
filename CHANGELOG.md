@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+- **Learn from your mistakes** answers your move again. On the desktop layout
+  the puzzle was drawn on a tab you were not looking at, so a wrong move
+  seemed to do nothing. Each mistake now opens as a puzzle on the habit
+  drill's screen: Ply says whether your move was good and names the better one.
+  A move about as strong as the engine's also passes.
+
 ### Changed
 - **New Board sounds:** pieces are crisper, with the recording's hiss, rumble
   and 20 ms of leading silence removed. Capture, castling, promotion, check,
@@ -15,6 +22,41 @@
   buffer and builds sounds at startup. Interrupted sounds fade, not click.
 
 ### Added
+- **A bigger Chess Library:** 38 lessons (was 8) on six shelves: core tactics,
+  discoveries and lines, pulling pieces, timing and quiet play, checkmate
+  patterns, and pawns, kings and defence. New lessons cover removing the
+  defender, trapped pieces, discovered and double check, x-ray, clearance,
+  interference, decoys, in-between moves, quiet moves, zugzwang, sacrifices,
+  mate in one and three, smothered, Anastasia's, Arabian, Boden's, Opera,
+  dovetail, hook and epaulette mates, promotion, under-promotion, en passant
+  and more. Each has four practice positions and **Train this idea**. Earlier
+  lessons and your progress are unchanged.
+- **Several collections at once:** start a new collection whenever you like,
+  even while another is part-way. A bar at the top of Training lists your open
+  collections (with cycle and progress) and a **New collection** button; each
+  keeps its own place. Puzzles are never shared between them. The message
+  "Finish your current collection in Training before starting another" is
+  gone.
+- **Habit drill keeps the answer to itself:** after a wrong move the best
+  move is no longer shown. **Try again** as often as you like, ask for a
+  **Hint** (first the piece, then the move) or **Give up** to see it. The
+  best move, the details and Analyse position appear once you have solved the
+  position or given up. Playing the best move no longer adds a "Stockfish's
+  choice" details line.
+- **Move speed:** Settings has **Slow**, **Normal** and **Fast** for how
+  quickly pieces move in replays, demonstrations, trainer replies and the
+  Analyze play button. Slow takes twice as long as Normal, Fast half.
+- **A calmer Chess Library:** instead of a small board on every lesson card,
+  lessons are a list with each one's piece, idea, level and progress. Beside
+  it, one large preview shows the chosen lesson's idea with an arrow, and
+  **Play the idea** plays the line. The preview never uses a practice
+  position, so it gives no answer away. In narrow windows the list opens the
+  lesson directly.
+- **Library pages in the side menu:** point at Library in the left rail to
+  list All lessons and each shelf, the same way Board lists its drills.
+- **Choose the themes of your next collection:** on the new-collection screen,
+  add themes from a list, remove any of them with its x, and the preview and
+  collection follow. With none chosen you still get the usual broad mix.
 - **More puzzles in the rarest themes:** the bundled pack grows from 7,938 to
   8,323 puzzles, so under-promotion, smothered mate, Boden's mate, equality and
   a few other themes have enough puzzles to train on. Every earlier puzzle is

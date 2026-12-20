@@ -4,6 +4,8 @@ import 'package:dartchess/dartchess.dart';
 
 import '../analysis/habits.dart';
 import '../analysis/insights.dart' show Evidence;
+import '../analysis/review.dart';
+import '../chess/chess_game.dart';
 import '../storage/game_store.dart';
 import 'endgame_catalog.dart';
 import 'endgame_progress.dart';
@@ -39,7 +41,11 @@ class HabitPosition {
     this.seconds,
     this.bestPv = const [],
     this.replyPv = const [],
+    this.name,
   });
+
+  /// Heads the position instead of the habit's name (not saved).
+  final String? name;
 
   /// The engine's line from the best move, and from the opponent's reply to
   /// the move played in the game (both UCI, from the stored review; may be
@@ -75,7 +81,7 @@ class HabitPosition {
 
   Side get side => Setup.parseFen(fen).turn;
 
-  String get label => habit?.label ?? 'Missed tactic';
+  String get label => name ?? habit?.label ?? 'Missed tactic';
 
   /// Where it is kept in the blunder queue.
   String get blunderId => 'habit:${habit?.name ?? 'tactic'}:$fen';
@@ -176,17 +182,49 @@ List<HabitPosition> _newestFirst(
   return [for (final f in list.take(n)) f.$2];
 }
 
+/// The player's [mistakes] in a reviewed [game] as drill positions, in the
+/// order given.
+List<HabitPosition> mistakePositions(
+  ChessGame game,
+  GameReview data,
+  Iterable<MoveReview> mistakes,
+) => [
+  for (final m in mistakes)
+    ?habitPositionAt(
+      game,
+      data,
+      m.ply,
+      gameId: '',
+      name:
+          '${game.positionAt(m.ply).fullmoves}'
+          '${m.mover == Side.white ? '.' : '…'} ${m.san} was '
+          '${m.cls == MoveClass.blunder ? 'a blunder' : 'a mistake'}',
+    ),
+];
+
 /// The position before move [ply] of [g], with what its review says; null
 /// when the review has no usable best move there.
 (DateTime, HabitPosition)? _positionAt(SavedGame? g, int ply, HabitId? habit) {
   final data = g?.review;
-  if (g == null || data == null || ply >= data.positions.length - 1) {
-    return null;
-  }
+  if (g == null || data == null) return null;
+  final p = habitPositionAt(g.game, data, ply, gameId: g.id, habit: habit);
+  return p == null ? null : (g.date, p);
+}
+
+/// The position before move [ply] of [game] as a drill position; null when
+/// [data] has no usable best move there.
+HabitPosition? habitPositionAt(
+  ChessGame game,
+  GameReview data,
+  int ply, {
+  required String gameId,
+  HabitId? habit,
+  String? name,
+}) {
+  if (ply >= data.positions.length - 1) return null;
   final a = data.positions[ply], b = data.positions[ply + 1];
   final best = a?.bestMove;
   if (a == null || b == null || best == null) return null;
-  final game = g.game;
   final pos = game.positionAt(ply);
   final played = game.plies[ply];
   final bestMove = Move.parse(best);
@@ -195,27 +233,25 @@ List<HabitPosition> _newestFirst(
   }
   final mover = pos.turn;
   final wb = a.eval.winPercentFor(mover), wa = b.eval.winPercentFor(mover);
-  return (
-    g.date,
-    HabitPosition(
-      habit: habit,
-      gameId: g.id,
-      ply: ply,
-      fen: pos.fen,
-      playedSan: played.san,
-      playedUci: played.uci,
-      bestUci: best,
-      bestSan: pos.makeSan(bestMove).$2,
-      bestWin: wb,
-      loss: math.max(0, wb - wa),
-      beforeLabel: a.eval.label,
-      afterLabel: b.eval.label,
-      prevFen: ply == 0 ? null : game.positionAt(ply - 1).fen,
-      prevUci: ply == 0 ? null : game.plies[ply - 1].uci,
-      seconds: secondsSpent(game, ply),
-      bestPv: a.pv,
-      replyPv: b.pv,
-    ),
+  return HabitPosition(
+    habit: habit,
+    name: name,
+    gameId: gameId,
+    ply: ply,
+    fen: pos.fen,
+    playedSan: played.san,
+    playedUci: played.uci,
+    bestUci: best,
+    bestSan: pos.makeSan(bestMove).$2,
+    bestWin: wb,
+    loss: math.max(0, wb - wa),
+    beforeLabel: a.eval.label,
+    afterLabel: b.eval.label,
+    prevFen: ply == 0 ? null : game.positionAt(ply - 1).fen,
+    prevUci: ply == 0 ? null : game.plies[ply - 1].uci,
+    seconds: secondsSpent(game, ply),
+    bestPv: a.pv,
+    replyPv: b.pv,
   );
 }
 

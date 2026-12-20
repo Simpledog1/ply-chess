@@ -70,6 +70,10 @@ next to `settings.json` and `ply_data.json`:
   - `collections[]`: id, number, status (`active`/`completed`/`abandoned`),
     target rating, selection metadata, timestamps, a **copy of every
     puzzle** in membership order, and `cycles[]`.
+  - `selected` (optional): the id of the open collection the player is
+    working on. Several collections can be `active` at once; with no valid
+    `selected`, the newest open one is used. Puzzles are never shared
+    between collections.
   - `cycles[]`: number (1–3), seed, `order` (puzzle ids), status,
     timestamps, `attempts[]`.
   - `attempts[]`: puzzle id, rating and themes at the time, start/end,
@@ -95,7 +99,7 @@ How this covers the relational design in the specification:
 Integrity rules, checked whenever a collection is created or loaded
 (`TrainingCollection._check`): no duplicate puzzle; cycle numbers 1..3, each
 at most once; every cycle order is a permutation of the membership; attempts
-follow the cycle order. `TrainingStore` also enforces one active collection,
+follow the cycle order. `TrainingStore` also enforces unique collection ids,
 attempts only for the next puzzle of the active cycle, and new cycles only
 with the same membership.
 
@@ -300,7 +304,8 @@ and a random sample of up to 20,000 valid puzzles is kept.
 - `test/training_test.dart`: 50/100/200 collections, mixed themes, the
   70/30 split, different levels, no repeats, shortages, cycle order,
   three cycles with the same membership, resume after restart, ordering and
-  membership rules, one active collection, abandoned history, corrupt and
+  membership rules, several open collections and the current one,
+  abandoned history, corrupt and
   newer files, statistics, weak-theme minimum sample, difficulty rules,
   calibration, mastery, downloads (fixture of a real API answer, duplicates,
   rate limit), CSV sampling.

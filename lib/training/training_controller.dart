@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import '../audio/sound_service.dart';
 import '../audio/sounds.dart';
+import '../chess/move_speed.dart';
 import '../online/online_games.dart';
 import 'blunder_store.dart';
 import 'custom_collection.dart';
@@ -186,7 +187,7 @@ class TrainingController extends ChangeNotifier {
   /// Runs [f] for session [s] after [d], unless the puzzle changed.
   void _later(PuzzleSession s, Duration d, VoidCallback f) {
     _reply?.cancel();
-    _reply = Timer(d, () {
+    _reply = Timer(paced(d), () {
       if (!identical(session, s)) return;
       f();
       notifyListeners();
@@ -199,11 +200,23 @@ class TrainingController extends ChangeNotifier {
   /// Silent when null (tests).
   final SoundService? sound;
 
-  void _sound(Sfx s, {Sfx? after}) =>
-      unawaited(sound?.play(s, after: after));
+  void _sound(Sfx s, {Sfx? after}) => unawaited(sound?.play(s, after: after));
 
   TrainingProfile? get profile => store.profile;
   TrainingCollection? get active => store.active;
+
+  /// Every collection still being worked on, oldest first.
+  List<TrainingCollection> get openCollections => store.openCollections;
+
+  /// Switches to the open collection [id]. The puzzle on screen is closed
+  /// (it stays unrecorded, as when pausing); each collection keeps its own
+  /// place.
+  Future<void> selectCollection(String id) async {
+    if (active?.id == id) return;
+    closeSession();
+    await store.select(id);
+  }
+
   late final TrainingStats stats = TrainingStats(store);
 
   // --- profile and calibration ---------------------------------------------

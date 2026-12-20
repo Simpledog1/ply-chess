@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../library/lessons.dart' show libraryShelves;
 import '../training/coordinates.dart';
 import '../training/training_controller.dart';
 import 'logo.dart';
@@ -28,7 +29,12 @@ class NavRail extends StatelessWidget {
     final s = Services.of(context);
     final p = PlyPalette.of(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([s.tab, s.training.page, s.drill]),
+      listenable: Listenable.merge([
+        s.tab,
+        s.training.page,
+        s.drill,
+        s.libraryPage,
+      ]),
       builder: (context, _) {
         final tab = s.tab.value;
         Widget item(NavItem n) {
@@ -38,6 +44,7 @@ class NavRail extends StatelessWidget {
             onTap: switch (n.$1) {
               trainingTab => s.openTraining,
               boardTab => s.openBoard,
+              libraryTab => s.openLibrary,
               _ => () => s.go(n.$1),
             },
           );
@@ -57,6 +64,14 @@ class NavRail extends StatelessWidget {
                   page?.label ?? 'Study',
                   tab == boardTab && s.drill.value == page,
                   () => s.openBoard(page),
+                ),
+            ],
+            libraryTab => [
+              for (final String? page in [null, ...libraryShelves])
+                (
+                  page ?? 'All lessons',
+                  tab == libraryTab && s.libraryPage.value == page,
+                  () => s.openLibrary(page),
                 ),
             ],
             _ => null,
