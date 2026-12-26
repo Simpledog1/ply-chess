@@ -239,9 +239,24 @@ class Settings extends ChangeNotifier {
     if (s.currentProfile == key) s.currentProfile = null;
   });
 
+  Future<void>? _writing;
+
+  /// Applies [change] and saves. Saves run one at a time, each writing the
+  /// settings as they are when it runs.
   Future<void> update(void Function(Settings s) change) async {
     change(this);
     notifyListeners();
+    while (_writing != null) {
+      await _writing!.catchError((Object _) {});
+    }
+    try {
+      await (_writing = _write());
+    } finally {
+      _writing = null;
+    }
+  }
+
+  Future<void> _write() async {
     await dir.create(recursive: true);
     await _file.writeAsString(
       jsonEncode({

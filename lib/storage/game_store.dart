@@ -199,7 +199,22 @@ class GameStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void>? _writing;
+
+  /// Saves run one at a time: a background review and the Analyze screen can
+  /// both save, and overlapping writes would race on the temp file.
   Future<void> _save() async {
+    while (_writing != null) {
+      await _writing!.catchError((Object _) {});
+    }
+    try {
+      await (_writing = _write());
+    } finally {
+      _writing = null;
+    }
+  }
+
+  Future<void> _write() async {
     await dir.create(recursive: true);
     final tmp = File('${_file.path}.tmp');
     await tmp.writeAsString(
