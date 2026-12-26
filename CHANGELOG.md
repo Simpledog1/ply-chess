@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Changed
+- **Four sections instead of seven:** Today, Games, Insights and Train. Games
+  holds your saved games (before: History), the analysis board, PGN and FEN
+  import, PGN studies and the player database. The lessons and board drills
+  are under **More**, and Settings is the gear at the bottom left.
+- **Your blunders** asks for at most 12 positions a day, recent and costly
+  mistakes first, so a big import no longer leaves hundreds to solve at once.
+  **Practise more** goes on after that.
 - Starting Ply while it is already running shows the running window instead of
   opening a second one.
 - **New Board sounds:** pieces are crisper, with the recording's hiss, rumble
@@ -25,6 +32,11 @@
   themes you miss.
 
 ### Added
+- **Today**, the first screen: your last game with its result, accuracy and key
+  moments; one habit to work on, with its rate now against when you pinned it
+  and five drills; and the day's training: your blunders, a block of 15
+  Woodpecker puzzles and, when it keeps going wrong in recent games, an
+  opening to practise.
 - **Your new games come in by themselves:** Ply looks for games you have
   finished on Chess.com or Lichess when it opens and when you come back to it,
   saves them, analyzes them and adds your mistakes to Your blunders. It never

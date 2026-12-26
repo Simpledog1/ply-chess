@@ -331,6 +331,8 @@ void main() {
     await shot('training_solved');
     t.closeSession();
     await shot('training_dashboard');
+    services.tab.value = todayTab;
+    await shot('today');
     services.tab.value = 5;
     await shot('library');
     await tester.tap(find.text('The fork'));

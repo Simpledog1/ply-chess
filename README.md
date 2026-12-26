@@ -44,6 +44,11 @@ is no account to create and nothing to pay.
 
 ## A look around
 
+**Today.** Ply opens on what matters now: your last game, one habit to work on
+and a short list of training.
+
+![The Today screen with the last game, a habit and the day's training](docs/screenshots/today.png)
+
 **Move by move.** See how good the move was, what was better, and what
 happens next.
 
@@ -93,7 +98,7 @@ including Paul Morphy's famous 1858 game at the Paris Opera.</sub>
 - Set up any position from a **FEN** code, or play moves on an empty board.
 - Save or copy a game as PGN, including the move ratings.
 
-**Player database** looks up any public player: their openings and results with
+**Player database**, in Games, looks up any public player: their openings and results with
 each colour, and every game to open and analyse.
 
 ![A player lookup: results per opening as White and Black, then the games](docs/screenshots/player_database.png)
@@ -127,7 +132,8 @@ that patterns become second nature.
   you lose. Click the board, or press Esc or Space, to go back to your turn.
 - Mistakes and blunders from games you analyse, one at a time or in bulk from
   Insights, become puzzles too, and come back at growing intervals until you
-  get them right.
+  get them right. **Today** asks for at most 12 a day, recent and costly ones
+  first, however many are waiting.
 - About 7,900 puzzles are included, and you can download more.
 
 ### Your new games, ready to review
@@ -155,9 +161,10 @@ drills.
 ![The Lucena position, ready to be played against Stockfish](docs/screenshots/endgame.png)
 
 ### Study
-- Eight lessons: loose pieces, forks, pins, skewers, discovered attacks,
+- Eight lessons in **More → Library**: loose pieces, forks, pins, skewers, discovered attacks,
   back-rank mate, deflection and mate in two. Each has four positions to solve.
-- Open an annotated PGN and read it move by move with the author's notes.
+- **Open a PGN study** in Games and read it move by move with the author's
+  notes.
 
 ### Track your habits
 Turn on **local history** to keep reviewed games, search them, and let
@@ -202,16 +209,18 @@ To **update**, run the newer installer; your settings and history stay. To
 
 ## Your first game
 
-1. **Load games.** On **Analyze**, pick Chess.com or Lichess, type a username
-   and press **Load games**. Or use **Open PGN** / **Paste PGN** at the bottom.
+1. **Load games.** Open **Games → Analysis board**, pick Chess.com or Lichess,
+   type a username and press **Load games**. Or use **Open PGN** /
+   **Paste PGN** at the bottom. To have Ply review many games for you, type
+   your username on **Today** instead.
 2. **Click a game.** The board turns to your side.
 3. **Press Analyse game.** The time depends on your PC and the length of the
    game. You can keep looking around while it works.
 4. **Look at the Report**, then click a key moment to jump to it.
 5. **Switch to Analysis** and step through with the arrow keys.
 6. **Try something else:** drag a piece. **Back to game** returns you.
-7. **Keep going:** open **Training** for puzzles or **Library** for lessons.
-   **Settings** holds sounds, board colours, your usernames, history and
+7. **Keep going:** open **Train** for puzzles or **More → Library** for
+   lessons. **Settings**, the gear at the bottom left, holds sounds, board colours, your usernames, history and
    engine options.
 
 | Key | What it does |
@@ -302,7 +311,7 @@ games. Right-click its icon next to the clock and choose **Quit**, or turn off
 | The site is "rate-limiting requests" | Wait a minute and try again |
 | No internet connection | Open a PGN file instead; analysis still works |
 | A PGN will not open | It must be standard chess, under 20 MB (5 MB for Library studies) |
-| No notification after a game | Windows hides notifications while an app is full screen or Do not disturb is on; the game is still in History |
+| No notification after a game | Windows hides notifications while an app is full screen or Do not disturb is on; the game is still in Games |
 | No sound | Settings → Sound: check the switch, volume and categories, and your Windows volume |
 | A player has no picture | They may not have one, or the game is not from Chess.com |
 
