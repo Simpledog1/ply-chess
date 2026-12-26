@@ -207,7 +207,7 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
               const SizedBox(height: 12),
               if (profile == null && widget.loadGames == null)
                 Text(
-                  'Load your Chess.com or Lichess games on the Analyze screen '
+                  'Load your Chess.com or Lichess games on the analysis board '
                   'first, so Ply knows which games are yours.',
                   style: muted,
                 )

@@ -8,6 +8,7 @@ import '../storage/game_store.dart';
 import '../theme/ply_theme.dart';
 import 'board/chess_board.dart';
 import 'import_export.dart';
+import 'library/library_screen.dart' show openPgnStudy;
 import 'player_avatar.dart';
 import 'player_database_screen.dart';
 import 'services.dart';
@@ -27,6 +28,17 @@ class _GamesScreenState extends State<GamesScreen> {
 
   /// Profile filter: null = all, '' = imported games, else a profile key.
   String? _profile;
+
+  /// The other ways to a game: the board, studies and other players.
+  static final _tools = <(IconData, String, void Function(BuildContext))>[
+    (
+      Icons.grid_view_outlined,
+      'Analysis board',
+      (c) => Services.of(c).go(analyzeTab),
+    ),
+    (Icons.menu_book_outlined, 'Open a PGN study', openPgnStudy),
+    (Icons.person_search_outlined, 'Player database', openPlayerDatabase),
+  ];
 
   bool _matches(SavedGame g) {
     if (_results.isNotEmpty && !_results.contains(g.myResult)) return false;
@@ -67,23 +79,33 @@ class _GamesScreenState extends State<GamesScreen> {
         final theme = Theme.of(context);
         return Scaffold(
           appBar: AppBar(
-            title: const Text('History'),
+            title: const Text('Games'),
             actions: [
-              TextButton.icon(
-                onPressed: () => openPlayerDatabase(context),
-                icon: const Icon(Icons.person_search_outlined, size: 18),
-                label: const Text('Player database'),
-              ),
+              if (MediaQuery.sizeOf(context).width >= desktopWidth)
+                for (final (icon, label, open) in _tools)
+                  TextButton.icon(
+                    onPressed: () => open(context),
+                    icon: Icon(icon, size: 18),
+                    label: Text(label),
+                  )
+              else
+                PopupMenuButton<void Function(BuildContext)>(
+                  tooltip: 'More ways to open games',
+                  onSelected: (open) => open(context),
+                  itemBuilder: (_) => [
+                    for (final (_, label, open) in _tools)
+                      PopupMenuItem(value: open, child: Text(label)),
+                  ],
+                ),
               const SizedBox(width: 8),
             ],
           ),
-          floatingActionButton: s.settings.saveHistory
-              ? FloatingActionButton.extended(
-                  onPressed: () => showImportSheet(context, saveSingle: true),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Import'),
-                )
-              : null,
+          // Without local history an imported game just opens on the board.
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => showImportSheet(context, saveSingle: true),
+            icon: const Icon(Icons.add),
+            label: const Text('Import'),
+          ),
           body: all.isEmpty
               ? Column(
                   children: [
@@ -564,7 +586,7 @@ String profileLabel(String? key) {
 class HistoryStatus extends StatelessWidget {
   const HistoryStatus({super.key, this.dismissible = false});
 
-  /// On History the banner can be hidden; Settings brings it back.
+  /// On Games the banner can be hidden; Settings brings it back.
   final bool dismissible;
 
   @override

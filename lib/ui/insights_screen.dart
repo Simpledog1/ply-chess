@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
-import '../analysis/insights_controller.dart';
 import '../theme/ply_theme.dart';
 import '../training/focus_store.dart';
 import 'insights_cards.dart';
@@ -23,42 +22,12 @@ class InsightsScreen extends StatefulWidget {
 }
 
 class _InsightsScreenState extends State<InsightsScreen> {
-  final _ctl = InsightsController(cache: sharedInsightsCache);
-  Listenable? _inputs;
-
   /// The habit row that is open, and the keys to scroll to a row.
   String? _expanded;
   final _rowKeys = <String, GlobalKey>{};
 
   /// The report the pinned focus was last checked against.
   Insights? _checked;
-
-  void _refresh() {
-    final s = Services.of(context);
-    _ctl.refresh(
-      s.store.games,
-      s.settings.thresholds,
-      options: s.settings.classOptions,
-      book: s.analysis.book,
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_inputs != null) return;
-    final s = Services.of(context);
-    _inputs = Listenable.merge([s.store, s.settings, s.analysis.bookLoaded])
-      ..addListener(_refresh);
-    _refresh();
-  }
-
-  @override
-  void dispose() {
-    _inputs?.removeListener(_refresh);
-    _ctl.dispose();
-    super.dispose();
-  }
 
   void _toggle(String key) =>
       setState(() => _expanded = _expanded == key ? null : key);
@@ -89,10 +58,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
         s.analysis.bookLoaded,
         s.training.store,
         ?s.training.blunders,
-        _ctl,
+        s.insights,
       ]),
       builder: (context, _) {
-        final ins = _ctl.insights;
+        final ins = s.insights.insights;
         if (ins == null) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
@@ -132,7 +101,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   children: [
-                    if (_ctl.working)
+                    if (s.insights.working)
                       const LinearProgressIndicator(minHeight: 2),
                     Text(
                       'Insights',
@@ -225,7 +194,7 @@ class _EmptyInsights extends StatelessWidget {
           'Insights are built only from your own moves in fully reviewed games '
           'that are saved in local history. To get started:\n'
           '1. Turn on local history in Settings → Profiles & privacy.\n'
-          '2. On Analyze, load your games and open one.\n'
+          '2. On the analysis board, load your games and open one.\n'
           '3. Press Analyse game. Repeat for a few games.',
         ),
         if (hasGames && !hasNames) ...[

@@ -69,19 +69,18 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('starts on Analyze with a full board and all sections', (
+  testWidgets('the analysis board is full, with the four sections and More', (
     tester,
   ) async {
     await pumpApp(tester);
     expect(find.byType(ChessBoard), findsOneWidget);
     expect(find.byType(PieceImage), findsNWidgets(32));
     for (final label in [
-      'Analyze',
-      'Training',
-      'Library',
-      'History',
+      'Today',
+      'Games',
       'Insights',
-      'Settings',
+      'Train',
+      'More',
     ]) {
       expect(find.text(label), findsOneWidget);
     }
@@ -203,11 +202,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   });
 
-  testWidgets('empty History and Insights tabs explain what to do', (
+  testWidgets('empty Games and Insights tabs explain what to do', (
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Games'));
     await tester.pump();
     expect(find.text('No saved games yet'), findsOneWidget);
     // The history banner can be hidden.

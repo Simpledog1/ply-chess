@@ -252,7 +252,7 @@ class _EndgameScreenState extends State<EndgameScreen> {
       ChessGame.fromFen(_game.position.fen),
       orientation: _game.player,
     );
-    s.go(0);
+    s.go(analyzeTab);
   }
 
   void _next() {

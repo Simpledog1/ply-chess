@@ -27,6 +27,7 @@ import 'ui/services.dart';
 import 'ui/settings_screen.dart';
 import 'ui/tray.dart';
 import 'theme/ply_theme.dart';
+import 'ui/today_screen.dart';
 import 'ui/training/training_screen.dart';
 import 'training/blunder_store.dart';
 import 'training/endgame_progress.dart';
@@ -164,7 +165,7 @@ Future<void> main() async {
       watcher: watcher,
       endgames: endgames,
       focus: focus,
-      tab: ValueNotifier(0),
+      tab: ValueNotifier(todayTab),
       child: PlyApp(navigator: navigator),
     ),
   );
@@ -248,18 +249,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     SettingsScreen(),
     LibraryScreen(),
     BoardDrillsScreen(),
-  ];
-
-  /// The order sections are listed in (the numbers are tab indices).
-  static const _order = [0, 1, 6, 5, 2, 3, 4];
-  static const _dest = [
-    (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Analyze'),
-    (Icons.extension_outlined, Icons.extension, 'Training'),
-    (Icons.history, Icons.history, 'History'),
-    (Icons.insights_outlined, Icons.insights, 'Insights'),
-    (Icons.tune_outlined, Icons.tune, 'Settings'),
-    (Icons.menu_book_outlined, Icons.menu_book, 'Library'),
-    (Icons.school_outlined, Icons.school, 'Board'),
+    TodayScreen(),
   ];
 
   @override
@@ -293,28 +283,25 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Narrow windows have no hover menu: the Training pages slide up instead.
-  void _chooseTraining(BuildContext context) {
-    final services = Services.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (sheet) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final page in TrainingPage.values)
-              ListTile(
-                title: Text(page.label),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  services.openTraining(page);
-                },
-              ),
-          ],
-        ),
+  /// Narrow windows have no hover menu: a section's pages slide up instead.
+  void _choosePage(List<PageEntry> pages) => showModalBottomSheet<void>(
+    context: context,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (label, _, open) in pages)
+            ListTile(
+              title: Text(label),
+              onTap: () {
+                Navigator.pop(sheet);
+                open();
+              },
+            ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +321,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         final puzzle = services.puzzleBoard.value;
         final body = Stack(
           children: [
-            IndexedStack(index: over ? 0 : i, children: _pages),
+            IndexedStack(index: over ? analyzeTab : i, children: _pages),
             // A finished puzzle's analysis covers the section it came from.
             if (puzzle != null)
               Positioned.fill(
@@ -346,13 +333,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ],
         );
         return PopScope(
-          canPop: i == 0 && !over && puzzle == null,
+          canPop: i == todayTab && !over && puzzle == null,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
             if (puzzle != null) {
               services.closePuzzleAnalysis();
             } else {
-              over ? services.analysing.value = false : tab.value = 0;
+              over ? services.analysing.value = false : tab.value = todayTab;
             }
           },
           child: Scaffold(
@@ -360,20 +347,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      NavRail(
-                        items: [
-                          for (final n in _order.take(_order.length - 1))
-                            (n, _dest[n].$1, _dest[n].$2, _dest[n].$3),
-                        ],
-                        footer: [
-                          (
-                            _order.last,
-                            _dest[_order.last].$1,
-                            _dest[_order.last].$2,
-                            _dest[_order.last].$3,
-                          ),
-                        ],
-                      ),
+                      const NavRail(),
                       Expanded(child: body),
                     ],
                   )
@@ -381,17 +355,36 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             bottomNavigationBar: desktop
                 ? null
                 : NavigationBar(
-                    selectedIndex: _order.indexOf(i),
+                    // Everything outside the main sections is under More.
+                    selectedIndex: switch (navSections.indexWhere(
+                      (n) => n.tab == sectionOf(i),
+                    )) {
+                      -1 => navSections.length,
+                      final n => n,
+                    },
                     height: 64,
-                    onDestinationSelected: (v) => _order[v] == trainingTab
-                        ? _chooseTraining(context)
-                        : services.go(_order[v]),
+                    onDestinationSelected: (v) {
+                      if (v == navSections.length) {
+                        _choosePage([
+                          ...extraPages(services),
+                          (
+                            'Settings',
+                            i == settingsTab,
+                            () => services.go(settingsTab),
+                          ),
+                        ]);
+                      } else if (navSections[v].tab == trainingTab) {
+                        _choosePage(trainingPages(services));
+                      } else {
+                        services.go(navSections[v].tab);
+                      }
+                    },
                     destinations: [
-                      for (final n in _order)
+                      for (final n in [...navSections, navMore])
                         NavigationDestination(
-                          icon: Icon(_dest[n].$1),
-                          selectedIcon: Icon(_dest[n].$2),
-                          label: _dest[n].$3,
+                          icon: Icon(n.icon),
+                          selectedIcon: Icon(n.selected),
+                          label: n.label,
                         ),
                     ],
                   ),

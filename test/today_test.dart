@@ -1,0 +1,370 @@
+// The Today screen: the last game, the habit to work on, a capped queue.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/analysis/habits.dart';
+import 'package:ply/chess/chess_game.dart';
+import 'package:ply/main.dart';
+import 'package:ply/online/games_browser.dart';
+import 'package:ply/storage/game_store.dart';
+import 'package:ply/storage/settings.dart';
+import 'package:ply/training/blunder_store.dart';
+import 'package:ply/training/focus_store.dart';
+import 'package:ply/training/puzzle_catalogue.dart';
+import 'package:ply/training/today.dart';
+import 'package:ply/training/training_controller.dart';
+import 'package:ply/training/training_store.dart';
+import 'package:ply/ui/analysis_controller.dart';
+import 'package:ply/ui/board/chess_board.dart' show precachePieces;
+import 'package:ply/ui/habit_drill_screen.dart';
+import 'package:ply/ui/services.dart';
+
+import 'blunder_test.dart' show saveMistakes;
+import 'bulk_spy.dart';
+import 'insights_flow_test.dart' show reflexGame;
+import 'insights_setup_test.dart' show settle;
+import 'no_engine.dart';
+import 'real_fonts.dart';
+import 'training_test.dart' show plan;
+
+SavedGame dated(
+  String id,
+  String date, {
+  Side? me = Side.white,
+  int added = 1,
+}) => SavedGame(
+  id: id,
+  pgn: ChessGame.fromPgn('[UTCDate "$date"]\n\n1. e4 e5 *').toPgn(),
+  addedAt: DateTime.utc(2026, 1, added),
+  myColor: me,
+);
+
+/// Lets menus and pages finish moving. (Hidden sections may show a spinner, so
+/// nothing ever settles completely.)
+Future<void> rest(WidgetTester tester) async {
+  for (var i = 0; i < 4; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+}
+
+/// A game where White's first move out of theory in [key] was judged [hit].
+(SavedGame, GameHabits) outOfTheory(int i, String key, {bool hit = true}) => (
+  dated('o$i', '2026.01.01'),
+  {
+    HabitId.outOfBook: [Obs(6, true, hit, key: key)],
+  },
+);
+
+void main() {
+  setUpAll(loadRealFonts);
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('ply_today'));
+  tearDown(() {
+    try {
+      dir.deleteSync(recursive: true);
+    } on FileSystemException {
+      // A save still finishing: the OS clears the temp folder later.
+    }
+  });
+
+  test('the latest game is the one played last, your own first', () {
+    expect(latestGame(const []), isNull);
+    final old = dated('old', '2026.01.05', added: 9);
+    final last = dated('last', '2026.01.07');
+    expect(latestGame([old, last])!.id, 'last');
+    final other = dated('other', '2026.02.01', me: null);
+    expect(latestGame([old, last, other])!.id, 'last');
+    expect(latestGame([other])!.id, 'other');
+    // Only a date is known: the one added last.
+    final same = dated('same', '2026.01.07', added: 2);
+    expect(latestGame([same, last])!.id, 'same');
+  });
+
+  test('an opening is a leak only when it repeats in recent games', () {
+    const key = 'White|Sicilian Defense';
+    expect(openingLeak(const []), isNull);
+    expect(
+      openingLeak([for (var i = 0; i < 2; i++) outOfTheory(i, key)]),
+      isNull,
+    );
+    final three = [for (var i = 0; i < 3; i++) outOfTheory(i, key)];
+    expect(openingLeak(three)!.key, key);
+    // Twenty clean games later it is no longer shown.
+    expect(
+      openingLeak([
+        ...three,
+        for (var i = 3; i < 23; i++) outOfTheory(i, key, hit: false),
+      ]),
+      isNull,
+    );
+    expect(
+      openingLeak([
+        for (var i = 0; i < 4; i++) outOfTheory(i, 'White|Unnamed opening'),
+      ]),
+      isNull,
+    );
+  });
+
+  test('a habit\'s recent rate covers the last ten games', () {
+    const key = 'White|Sicilian Defense';
+    final games = [
+      for (var i = 0; i < 14; i++) outOfTheory(i, key, hit: i < 6),
+    ];
+    final r = recentHabit(games, HabitId.outOfBook, key);
+    expect((r.games, r.exposed, r.hits), (10, 10, 2));
+    final few = recentHabit(games.take(3).toList(), HabitId.outOfBook, key);
+    expect((few.games, few.exposed, few.hits), (3, 3, 3));
+    expect(recentHabit(games, HabitId.outOfBook, 'Black|x').exposed, 0);
+  });
+
+  group('the screen', () {
+    final shotKey = GlobalKey();
+
+    Future<({Services s, SpyReviewer spy})> open(
+      WidgetTester tester, {
+      List<SavedGame> games = const [],
+      int mistakes = 0,
+      bool collection = false,
+      Size size = const Size(1400, 1000),
+      ThemeMode theme = ThemeMode.dark,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = GameStore(dir);
+      final settings = Settings(dir)..themeMode = theme;
+      final engine = noEngine();
+      if (mistakes > 0) {
+        saveMistakes(dir, DateTime.now(), [
+          for (var i = 0; i < mistakes; i++) (20, i),
+        ]);
+      }
+      // Built in real time: the save queues must not live in fake time.
+      late TrainingController training;
+      late FocusStore focus;
+      await tester.runAsync(() async {
+        await precachePieces();
+        training = TrainingController(
+          catalogue: PuzzleCatalogue(dir),
+          store: TrainingStore(dir),
+          blunders: BlunderStore(dir),
+        );
+        focus = FocusStore(dir);
+        await store.addAll(games);
+        if (collection) {
+          await training.createProfile(
+            source: RatingSource.lichess,
+            rating: 1500,
+          );
+          await training.skipCalibration();
+          await training.createCollection(plan(50));
+        }
+      });
+      final spy = SpyReviewer(store);
+      final s = Services(
+        store: store,
+        settings: settings,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: training,
+        tab: ValueNotifier(todayTab),
+        bulk: spy,
+        focus: focus,
+        child: RepaintBoundary(key: shotKey, child: const PlyApp()),
+      );
+      await tester.pumpWidget(s);
+      for (var i = 0; i <= games.length; i++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      return (s: s, spy: spy);
+    }
+
+    final tenGames = [for (var i = 0; i < 10; i++) reflexGame(i)];
+
+    testWidgets('with no games asks for an account', (tester) async {
+      final app = await open(tester);
+      expect(find.text('Get your games'), findsOneWidget);
+      expect(find.text('Latest game'), findsNothing);
+      expect(find.text('Woodpecker puzzles'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Ann');
+      await tester.tap(find.text('Start'));
+      await settle(tester, () => app.spy.calls.isNotEmpty);
+      expect(app.spy.calls.single.$2, 'Ann');
+    });
+
+    testWidgets('shows the last game and opens it, then goes back', (
+      tester,
+    ) async {
+      final app = await open(tester, games: tenGames);
+      expect(find.text('vs. opp9'), findsOneWidget);
+      expect(find.text('Won'), findsOneWidget);
+      expect(find.textContaining('% accuracy · 1 key moment'), findsOneWidget);
+      expect(find.textContaining('Focus habit:'), findsNothing);
+      await tester.tap(find.text('Review game'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(app.s.analysing.value, isTrue);
+      expect(app.s.analysis.savedId, 'r9');
+      await tester.tap(find.text('Back to Today'));
+      await tester.pump();
+      expect(find.text('Latest game'), findsOneWidget);
+    });
+
+    testWidgets('a game not analysed yet is analysed when opened', (
+      tester,
+    ) async {
+      final app = await open(tester, games: [dated('new', '2026.12.01')]);
+      expect(find.textContaining('Not analysed yet'), findsOneWidget);
+      var started = false;
+      app.s.analysis.addListener(
+        () => started = started || app.s.analysis.reviewing,
+      );
+      await tester.tap(find.text('Review game'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(app.s.analysis.savedId, 'new');
+      expect(started, isTrue);
+    });
+
+    testWidgets('pins the suggested habit, marks the game and drills five', (
+      tester,
+    ) async {
+      final app = await open(tester, games: tenGames);
+      expect(find.text('Suggested habit to work on'), findsOneWidget);
+      expect(find.textContaining('10 of 10 times'), findsOneWidget);
+      await tester.tap(find.text('Pin this habit'));
+      await settle(tester, () => app.s.focus!.active != null);
+      expect(find.text('Your focus habit'), findsOneWidget);
+      expect(find.text('When pinned'), findsOneWidget);
+      expect(find.text('Focus habit: Releasing tension early'), findsOneWidget);
+      await tester.tap(find.text('Do 5 habit drills'));
+      await rest(tester);
+      expect(find.byType(HabitDrillScreen), findsOneWidget);
+      expect(find.textContaining('Position 1 of 5'), findsOneWidget);
+    });
+
+    testWidgets('caps the blunders and starts them', (tester) async {
+      final app = await open(tester, games: tenGames, mistakes: 200);
+      expect(find.text('12 positions from your games'), findsOneWidget);
+      expect(find.textContaining('Opening:'), findsNothing);
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(app.s.tab.value, trainingTab);
+      expect(app.s.training.page.value, TrainingPage.blunders);
+      expect(app.s.training.session!.kind, SessionKind.blunder);
+      expect(app.s.training.session!.total, 12);
+      app.s.training.closeSession();
+    });
+
+    testWidgets('continues the Woodpecker cycle where it stopped', (
+      tester,
+    ) async {
+      final app = await open(tester, games: tenGames, collection: true);
+      expect(find.text('0 of 50 puzzles · 15 for today'), findsOneWidget);
+      expect(find.text('About 8 min'), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      expect(app.s.tab.value, trainingTab);
+      expect(app.s.training.session!.kind, SessionKind.collection);
+      app.s.training.closeSession();
+    });
+
+    testWidgets('four sections; the rest is under More and the gear', (
+      tester,
+    ) async {
+      final app = await open(tester);
+      for (final label in ['Today', 'Games', 'Insights', 'Train', 'More']) {
+        expect(find.text(label), findsWidgets);
+      }
+      for (final old in ['Analyze', 'History', 'Library', 'Board']) {
+        expect(find.text(old), findsNothing);
+      }
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pump();
+      expect(app.s.tab.value, settingsTab);
+      await tester.tap(find.text('Games'));
+      await tester.pump();
+      expect(find.text('Player database'), findsOneWidget);
+      expect(find.text('Open a PGN study'), findsOneWidget);
+      expect(find.text('Import'), findsOneWidget);
+      await tester.tap(find.text('Analysis board'));
+      await tester.pump();
+      expect(app.s.tab.value, analyzeTab);
+      await tester.pump(const Duration(milliseconds: 300));
+    });
+
+    testWidgets('a narrow window has the same sections along the bottom', (
+      tester,
+    ) async {
+      final app = await open(
+        tester,
+        games: tenGames,
+        mistakes: 3,
+        size: const Size(420, 900),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      await tester.tap(find.text('More'));
+      await rest(tester);
+      await tester.tap(find.text('Library'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(app.s.tab.value, libraryTab);
+      app.s.go(gamesTab);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byTooltip('More ways to open games'));
+      await rest(tester);
+      expect(find.text('Player database'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    // Pictures to look at, in both themes: set PLY_TODAY_DIR.
+    final out = Platform.environment['PLY_TODAY_DIR'];
+    for (final theme in [ThemeMode.dark, ThemeMode.light]) {
+      testWidgets('picture ${theme.name}', skip: out == null, (tester) async {
+        Future<void> shot(String name) => tester.runAsync(() async {
+          final b =
+              shotKey.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await b.toImage();
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          Directory(out!).createSync(recursive: true);
+          File('$out/${name}_${theme.name}.png')
+              .writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+        await open(tester, theme: theme);
+        await rest(tester);
+        await shot('new');
+        await tester.pumpWidget(const SizedBox());
+        final app = await open(
+          tester,
+          theme: theme,
+          games: tenGames,
+          mistakes: 200,
+          collection: true,
+        );
+        await rest(tester);
+        await shot('suggested');
+        await tester.tap(find.text('Pin this habit'));
+        await settle(tester, () => app.s.focus!.active != null);
+        await tester.tap(find.text('More'));
+        await rest(tester);
+        await shot('pinned_more');
+        await tester.tapAt(const Offset(1300, 900));
+        app.s.go(gamesTab);
+        await rest(tester);
+        await shot('games');
+        tester.view.physicalSize = const Size(420, 900);
+        app.s.go(todayTab);
+        await rest(tester);
+        await shot('narrow');
+      });
+    }
+  });
+}

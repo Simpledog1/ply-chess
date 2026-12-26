@@ -62,13 +62,16 @@ void main() {
       ),
     );
     await t.pump();
-    await t.tap(find.text('Board'));
+    await t.tap(find.text('More'));
     await t.pump();
+    await t.tap(find.text('Study the board'));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(); // the menu runs its action after closing
     expect(find.text('e4'), findsOneWidget); // every square is named
-    // Each drill is its own page, listed when the pointer is over Board.
+    // Each drill is its own page, listed when the pointer is over More.
     final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(t.getCenter(find.text('Board')));
+    await mouse.moveTo(t.getCenter(find.text('More')));
     await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.widgetWithText(MenuItemButton, 'Find the square'));
     await mouse.moveTo(const Offset(700, 450));

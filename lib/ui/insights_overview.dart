@@ -122,7 +122,7 @@ class PinnedSection extends StatelessWidget {
       children: [
         if (s.store.positions.isEmpty)
           Text(
-            'Pin positions from the Analyze screen menu or from a reviewed '
+            'Pin positions from the analysis board menu or from a reviewed '
             'mistake.',
             style: muted,
           ),

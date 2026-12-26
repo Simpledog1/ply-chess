@@ -34,7 +34,12 @@ int estimateMinutes(int games, int depth) =>
 /// Insights with nothing to show yet: pick an account, how many games,
 /// press Start. Ply downloads, reviews and saves them.
 class InsightsSetupCard extends StatefulWidget {
-  const InsightsSetupCard({super.key, this.onDone});
+  const InsightsSetupCard({
+    super.key,
+    this.onDone,
+    this.title = 'Set up Insights',
+  });
+  final String title;
 
   /// Called when a run finishes (used to close "Change account").
   final VoidCallback? onDone;
@@ -115,7 +120,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Set up Insights', style: theme.textTheme.titleMedium),
+              Text(widget.title, style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(
                 'Ply downloads your recent public games, reviews them with '
@@ -267,7 +272,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  'You can also review a game yourself on Analyze.',
+                  'You can also open and review a game yourself in Games.',
                   style: muted,
                 ),
               ],

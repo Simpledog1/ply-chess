@@ -149,7 +149,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     final s = Services.of(context);
     final over = s.analysing.value || widget.onBack != null;
-    if (s.tab.value != 0 && !over) return false;
+    if (s.tab.value != analyzeTab && !over) return false;
     if (_isTyping()) return false;
     return _analysisKey(e, s.analysis, back: over ? () => _back(s) : null);
   }
@@ -163,12 +163,13 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     builder: (context, over, _) {
       if (!over && widget.onBack == null) return const SizedBox.shrink();
       const names = {
-        1: 'Training',
-        2: 'History',
-        3: 'Insights',
-        4: 'Settings',
-        5: 'Library',
+        trainingTab: 'Train',
+        gamesTab: 'Games',
+        insightsTab: 'Insights',
+        settingsTab: 'Settings',
+        libraryTab: 'Library',
         boardTab: 'Board',
+        todayTab: 'Today',
       };
       final to = widget.onBack != null
           ? 'the player database'
@@ -711,7 +712,7 @@ Future<void> saveToHistory(BuildContext context) async {
     await s.settings.update((x) => x.saveHistory = true);
   }
   await s.analysis.save();
-  if (context.mounted) snack(context, 'Saved to History');
+  if (context.mounted) snack(context, 'Saved to Games');
 }
 
 /// The narrow layout's controls, next to the game title.
@@ -741,7 +742,7 @@ class _IconRow extends StatelessWidget {
           icon: const Icon(Icons.share_outlined),
         ),
         IconButton(
-          tooltip: a.savedId == null ? 'Save to History' : 'Save changes',
+          tooltip: a.savedId == null ? 'Save to Games' : 'Save changes',
           onPressed: () => saveToHistory(context),
           icon: Badge(
             isLabelVisible: a.dirty && a.savedId != null,
@@ -857,7 +858,7 @@ class _MoreMenu extends StatelessWidget {
           ),
           PopupMenuItem(
             value: 'save',
-            child: Text(a.savedId == null ? 'Save to History' : 'Save changes'),
+            child: Text(a.savedId == null ? 'Save to Games' : 'Save changes'),
           ),
           const PopupMenuItem(
             value: 'settings',

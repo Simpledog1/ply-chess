@@ -60,7 +60,7 @@ class _StudyReaderState extends State<_StudyReader> {
                   child: TextButton.icon(
                     onPressed: widget.onClose,
                     icon: const Icon(Icons.arrow_back, size: 18),
-                    label: const Text('All lessons'),
+                    label: const Text('Close study'),
                   ),
                 ),
                 if (widget.studies.length > 1)

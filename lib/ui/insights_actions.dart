@@ -59,7 +59,7 @@ abstract final class InsightsActions {
     if (t.active != null) {
       _say(
         context,
-        'Finish your current collection in Training before starting another.',
+        'Finish your current collection in Train before starting another.',
       );
       s.openTraining();
       return;

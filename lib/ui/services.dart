@@ -2,7 +2,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/widgets.dart';
 
 import '../analysis/bulk_review.dart';
-import '../analysis/insights_controller.dart' show sharedInsightsCache;
+import '../analysis/insights_controller.dart';
 import '../analysis/review.dart' show mistakesOf;
 import '../audio/sound_service.dart';
 import '../chess/chess_game.dart';
@@ -21,8 +21,15 @@ import '../training/remediation.dart' show OpeningFocus;
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
-const trainingTab = 1;
-const boardTab = 6;
+/// Tab numbers, which are also the order of the pages in the app's shell.
+const analyzeTab = 0,
+    trainingTab = 1,
+    gamesTab = 2,
+    insightsTab = 3,
+    settingsTab = 4,
+    libraryTab = 5,
+    boardTab = 6,
+    todayTab = 7;
 
 /// One short engine search for the line that punishes a wrong move, shared by
 /// every trainer. It never starts while a bulk review or an analysis review
@@ -153,8 +160,27 @@ class Services extends InheritedWidget {
   /// Puzzle Training (Woodpecker method).
   final TrainingController training;
 
-  /// Selected bottom-navigation tab (0 Analyze, 1 Training, 2 History, 3 Insights, 4 Settings, 5 Library).
+  /// The section on screen: [todayTab], [gamesTab] and so on.
   final ValueNotifier<int> tab;
+
+  /// The report on the player's reviewed games, shared by Today and Insights
+  /// and kept up to date from its first use.
+  late final InsightsController insights = _watchInsights();
+
+  InsightsController _watchInsights() {
+    final c = InsightsController(cache: sharedInsightsCache);
+    void refresh() => c.refresh(
+      store.games,
+      settings.thresholds,
+      options: settings.classOptions,
+      book: analysis.book,
+    );
+    store.addListener(refresh);
+    settings.addListener(refresh);
+    analysis.bookLoaded.addListener(refresh);
+    refresh();
+    return c;
+  }
 
   /// The page of the Board section; null is the study board.
   final ValueNotifier<Drill?> drill = ValueNotifier(null);
@@ -213,7 +239,7 @@ class Services extends InheritedWidget {
 
   /// Shows the analysis board, over the current section if it isn't Analyze.
   void showAnalysis() {
-    if (tab.value != 0) analysing.value = true;
+    if (tab.value != analyzeTab) analysing.value = true;
   }
 
   /// Goes to a section, closing any analysis shown over the last one.

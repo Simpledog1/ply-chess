@@ -11,6 +11,28 @@ import 'insights_actions.dart';
 import 'insights_charts.dart';
 import 'insights_parts.dart';
 
+/// The pinned habit as it stands now or, with none pinned, the one to
+/// suggest: the recurring habit that costs the most.
+HabitStat? focusStat(Insights ins, FocusStore? focus) {
+  final f = focus?.active;
+  if (f == null) {
+    return suggestFocus(
+      ins.habits,
+      ins.reviewedGames,
+      skip: focus?.finished ?? const {},
+    );
+  }
+  return ins.habits
+          .where((s) => s.habit == f.habit && s.key == f.key)
+          .firstOrNull ??
+      HabitStat(
+        habit: f.habit,
+        key: f.key,
+        exposed: f.baselineExposure,
+        hits: f.baselineHits,
+      );
+}
+
 /// The top of the report: the one habit to work on now, what to do about it
 /// and, once it is pinned, how it is going.
 class FocusHero extends StatelessWidget {
@@ -30,9 +52,6 @@ class FocusHero extends StatelessWidget {
 
   /// "Review N positions": shows the habit's game snapshots.
   final void Function(HabitStat) onReview;
-
-  HabitStat? _find(HabitId h, String key) =>
-      ins.habits.where((s) => s.habit == h && s.key == key).firstOrNull;
 
   @override
   Widget build(BuildContext context) {
@@ -79,23 +98,7 @@ class FocusHero extends StatelessWidget {
         final resolved =
             focus?.history.lastOrNull?.status == FocusStatus.resolved &&
             active == null;
-        HabitStat? stat;
-        if (active != null) {
-          stat =
-              _find(active.habit, active.key) ??
-              HabitStat(
-                habit: active.habit,
-                key: active.key,
-                exposed: active.baselineExposure,
-                hits: active.baselineHits,
-              );
-        } else {
-          stat = suggestFocus(
-            ins.habits,
-            ins.reviewedGames,
-            skip: focus?.finished ?? const {},
-          );
-        }
+        final stat = focusStat(ins, focus);
         if (stat == null) {
           final waiting = ins.habits.any(
             (h) => h.evidence(ins.reviewedGames) == Evidence.recurring,
@@ -195,6 +198,49 @@ class FocusHero extends StatelessWidget {
 /// listen to.
 final _noFocus = ChangeNotifier();
 
+/// Rates compared as bars on one scale, each with its name and percentage.
+class RateBars extends StatelessWidget {
+  const RateBars(this.rows, {super.key, this.labelWidth = 44});
+  final List<(String label, double rate, Color color)> rows;
+  final double labelWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = tabular(
+      Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: PlyPalette.of(context).muted),
+    );
+    final top = rows.fold(0.05, (m, r) => r.$2 > m ? r.$2 : m);
+    return Column(
+      children: [
+        for (final (i, (label, rate, color)) in rows.indexed)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : Space.xs),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: labelWidth,
+                  child: Text(label, style: muted),
+                ),
+                Expanded(
+                  child: FlatBar(fraction: rate / top, color: color),
+                ),
+                SizedBox(
+                  width: 44,
+                  child: Text(
+                    pct(rate),
+                    textAlign: TextAlign.end,
+                    style: muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// The rate when the focus began against the rate now.
 class _BeforeAfter extends StatelessWidget {
   const _BeforeAfter({required this.focus, required this.progress});
@@ -209,31 +255,13 @@ class _BeforeAfter extends StatelessWidget {
     final now = progress != null && progress!.state != FocusState.gathering
         ? progress!.rate
         : null;
-    final top = [
-      focus.baselineRate,
-      now ?? 0,
-      0.05,
-    ].reduce((a, b) => a > b ? a : b);
-    Widget row(String label, double rate, Color color) => Row(
-      children: [
-        SizedBox(width: 44, child: Text(label, style: muted)),
-        Expanded(
-          child: FlatBar(fraction: rate / top, color: color),
-        ),
-        SizedBox(
-          width: 44,
-          child: Text(pct(rate), textAlign: TextAlign.end, style: muted),
-        ),
-      ],
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        row('Before', focus.baselineRate, p.muted),
-        if (now != null) ...[
-          const SizedBox(height: Space.xs),
-          row('Now', now, chartColor(context)),
-        ],
+        RateBars([
+          ('Before', focus.baselineRate, p.muted),
+          if (now != null) ('Now', now, chartColor(context)),
+        ]),
         const SizedBox(height: Space.xs),
         Text(
           progress?.line ??

@@ -9,19 +9,88 @@ import 'logo.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
 
-/// One section of the app: its tab index, icons and name.
-typedef NavItem = (int tab, IconData icon, IconData selected, String label);
+/// One section of the app: its tab number, icons and name.
+typedef NavItem = ({int tab, IconData icon, IconData selected, String label});
+
+/// The four sections, in the order they are listed.
+const navSections = <NavItem>[
+  (
+    tab: todayTab,
+    icon: Icons.today_outlined,
+    selected: Icons.today,
+    label: 'Today',
+  ),
+  (
+    tab: gamesTab,
+    icon: Icons.grid_view_outlined,
+    selected: Icons.grid_view_rounded,
+    label: 'Games',
+  ),
+  (
+    tab: insightsTab,
+    icon: Icons.insights_outlined,
+    selected: Icons.insights,
+    label: 'Insights',
+  ),
+  (
+    tab: trainingTab,
+    icon: Icons.extension_outlined,
+    selected: Icons.extension,
+    label: 'Train',
+  ),
+];
+
+/// The menu of extras; it has no page of its own.
+const NavItem navMore = (
+  tab: -1,
+  icon: Icons.more_horiz,
+  selected: Icons.more_horiz,
+  label: 'More',
+);
+
+/// Which section (or [navMore]) a tab is listed under.
+int sectionOf(int tab) => switch (tab) {
+  analyzeTab => gamesTab,
+  libraryTab || boardTab => navMore.tab,
+  _ => tab,
+};
+
+/// A page listed in a section's menu: its name, whether it is on screen, and
+/// what opening it does.
+typedef PageEntry = (String label, bool current, VoidCallback open);
+
+List<PageEntry> trainingPages(Services s) => [
+  for (final page in TrainingPage.values)
+    (
+      page.label,
+      s.tab.value == trainingTab && s.training.page.value == page,
+      () => s.openTraining(page),
+    ),
+];
+
+List<PageEntry> _gamePages(Services s) => [
+  ('All games', s.tab.value == gamesTab, () => s.go(gamesTab)),
+  ('Analysis board', s.tab.value == analyzeTab, () => s.go(analyzeTab)),
+];
+
+/// What More lists: the lessons and the board drills.
+List<PageEntry> extraPages(Services s) => [
+  ('Library', s.tab.value == libraryTab, () => s.go(libraryTab)),
+  for (final Drill? page in [null, ...Drill.values])
+    (
+      page?.label ?? 'Study the board',
+      s.tab.value == boardTab && s.drill.value == page,
+      () => s.openBoard(page),
+    ),
+];
 
 const navRailWidth = 72.0;
 
 /// Desktop navigation: branding and the sections down the left edge, which
-/// leaves the whole window height to the board.
+/// leaves the whole window height to the board. Extras and Settings sit
+/// apart at the bottom.
 class NavRail extends StatelessWidget {
-  const NavRail({super.key, required this.items, required this.footer});
-
-  /// Sections from the top, and those pinned to the bottom.
-  final List<NavItem> items;
-  final List<NavItem> footer;
+  const NavRail({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -32,38 +101,26 @@ class NavRail extends StatelessWidget {
       builder: (context, _) {
         final tab = s.tab.value;
         Widget item(NavItem n) {
-          final button = _RailButton(
+          Widget button(VoidCallback onTap) => _RailButton(
             item: n,
-            selected: tab == n.$1,
-            onTap: switch (n.$1) {
-              trainingTab => s.openTraining,
-              boardTab => s.openBoard,
-              _ => () => s.go(n.$1),
-            },
+            selected: sectionOf(tab) == n.tab,
+            onTap: onTap,
           );
           // Sections with pages of their own list them on hover.
-          final entries = switch (n.$1) {
-            trainingTab => [
-              for (final page in TrainingPage.values)
-                (
-                  page.label,
-                  tab == trainingTab && s.training.page.value == page,
-                  () => s.openTraining(page),
-                ),
-            ],
-            boardTab => [
-              for (final Drill? page in [null, ...Drill.values])
-                (
-                  page?.label ?? 'Study',
-                  tab == boardTab && s.drill.value == page,
-                  () => s.openBoard(page),
-                ),
-            ],
+          final entries = switch (n.tab) {
+            gamesTab => _gamePages(s),
+            trainingTab => trainingPages(s),
+            _ when n == navMore => extraPages(s),
             _ => null,
           };
+          void go() => n.tab == trainingTab ? s.openTraining() : s.go(n.tab);
           return entries == null
-              ? button
-              : _HoverMenu(entries: entries, child: button);
+              ? button(go)
+              : _HoverMenu(
+                  entries: entries,
+                  // More has no page of its own: pressing it lists them too.
+                  child: (open) => button(n == navMore ? open : go),
+                );
         }
 
         return Material(
@@ -82,17 +139,18 @@ class NavRail extends StatelessWidget {
                   Expanded(
                     child: SingleChildScrollView(
                       child: Column(
-                        children: [
-                          for (final (i, n) in items.indexed) ...[
-                            // Groups: play, then practice, then your games.
-                            if (i == 1 || i == 3) const Divider(height: 9),
-                            item(n),
-                          ],
-                        ],
+                        children: [for (final n in navSections) item(n)],
                       ),
                     ),
                   ),
-                  for (final n in footer) item(n),
+                  item(navMore),
+                  IconButton(
+                    tooltip: 'Settings',
+                    isSelected: tab == settingsTab,
+                    onPressed: () => s.go(settingsTab),
+                    icon: const Icon(Icons.settings_outlined),
+                    selectedIcon: const Icon(Icons.settings),
+                  ),
                 ],
               ),
             ),
@@ -108,9 +166,10 @@ class NavRail extends StatelessWidget {
 class _HoverMenu extends StatefulWidget {
   const _HoverMenu({required this.entries, required this.child});
 
-  /// Label, whether it is the page on screen, and what opening it does.
-  final List<(String, bool, VoidCallback)> entries;
-  final Widget child;
+  final List<PageEntry> entries;
+
+  /// The button, given what opens the list.
+  final Widget Function(VoidCallback open) child;
 
   @override
   State<_HoverMenu> createState() => _HoverMenuState();
@@ -184,7 +243,7 @@ class _HoverMenuState extends State<_HoverMenu> {
             );
           },
         },
-        child: _hover(widget.child),
+        child: _hover(widget.child(_open)),
       ),
     );
   }
@@ -222,10 +281,14 @@ class _RailButton extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Column(
                   children: [
-                    Icon(selected ? item.$3 : item.$2, color: color, size: 22),
+                    Icon(
+                      selected ? item.selected : item.icon,
+                      color: color,
+                      size: 22,
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                      item.$4,
+                      item.label,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: color,
                         fontWeight: selected

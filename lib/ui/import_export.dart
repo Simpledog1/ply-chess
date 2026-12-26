@@ -190,7 +190,7 @@ Future<void> importPgnText(
     if (!context.mounted) return;
     snack(
       context,
-      'Saved ${saved.length} game${saved.length == 1 ? '' : 's'} to History',
+      'Saved ${saved.length} game${saved.length == 1 ? '' : 's'} to Games',
     );
     if (!saveSingle) s.open(saved.first);
   }

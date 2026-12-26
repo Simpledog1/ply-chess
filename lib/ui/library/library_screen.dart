@@ -22,7 +22,36 @@ import '../../theme/ply_theme.dart';
 part 'lesson_reader.dart';
 part 'study_reader.dart';
 
-/// The Chess Library: lesson cards, and your own annotated PGN studies.
+/// Asks for a PGN study and opens it as its own page.
+Future<void> openPgnStudy(BuildContext context) async {
+  try {
+    final files = await FilePicker.pickFiles(dialogTitle: 'Open a PGN study');
+    if (files.isEmpty || !context.mounted) return;
+    final bytes = await files.first.readAsBytes();
+    if (bytes.length > 5 * 1024 * 1024) {
+      if (context.mounted) snack(context, 'File is too large (over 5 MB)');
+      return;
+    }
+    final studies = parseStudies(utf8.decode(bytes, allowMalformed: true));
+    if (context.mounted) await showStudies(context, studies);
+  } on FormatException catch (e) {
+    if (context.mounted) snack(context, e.message);
+  } catch (e) {
+    if (context.mounted) snack(context, 'Could not read file: $e');
+  }
+}
+
+Future<void> showStudies(BuildContext context, List<Study> studies) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (page) => _StudyReader(
+          studies: studies,
+          onClose: () => Navigator.pop(page),
+        ),
+      ),
+    );
+
+/// The Chess Library: lesson cards.
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
 
@@ -32,25 +61,6 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   LibraryLesson? _lesson;
-  List<Study>? _studies;
-
-  Future<void> _openStudy() async {
-    try {
-      final files = await FilePicker.pickFiles(dialogTitle: 'Open a PGN study');
-      if (files.isEmpty || !mounted) return;
-      final bytes = await files.first.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) {
-        if (mounted) snack(context, 'File is too large (over 5 MB)');
-        return;
-      }
-      final studies = parseStudies(utf8.decode(bytes, allowMalformed: true));
-      if (mounted) setState(() => _studies = studies);
-    } on FormatException catch (e) {
-      if (mounted) snack(context, e.message);
-    } catch (e) {
-      if (mounted) snack(context, 'Could not read file: $e');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,26 +77,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
             onClose: () => setState(() => _lesson = null),
           );
         }
-        final studies = _studies;
-        if (studies != null) {
-          return _StudyReader(
-            studies: studies,
-            onClose: () => setState(() => _studies = null),
-          );
-        }
-        return _Shelf(
-          onLesson: (l) => setState(() => _lesson = l),
-          onStudy: _openStudy,
-        );
+        return _Shelf(onLesson: (l) => setState(() => _lesson = l));
       },
     );
   }
 }
 
 class _Shelf extends StatelessWidget {
-  const _Shelf({required this.onLesson, required this.onStudy});
+  const _Shelf({required this.onLesson});
   final ValueChanged<LibraryLesson> onLesson;
-  final VoidCallback onStudy;
 
   @override
   Widget build(BuildContext context) {
@@ -107,29 +106,13 @@ class _Shelf extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Chess Library',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text('Lessons and your own studies', style: muted),
-                        ],
-                      ),
-                    ),
-                    FilledButton.icon(
-                      onPressed: onStudy,
-                      icon: const Icon(Icons.file_open_outlined),
-                      label: const Text('Open a PGN study'),
-                    ),
-                  ],
+                Text(
+                  'Chess Library',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                Text('Short lessons with positions to solve', style: muted),
                 const SizedBox(height: 16),
                 Wrap(
                   spacing: 14,

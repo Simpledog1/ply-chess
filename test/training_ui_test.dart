@@ -82,7 +82,7 @@ void main() {
     }
 
     // 1. The Training section: set-up with no rating.
-    await tester.tap(find.text('Training'));
+    await tester.tap(find.text('Train'));
     await tester.pump();
     expect(find.text('Puzzle Training'), findsOneWidget);
     expect(find.text('How it works'), findsOneWidget);
@@ -258,7 +258,7 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(find.text('Training')));
+    await mouse.moveTo(tester.getCenter(find.text('Train')));
     await tester.pumpAndSettle();
     for (final page in TrainingPage.values) {
       expect(find.widgetWithText(MenuItemButton, page.label), findsOneWidget);
@@ -270,7 +270,7 @@ void main() {
     expect(find.text('New collection'), findsNothing);
 
     // Moving away closes the list.
-    await mouse.moveTo(tester.getCenter(find.text('Training')));
+    await mouse.moveTo(tester.getCenter(find.text('Train')));
     await tester.pumpAndSettle();
     await mouse.moveTo(const Offset(900, 600));
     await tester.pump(const Duration(milliseconds: 200));

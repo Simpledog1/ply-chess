@@ -266,8 +266,11 @@ void main() {
           ),
         );
         await tester.pump();
-        await tester.tap(find.text('Library'));
+        await tester.tap(find.text('More'));
         await tester.pump();
+        await tester.tap(find.text('Library'));
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(); // the menu runs its action after closing
         await tester.tap(find.text('The fork'));
         await tester.pump();
         final lesson = libraryLessons.firstWhere((l) => l.id == 'fork');
