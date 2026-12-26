@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/analysis/habits.dart';
+import 'package:ply/storage/settings.dart';
 import 'package:ply/training/blunder_store.dart';
 import 'package:ply/training/habit_drill.dart';
 import 'package:ply/training/remediation.dart';
@@ -188,12 +189,32 @@ void main() {
         expect(d.locked, isTrue);
         await d.play(mv('b1d2'));
         expect(d.state, DrillState.locked);
-        d.unlock(); // "Skip wait" or the countdown running out
+        d.unlock(); // the countdown ran out
         expect(d.state, DrillState.asking);
         await d.play(mv('b1d2'));
         expect(d.passed, isTrue);
       },
     );
+
+    test('time trouble locks too, and the wait can be off', () {
+      expect(HabitDrill([item(habit: HabitId.timeTrouble)]).locked, isTrue);
+      final off = HabitDrill([item(habit: HabitId.impulse)], thinkSeconds: 0);
+      expect(off.locked, isFalse);
+    });
+
+    test('the chosen wait is remembered, and a broken value ignored', () async {
+      final s = Settings(dir);
+      expect(s.thinkSeconds, 10);
+      await s.update((x) => x.thinkSeconds = 0);
+      final again = Settings(dir);
+      await again.load();
+      expect(again.thinkSeconds, 0);
+      File('${dir.path}/settings.json')
+          .writeAsStringSync('{"thinkSeconds": -4}');
+      final broken = Settings(dir);
+      await broken.load();
+      expect(broken.thinkSeconds, 10);
+    });
 
     test('other habits are never locked, and each new position re-locks', () {
       expect(HabitDrill([item()]).locked, isFalse);

@@ -7,9 +7,11 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:dartchess/dartchess.dart' hide File;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/analysis/habits.dart';
 import 'package:ply/library/lessons.dart';
 import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
@@ -29,7 +31,7 @@ import 'package:ply/ui/services.dart';
 import 'package:ply/ui/training/training_screen.dart';
 
 import 'habit_drill_feedback_test.dart' show withPv;
-import 'habit_drill_test.dart' show mv;
+import 'habit_drill_test.dart' show item, mv;
 import 'no_engine.dart';
 import 'real_fonts.dart';
 import 'training_test.dart' show wrongMoveIn;
@@ -121,6 +123,31 @@ void main() {
         await tester.tap(find.text('See follow-up'));
         await tester.pump(const Duration(seconds: 3));
         await shot(tester, key, 'habit_${tag}_7_followup');
+        final rushed = HabitDrill([item(habit: HabitId.impulse)]);
+        addTearDown(rushed.dispose);
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: MaterialApp(
+              theme: plyTheme(Brightness.light),
+              darkTheme: plyTheme(Brightness.dark),
+              themeMode: mode,
+              home: HabitDrillScreen(rushed, key: ValueKey(rushed)),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 4));
+        final board = tester.getRect(find.byType(ChessBoard));
+        final sq = board.width / 8;
+        final pen = await tester.startGesture(
+          board.topLeft + Offset(1.5 * sq, 7.5 * sq),
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryMouseButton,
+        );
+        await pen.moveTo(board.topLeft + Offset(3.5 * sq, 6.5 * sq));
+        await pen.up();
+        await tester.pump(const Duration(milliseconds: 500));
+        await shot(tester, key, 'habit_${tag}_8_think');
       });
 
       testWidgets('puzzle trainer at $tag', (tester) async {

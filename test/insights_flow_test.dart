@@ -451,7 +451,7 @@ void main() {
         await tester.pumpWidget(MaterialApp(home: HabitDrillScreen(d)));
         expect(find.text('Think first'), findsOneWidget);
         expect(tester.takeException(), isNull);
-        await tester.pump(const Duration(seconds: 5));
+        await tester.pump(const Duration(seconds: 10));
         expect(find.text('Think first'), findsNothing);
         expect(tester.takeException(), isNull);
       });

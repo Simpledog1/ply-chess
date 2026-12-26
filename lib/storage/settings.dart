@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../analysis/review.dart';
 import '../audio/sounds.dart';
 import '../online/online_games.dart';
+import '../training/remediation.dart' show defaultThinkSeconds, thinkChoices;
 
 enum ArrowMode {
   off('Disabled'),
@@ -115,6 +116,9 @@ class Settings extends ChangeNotifier {
 
   /// Play out on the board why a wrong move in a trainer fails.
   bool demonstrateWrong = true;
+
+  /// Seconds the board stays locked on rushed habit-drill positions; 0 is off.
+  int thinkSeconds = defaultThinkSeconds;
   ArrowMode arrows = ArrowMode.best;
   bool hideClassifications = false;
   ClassOptions classOptions = const ClassOptions();
@@ -208,6 +212,8 @@ class Settings extends ChangeNotifier {
       showCoordinates = pick('showCoordinates', showCoordinates);
       moveHints = pick('moveHints', moveHints);
       demonstrateWrong = pick('demonstrateWrong', demonstrateWrong);
+      final think = pick('thinkSeconds', thinkSeconds);
+      if (thinkChoices.contains(think)) thinkSeconds = think;
       arrows = byName(ArrowMode.values, 'arrows', arrows);
       hideClassifications = pick('hideClassifications', hideClassifications);
       simpleNotation = pick('simpleNotation', simpleNotation);
@@ -302,6 +308,7 @@ class Settings extends ChangeNotifier {
         'showCoordinates': showCoordinates,
         'moveHints': moveHints,
         'demonstrateWrong': demonstrateWrong,
+        'thinkSeconds': thinkSeconds,
         'boardStyle': boardStyle.name,
         'soundOn': soundOn,
         'soundVolume': soundVolume,

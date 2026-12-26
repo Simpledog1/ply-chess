@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Changed
+- **Think first** in habit drills now lasts 10 seconds instead of 5, also
+  covers time-trouble positions, and shows a progress bar. Choose Off, 5, 10
+  or 15 seconds at the top of the drill; Ply remembers it. You can draw arrows
+  and circles while you wait. **Skip wait** is gone.
 - **Four sections instead of seven:** Today, Games, Insights and Train. Games
   holds your saved games (before: History), the analysis board, PGN and FEN
   import, PGN studies and the player database. The lessons and board drills

@@ -69,6 +69,7 @@ class HabitDrill extends ChangeNotifier {
     this.sound,
     this.fetch,
     this.tolerance = habitTolerance,
+    this.thinkSeconds = defaultThinkSeconds,
   }) : assert(items.isNotEmpty) {
     _enter();
   }
@@ -92,6 +93,9 @@ class HabitDrill extends ChangeNotifier {
   /// move of a position saved before lines were kept); null: engine busy.
   final PvFetcher? fetch;
   final double tolerance;
+
+  /// How long rushed positions stay locked; 0 never locks them.
+  int thinkSeconds;
 
   int index = 0;
 
@@ -168,7 +172,9 @@ class HabitDrill extends ChangeNotifier {
 
   void _enter() {
     position = Chess.fromSetup(Setup.parseFen(item.fen));
-    state = item.thinkFirst ? DrillState.locked : DrillState.asking;
+    state = item.thinkFirst && thinkSeconds > 0
+        ? DrillState.locked
+        : DrillState.asking;
     _clearAnswer();
     _wrongHere = 0;
     _retryUsed = false;
@@ -189,7 +195,7 @@ class HabitDrill extends ChangeNotifier {
     sound?.call(s, after: after);
   }
 
-  /// Ends the "Think first" wait (it ran out, or the player skipped it).
+  /// Ends the "Think first" wait.
   void unlock() {
     if (state != DrillState.locked) return;
     state = DrillState.asking;

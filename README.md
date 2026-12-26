@@ -175,8 +175,11 @@ you because they save the games they review.
 - **Habit drills:** a short drill on positions from your own games where a
   habit happened. A move passes if it is Stockfish's choice, or close to it and
   not the habit again. A right move gets a green tick and a chime; a wrong
-  move is played out on the board so you see why. Rushed positions start with a
-  five second **Think first** pause.
+  move is played out on the board so you see why. Rushed and
+  time-trouble positions start with **Think first**: the pieces stay locked
+  for 10 seconds while you look for candidate moves and the opponent's threat.
+  Draw arrows and circles with the right mouse button meanwhile, and change
+  the wait to 5 or 15 seconds, or turn it off, at the top of the drill.
 - **Quick fix:** 12 puzzles for a habit, without touching your collection or
   rating.
 - **Focus:** pin a habit and see how it changes over your next games.

@@ -45,6 +45,7 @@ Future<void> openHabitDrill(
     fetch: free ? s.refuter : null,
     cancelSearch: s.engine.stop,
     blunders: s.training.blunders,
+    thinkSeconds: s.settings.thinkSeconds,
     sound: (x, {after}) => unawaited(s.sound?.play(x, after: after)),
     onComplete: () {
       final h = items.first.habit;
@@ -58,6 +59,8 @@ Future<void> openHabitDrill(
         showCoordinates: s.settings.showCoordinates,
         demonstrate: s.settings.demonstrateWrong,
         onAnalyse: (item) => _analyse(ctx, s, item),
+        onThinkSeconds: (n) =>
+            unawaited(s.settings.update((x) => x.thinkSeconds = n)),
       ),
     ),
   );
@@ -107,6 +110,7 @@ class HabitDrillScreen extends StatefulWidget {
     this.showCoordinates = true,
     this.demonstrate = true,
     this.onAnalyse,
+    this.onThinkSeconds,
     super.key,
   });
   final HabitDrill drill;
@@ -119,13 +123,18 @@ class HabitDrillScreen extends StatefulWidget {
   /// Opens a position on an analysis board (hidden when null).
   final void Function(HabitPosition item)? onAnalyse;
 
+  /// Remembers a new length for the "Think first" wait.
+  final void Function(int seconds)? onThinkSeconds;
+
   @override
   State<HabitDrillScreen> createState() => _HabitDrillScreenState();
 }
 
 class _HabitDrillScreenState extends State<HabitDrillScreen> {
   Timer? _timer;
-  int _left = thinkSeconds;
+
+  /// Whole seconds waited on the locked position.
+  int _waited = 0;
   int _lockedFor = -1;
 
   /// The demo on the board, and the one the drill offered that we have
@@ -204,19 +213,24 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
   void _syncLock() {
     if (d.locked && _lockedFor != d.index) {
       _lockedFor = d.index;
-      _left = thinkSeconds;
+      _waited = 0;
       _timer?.cancel();
       _timer = Timer.periodic(const Duration(seconds: 1), (t) {
         if (!mounted) return t.cancel();
-        setState(() => _left--);
-        if (_left <= 0) {
-          t.cancel();
-          d.unlock();
-        }
+        setState(() => _waited++);
+        if (_waited >= d.thinkSeconds) d.unlock();
       });
     } else if (!d.locked) {
       _timer?.cancel();
     }
+  }
+
+  /// A new wait counts from when this position came up, so the time already
+  /// spent thinking is kept.
+  void _setThink(int seconds) {
+    setState(() => d.thinkSeconds = seconds);
+    if (_waited >= seconds) d.unlock();
+    widget.onThinkSeconds?.call(seconds);
   }
 
   String _san(String? uci) {
@@ -260,7 +274,14 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
           child: _Panel(this),
         );
         return Scaffold(
-          appBar: AppBar(title: const Text('Habit drill')),
+          appBar: AppBar(
+            title: const Text('Habit drill'),
+            actions: [
+              if (d.items.any((x) => x.thinkFirst))
+                _ThinkMenu(seconds: d.thinkSeconds, onChanged: _setThink),
+              const SizedBox(width: Space.sm),
+            ],
+          ),
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, c) {
@@ -296,6 +317,42 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
       },
     );
   }
+}
+
+String _thinkLabel(int seconds) => seconds == 0 ? 'Off' : '$seconds s';
+
+/// How long the board stays locked on rushed positions.
+class _ThinkMenu extends StatelessWidget {
+  const _ThinkMenu({required this.seconds, required this.onChanged});
+  final int seconds;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<int>(
+    tooltip: 'Time to think before you can move',
+    initialValue: seconds,
+    onSelected: onChanged,
+    itemBuilder: (_) => [
+      for (final n in thinkChoices)
+        CheckedPopupMenuItem(
+          value: n,
+          checked: n == seconds,
+          child: Text(_thinkLabel(n)),
+        ),
+    ],
+    child: Padding(
+      padding: const EdgeInsets.all(Space.sm),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_outlined, size: 18),
+          const SizedBox(width: Space.xs),
+          Text('Think first: ${_thinkLabel(seconds)}'),
+          const Icon(Icons.arrow_drop_down, size: 18),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Panel extends StatelessWidget {
@@ -399,32 +456,52 @@ class _Panel extends StatelessWidget {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    final total = d.thinkSeconds;
+    final calm = MediaQuery.disableAnimationsOf(context);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: p.cardBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Think first', style: theme.textTheme.titleSmall),
-          const Text('Check the opponent\'s threats and your candidate moves.'),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Think first', style: theme.textTheme.titleSmall),
+              ),
+              Text(
+                '${total - s._waited} s',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontFeatures: tabularFigures,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          // Glides to where the bar will be at the next second.
+          TweenAnimationBuilder<double>(
+            key: ValueKey(d.index),
+            tween: Tween(begin: 0, end: (s._waited + (calm ? 0 : 1)) / total),
+            duration: calm ? Duration.zero : const Duration(seconds: 1),
+            builder: (context, v, _) => LinearProgressIndicator(
+              value: v,
+              minHeight: 4,
+              color: p.muted,
+              backgroundColor: p.line,
+              borderRadius: BorderRadius.circular(controlRadius),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text('Find candidate moves & opponent\'s threat…'),
+          Text(
+            'Right-drag to draw arrows, right-click for circles.',
+            style: muted,
+          ),
           if (d.item.seconds != null)
             Text(
               'In the game you took ${d.item.seconds!.round()} s.',
               style: muted,
             ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                '${s._left} s',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const Spacer(),
-              TextButton(onPressed: d.unlock, child: const Text('Skip wait')),
-            ],
-          ),
         ],
       ),
     );
@@ -529,9 +606,7 @@ class _DrillStrip extends StatelessWidget {
   Widget build(BuildContext context) => Wrap(
     spacing: 4,
     runSpacing: 4,
-    children: [
-      for (var i = 0; i < d.items.length; i++) _square(i),
-    ],
+    children: [for (var i = 0; i < d.items.length; i++) _square(i)],
   );
 
   Widget _square(int i) {

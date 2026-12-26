@@ -15,8 +15,10 @@ import 'training_store.dart';
 /// and still pass.
 const habitTolerance = 3.0;
 
-/// Seconds of the "Think first" lock on rushed positions.
-const thinkSeconds = 5;
+/// Seconds of the "Think first" lock on rushed positions: the usual wait, and
+/// the ones to choose from (0 is off).
+const defaultThinkSeconds = 10;
+const thinkChoices = [0, 5, 10, 15];
 
 /// One position of the player's own game where a habit fired, ready to be
 /// played again. Everything shown about it comes from the stored review.
@@ -81,7 +83,8 @@ class HabitPosition {
   String get blunderId => 'habit:${habit?.name ?? 'tactic'}:$fen';
 
   /// Rushed positions get the "Think first" lock.
-  bool get thinkFirst => habit == HabitId.impulse;
+  bool get thinkFirst =>
+      habit == HabitId.impulse || habit == HabitId.timeTrouble;
 
   /// The one-line comparison shown after an answer, built from engine output.
   String get comparison =>
