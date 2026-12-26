@@ -62,7 +62,7 @@ class _EndgameScreenState extends State<EndgameScreen> {
     _game = EndgameGame(_drill);
     _locate(_drill);
     // One engine: live analysis steps aside while the drills are in view.
-    _visibility = Listenable.merge([s.tab, s.training.page, s.analysing])
+    _visibility = Listenable.merge([s.tab, s.training.page])
       ..addListener(_syncEngine);
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncEngine());
   }
@@ -70,8 +70,7 @@ class _EndgameScreenState extends State<EndgameScreen> {
   bool get _visible {
     final s = _services!;
     return s.tab.value == trainingTab &&
-        s.training.page.value == TrainingPage.endgames &&
-        !s.analysing.value;
+        s.training.page.value == TrainingPage.endgames;
   }
 
   void _syncEngine() {
@@ -252,7 +251,7 @@ class _EndgameScreenState extends State<EndgameScreen> {
       ChessGame.fromFen(_game.position.fen),
       orientation: _game.player,
     );
-    s.go(analyzeTab);
+    s.showAnalysis();
   }
 
   void _next() {

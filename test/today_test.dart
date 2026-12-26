@@ -21,6 +21,7 @@ import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
 import 'package:ply/ui/board/chess_board.dart' show precachePieces;
 import 'package:ply/ui/habit_drill_screen.dart';
+import 'package:ply/ui/nav_rail.dart' show navMore, navSections;
 import 'package:ply/ui/services.dart';
 
 import 'blunder_test.dart' show saveMistakes;
@@ -211,10 +212,12 @@ void main() {
       expect(find.textContaining('Focus habit:'), findsNothing);
       await tester.tap(find.text('Review game'));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(app.s.analysing.value, isTrue);
+      expect(app.s.tab.value, analyzeTab);
       expect(app.s.analysis.savedId, 'r9');
+      expect(app.s.analysis.reviewing, isFalse); // analysed already
       await tester.tap(find.text('Back to Today'));
       await tester.pump();
+      expect(app.s.tab.value, todayTab);
       expect(find.text('Latest game'), findsOneWidget);
     });
 
@@ -231,6 +234,50 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(app.s.analysis.savedId, 'new');
       expect(started, isTrue);
+    });
+
+    testWidgets('a game picked in Games opens in Analyze and is analysed', (
+      tester,
+    ) async {
+      final app = await open(tester, games: [dated('new', '2026.12.01')]);
+      await tester.tap(find.text('Games'));
+      await tester.pump();
+      var starts = 0, was = false;
+      app.s.analysis.addListener(() {
+        final now = app.s.analysis.reviewing;
+        if (now && !was) starts++;
+        was = now;
+      });
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(app.s.tab.value, analyzeTab);
+      expect(app.s.analysis.savedId, 'new');
+      expect(starts, 1);
+      await tester.tap(find.text('Back to Games'));
+      await tester.pump();
+      expect(app.s.tab.value, gamesTab);
+      // Going to Analyze by its own tab leaves nothing to go back to.
+      await tester.tap(find.text('Analyze'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(app.s.analysis.savedId, 'new');
+      expect(find.textContaining('Back to'), findsNothing);
+    });
+
+    testWidgets('a game opened from a notification replaces a puzzle board', (
+      tester,
+    ) async {
+      final app = await open(tester, games: tenGames);
+      app.s.openTraining();
+      app.s.analysePuzzle(
+        ChessGame.fromPgn('1. e4 e5 *'),
+        orientation: Side.white,
+      );
+      await tester.pump();
+      app.s.review(app.s.store.byId('r9')!);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(app.s.puzzleBoard.value, isNull);
+      expect(app.s.tab.value, analyzeTab);
+      expect(app.s.analysis.savedId, 'r9');
     });
 
     testWidgets('pins the suggested habit, marks the game and drills five', (
@@ -276,14 +323,18 @@ void main() {
       app.s.training.closeSession();
     });
 
-    testWidgets('four sections; the rest is under More and the gear', (
+    testWidgets('five sections; the rest is under More and the gear', (
       tester,
     ) async {
       final app = await open(tester);
-      for (final label in ['Today', 'Games', 'Insights', 'Train', 'More']) {
-        expect(find.text(label), findsWidgets);
+      expect(
+        [for (final n in navSections) n.label],
+        ['Today', 'Analyze', 'Games', 'Insights', 'Train'],
+      );
+      for (final n in [...navSections, navMore]) {
+        expect(find.text(n.label), findsWidgets);
       }
-      for (final old in ['Analyze', 'History', 'Library', 'Board']) {
+      for (final old in ['History', 'Library', 'Board']) {
         expect(find.text(old), findsNothing);
       }
       await tester.tap(find.byTooltip('Settings'));
@@ -294,7 +345,8 @@ void main() {
       expect(find.text('Player database'), findsOneWidget);
       expect(find.text('Open a PGN study'), findsOneWidget);
       expect(find.text('Import'), findsOneWidget);
-      await tester.tap(find.text('Analysis board'));
+      expect(find.text('Analysis board'), findsNothing);
+      await tester.tap(find.text('Analyze'));
       await tester.pump();
       expect(app.s.tab.value, analyzeTab);
       await tester.pump(const Duration(milliseconds: 300));
@@ -307,10 +359,14 @@ void main() {
         tester,
         games: tenGames,
         mistakes: 3,
-        size: const Size(420, 900),
+        size: const Size(360, 800),
       );
       expect(tester.takeException(), isNull);
-      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(find.byType(NavigationDestination), findsNWidgets(6));
+      await tester.tap(find.text('Analyze'));
+      await rest(tester);
+      expect(app.s.tab.value, analyzeTab);
+      expect(tester.takeException(), isNull);
       await tester.tap(find.text('More'));
       await rest(tester);
       await tester.tap(find.text('Library'));
@@ -360,7 +416,19 @@ void main() {
         app.s.go(gamesTab);
         await rest(tester);
         await shot('games');
-        tester.view.physicalSize = const Size(420, 900);
+        app.s.review(app.s.store.byId('r9')!);
+        await rest(tester);
+        await shot('analyze');
+        tester.view.physicalSize = const Size(1000, 640);
+        await rest(tester);
+        await shot('analyze_small');
+        // The smallest window on Windows, then a phone.
+        tester.view.physicalSize = const Size(900, 600);
+        await rest(tester);
+        await shot('min_analyze');
+        tester.view.physicalSize = const Size(360, 800);
+        await rest(tester);
+        await shot('narrow_analyze');
         app.s.go(todayTab);
         await rest(tester);
         await shot('narrow');

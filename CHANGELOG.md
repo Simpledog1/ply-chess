@@ -7,10 +7,15 @@
   covers time-trouble positions, and shows a progress bar. Choose Off, 5, 10
   or 15 seconds at the top of the drill; Ply remembers it. You can draw arrows
   and circles while you wait. **Skip wait** is gone.
-- **Four sections instead of seven:** Today, Games, Insights and Train. Games
-  holds your saved games (before: History), the analysis board, PGN and FEN
-  import, PGN studies and the player database. The lessons and board drills
-  are under **More**, and Settings is the gear at the bottom left.
+- **Five sections instead of seven:** Today, Analyze, Games, Insights and
+  Train. Analyze is the analysis board with PGN and FEN import; Games holds
+  your saved games (before: History), PGN studies and the player database. The
+  lessons and board drills are under **More**, and Settings is the gear at the
+  bottom left.
+- Opening a game from Today, Games, Insights or a notification goes to
+  **Analyze**, with a way back to where you were. From Today and Games, a game
+  not analysed yet is analysed right away, also when another one was still
+  being analysed.
 - **Your blunders** asks for at most 12 positions a day, recent and costly
   mistakes first, so a big import no longer leaves hundreds to solve at once.
   **Practise more** goes on after that.

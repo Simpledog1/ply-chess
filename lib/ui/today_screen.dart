@@ -137,9 +137,8 @@ class _LatestGame extends StatelessWidget {
     final theme = Theme.of(context);
     final me = game.myColor;
     final review = game.review;
-    final reviewed =
-        review != null && review.complete && review.matches(game.game);
-    final a = !reviewed || me == null
+    final reviewed = game.reviewed;
+    final a = review == null || !reviewed || me == null
         ? null
         : sharedInsightsCache.get(
             game,
@@ -230,13 +229,7 @@ class _LatestGame extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.md),
                   FilledButton(
-                    onPressed: () {
-                      s.open(game);
-                      // A bulk review is using the engine: leave it be.
-                      if (!reviewed && !(bulk?.running ?? false)) {
-                        s.analysis.startReview();
-                      }
-                    },
+                    onPressed: () => s.review(game),
                     child: const Text('Review game'),
                   ),
                 ],

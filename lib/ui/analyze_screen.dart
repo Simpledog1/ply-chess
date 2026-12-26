@@ -148,20 +148,20 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) return false;
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     final s = Services.of(context);
-    final over = s.analysing.value || widget.onBack != null;
-    if (s.tab.value != analyzeTab && !over) return false;
+    final over = s.analysisFrom.value != null || widget.onBack != null;
+    if (s.tab.value != analyzeTab && widget.onBack == null) return false;
     if (_isTyping()) return false;
     return _analysisKey(e, s.analysis, back: over ? () => _back(s) : null);
   }
 
   void _back(Services s) =>
-      widget.onBack != null ? widget.onBack!() : s.analysing.value = false;
+      widget.onBack != null ? widget.onBack!() : s.go(s.analysisFrom.value!);
 
-  /// "Back to Training" and so on, while analysis covers another section.
+  /// "Back to Train" and so on, after opening a game from another section.
   Widget _backBar(Services s) => ValueListenableBuilder(
-    valueListenable: s.analysing,
-    builder: (context, over, _) {
-      if (!over && widget.onBack == null) return const SizedBox.shrink();
+    valueListenable: s.analysisFrom,
+    builder: (context, from, _) {
+      if (from == null && widget.onBack == null) return const SizedBox.shrink();
       const names = {
         trainingTab: 'Train',
         gamesTab: 'Games',
@@ -173,7 +173,7 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
       };
       final to = widget.onBack != null
           ? 'the player database'
-          : names[s.tab.value] ?? 'where you were';
+          : names[from] ?? 'where you were';
       return Align(
         alignment: Alignment.centerLeft,
         child: Padding(

@@ -97,6 +97,8 @@ including Paul Morphy's famous 1858 game at the Paris Opera.</sub>
   chess games).
 - Set up any position from a **FEN** code, or play moves on an empty board.
 - Save or copy a game as PGN, including the move ratings.
+- Click a saved game in **Games** to open it in **Analyze**. If it has not been
+  analysed yet, that starts by itself.
 
 **Player database**, in Games, looks up any public player: their openings and results with
 each colour, and every game to open and analyse.
@@ -212,7 +214,7 @@ To **update**, run the newer installer; your settings and history stay. To
 
 ## Your first game
 
-1. **Load games.** Open **Games → Analysis board**, pick Chess.com or Lichess,
+1. **Load games.** Open **Analyze**, pick Chess.com or Lichess,
    type a username and press **Load games**. Or use **Open PGN** /
    **Paste PGN** at the bottom. To have Ply review many games for you, type
    your username on **Today** instead.

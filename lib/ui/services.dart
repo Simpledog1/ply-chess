@@ -185,9 +185,9 @@ class Services extends InheritedWidget {
   /// The page of the Board section; null is the study board.
   final ValueNotifier<Drill?> drill = ValueNotifier(null);
 
-  /// True while the analysis is shown over another section. That section
-  /// stays as it was underneath, ready to go back to.
-  final ValueNotifier<bool> analysing = ValueNotifier(false);
+  /// The section a game or position was opened from, to go back to; null when
+  /// the player went to Analyze directly.
+  final ValueNotifier<int?> analysisFrom = ValueNotifier(null);
 
   /// The analysis board of a finished puzzle. It has its own game and
   /// engine state, so it never touches what Analyze is showing.
@@ -227,7 +227,8 @@ class Services extends InheritedWidget {
     analysis: board,
     browser: browser,
     training: training,
-    tab: tab,
+    // Of its own, so loading a game there leaves the app's section alone.
+    tab: ValueNotifier(analyzeTab),
     sound: sound,
     profiles: profiles,
     bulk: bulk,
@@ -237,14 +238,17 @@ class Services extends InheritedWidget {
     child: child,
   );
 
-  /// Shows the analysis board, over the current section if it isn't Analyze.
+  /// Goes to Analyze, remembering the section to go back to.
   void showAnalysis() {
-    if (tab.value != analyzeTab) analysing.value = true;
+    closePuzzleAnalysis();
+    if (tab.value == analyzeTab) return;
+    analysisFrom.value = tab.value;
+    tab.value = analyzeTab;
   }
 
-  /// Goes to a section, closing any analysis shown over the last one.
+  /// Goes to a section.
   void go(int section) {
-    analysing.value = false;
+    analysisFrom.value = null;
     closePuzzleAnalysis();
     tab.value = section;
   }
@@ -280,6 +284,15 @@ class Services extends InheritedWidget {
   void open(SavedGame g, {int atPly = 0}) {
     analysis.loadSaved(g, atPly: atPly);
     showAnalysis();
+  }
+
+  /// Opens a saved game, and analyses it if that has not been done yet.
+  void review(SavedGame g) {
+    // Already being analysed: opening it again would start that over.
+    if (analysis.reviewing && analysis.savedId == g.id) return showAnalysis();
+    open(g);
+    // A bulk review is using the engine: leave it be.
+    if (!g.reviewed && !(bulk?.running ?? false)) analysis.startReview();
   }
 
   @override

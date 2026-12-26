@@ -135,7 +135,7 @@ Future<void> main() async {
       open: (game) {
         // Close dialogs and pages that would cover the board.
         navigator.currentState?.popUntil((r) => r.isFirst);
-        services.open(game);
+        services.review(game);
       },
     )..start();
   }
@@ -310,18 +310,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: Listenable.merge([
         tab,
-        services.analysing,
+        services.analysisFrom,
         services.puzzleBoard,
       ]),
       builder: (context, _) {
         final i = tab.value;
-        final over = services.analysing.value;
+        final from = services.analysisFrom.value;
         final desktop = MediaQuery.sizeOf(context).width >= desktopWidth;
-        // Analysis opened from a section covers it without leaving it.
         final puzzle = services.puzzleBoard.value;
         final body = Stack(
           children: [
-            IndexedStack(index: over ? analyzeTab : i, children: _pages),
+            IndexedStack(index: i, children: _pages),
             // A finished puzzle's analysis covers the section it came from.
             if (puzzle != null)
               Positioned.fill(
@@ -333,13 +332,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           ],
         );
         return PopScope(
-          canPop: i == todayTab && !over && puzzle == null,
+          canPop: i == todayTab && puzzle == null,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
             if (puzzle != null) {
               services.closePuzzleAnalysis();
             } else {
-              over ? services.analysing.value = false : tab.value = todayTab;
+              services.go(from ?? todayTab);
             }
           },
           child: Scaffold(

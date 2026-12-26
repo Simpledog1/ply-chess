@@ -12,7 +12,7 @@ import '../theme/ply_theme.dart';
 /// One section of the app: its tab number, icons and name.
 typedef NavItem = ({int tab, IconData icon, IconData selected, String label});
 
-/// The four sections, in the order they are listed.
+/// The five sections, in the order they are listed.
 const navSections = <NavItem>[
   (
     tab: todayTab,
@@ -21,11 +21,12 @@ const navSections = <NavItem>[
     label: 'Today',
   ),
   (
-    tab: gamesTab,
+    tab: analyzeTab,
     icon: Icons.grid_view_outlined,
     selected: Icons.grid_view_rounded,
-    label: 'Games',
+    label: 'Analyze',
   ),
+  (tab: gamesTab, icon: Icons.history, selected: Icons.history, label: 'Games'),
   (
     tab: insightsTab,
     icon: Icons.insights_outlined,
@@ -50,7 +51,6 @@ const NavItem navMore = (
 
 /// Which section (or [navMore]) a tab is listed under.
 int sectionOf(int tab) => switch (tab) {
-  analyzeTab => gamesTab,
   libraryTab || boardTab => navMore.tab,
   _ => tab,
 };
@@ -66,11 +66,6 @@ List<PageEntry> trainingPages(Services s) => [
       s.tab.value == trainingTab && s.training.page.value == page,
       () => s.openTraining(page),
     ),
-];
-
-List<PageEntry> _gamePages(Services s) => [
-  ('All games', s.tab.value == gamesTab, () => s.go(gamesTab)),
-  ('Analysis board', s.tab.value == analyzeTab, () => s.go(analyzeTab)),
 ];
 
 /// What More lists: the lessons and the board drills.
@@ -108,7 +103,6 @@ class NavRail extends StatelessWidget {
           );
           // Sections with pages of their own list them on hover.
           final entries = switch (n.tab) {
-            gamesTab => _gamePages(s),
             trainingTab => trainingPages(s),
             _ when n == navMore => extraPages(s),
             _ => null,

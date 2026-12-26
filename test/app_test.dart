@@ -69,7 +69,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the analysis board is full, with the four sections and More', (
+  testWidgets('the analysis board is full, with the five sections and More', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -77,6 +77,7 @@ void main() {
     expect(find.byType(PieceImage), findsNWidgets(32));
     for (final label in [
       'Today',
+      'Analyze',
       'Games',
       'Insights',
       'Train',

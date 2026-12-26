@@ -250,7 +250,8 @@ void main() {
       expect(find.text('Pin as focus'), findsOneWidget);
       await tester.tap(find.byType(PositionCard).first);
       await tester.pump();
-      expect(h.s.analysing.value, isTrue); // Analyze opened over Insights
+      expect(h.s.tab.value, analyzeTab);
+      expect(h.s.analysisFrom.value, insightsTab);
     });
 
     testWidgets('Review N positions opens that habit\'s row', (tester) async {

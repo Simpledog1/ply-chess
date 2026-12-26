@@ -36,6 +36,12 @@ class SavedGame {
 
   late final ChessGame game = ChessGame.fromPgn(pgn);
 
+  /// Whether the whole game has been analysed.
+  bool get reviewed {
+    final r = review;
+    return r != null && r.complete && r.matches(game);
+  }
+
   Map<String, String> get headers => game.headers;
 
   String get title {

@@ -29,13 +29,8 @@ class _GamesScreenState extends State<GamesScreen> {
   /// Profile filter: null = all, '' = imported games, else a profile key.
   String? _profile;
 
-  /// The other ways to a game: the board, studies and other players.
+  /// The other ways to a game: studies and other players.
   static final _tools = <(IconData, String, void Function(BuildContext))>[
-    (
-      Icons.grid_view_outlined,
-      'Analysis board',
-      (c) => Services.of(c).go(analyzeTab),
-    ),
     (Icons.menu_book_outlined, 'Open a PGN study', openPgnStudy),
     (Icons.person_search_outlined, 'Player database', openPlayerDatabase),
   ];
@@ -371,7 +366,7 @@ class _GameTile extends StatelessWidget {
         'you: ${g.myColor == Side.white ? 'White' : 'Black'}',
     ].join(' · ');
     return ListTile(
-      onTap: () => s.open(g),
+      onTap: () => s.review(g),
       leading: _ResultAvatar(g),
       title: Text(g.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 2),
