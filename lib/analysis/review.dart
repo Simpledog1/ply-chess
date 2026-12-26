@@ -360,6 +360,17 @@ class MoveReview {
   }
 }
 
+/// The mistakes and blunders among [moves] that have a known better move;
+/// only [me]'s when given.
+List<MoveReview> mistakesOf(List<MoveReview?> moves, Side? me) => [
+  for (final m in moves)
+    if (m != null &&
+        m.cls.isSerious &&
+        m.bestSan != null &&
+        (me == null || m.mover == me))
+      m,
+];
+
 /// Computes per-move reviews. Entries are null where either surrounding
 /// position has not been analysed.
 List<MoveReview?> reviewMoves(

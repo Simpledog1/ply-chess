@@ -14,7 +14,19 @@
 - Lower delay: the audio device stays awake between moves, uses a smaller
   buffer and builds sounds at startup. Interrupted sounds fade, not click.
 
+- Reviewing your games in bulk from Insights now adds your mistakes and
+  blunders to **Your blunders**, as analysing a single game already did. The
+  same position is never added twice. Games you reviewed before this version
+  are gone through once, in the background, the first time Ply starts.
+- New puzzle collections aim at weaknesses found in your games as well as the
+  themes you miss in puzzles, and **Train this** in Insights narrows to the
+  themes you miss.
+
 ### Added
+- **Puzzle themes in Insights:** your first-try rate for each theme, from your
+  level test, the first cycle of every collection and your own blunders, with
+  a button to train a weak one. Each possible weakness also shows how you do
+  on matching puzzles.
 - Sounds for the opening trainer's replies, stepping through engine lines,
   and an endgame move that throws the result away.
 

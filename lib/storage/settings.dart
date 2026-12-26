@@ -133,6 +133,10 @@ class Settings extends ChangeNotifier {
   /// Show the banner on History that says whether games are being saved.
   bool showHistoryNotice = true;
 
+  /// The games reviewed before bulk review fed Your blunders have been
+  /// gone through (see backfillBlunders).
+  bool blundersBackfilled = false;
+
   /// How many recent games Insights downloads and reviews.
   int insightsGames = 100;
 
@@ -195,6 +199,7 @@ class Settings extends ChangeNotifier {
       loadSource = byName(LoadSource.values, 'loadSource', loadSource);
       saveHistory = pick('saveHistory', saveHistory);
       showHistoryNotice = pick('showHistoryNotice', showHistoryNotice);
+      blundersBackfilled = pick('blundersBackfilled', blundersBackfilled);
       insightsGames = pick('insightsGames', insightsGames);
       pageSize = pick('pageSize', pageSize);
       profiles = [
@@ -267,6 +272,7 @@ class Settings extends ChangeNotifier {
         'loadSource': loadSource.name,
         'saveHistory': saveHistory,
         'showHistoryNotice': showHistoryNotice,
+        'blundersBackfilled': blundersBackfilled,
         'insightsGames': insightsGames,
         'pageSize': pageSize,
         'profiles': [for (final p in profiles) p.toJson()],

@@ -74,11 +74,27 @@ Future<void> main() async {
     engine: () => engine.engine,
     depth: () => settings.reviewDepth,
     busy: () => analysis.reviewing,
+    onReviewed: blunderCollector(
+      blunders: blunders,
+      settings: settings,
+      analysis: analysis,
+    ),
   );
   LicenseRegistry.addLicense(bundledLicenses);
   unawaited(precachePieces());
   // Opening names / theory detection load in a background isolate.
-  unawaited(OpeningBook.load().then(analysis.setBook));
+  unawaited(
+    OpeningBook.load().then((book) {
+      analysis.setBook(book);
+      // With the book, so book moves are judged as Insights judges them.
+      return backfillBlunders(
+        store: store,
+        blunders: blunders,
+        settings: settings,
+        analysis: analysis,
+      );
+    }),
+  );
   runApp(
     Services(
       store: store,

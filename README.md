@@ -125,8 +125,9 @@ that patterns become second nature.
 - When you play a wrong move, Ply shows on the board why it fails: the
   opponent's best reply slides in with an arrow and a short sentence names what
   you lose. Click the board, or press Esc or Space, to go back to your turn.
-- Mistakes and blunders from games you analyse become puzzles too, and come
-  back at growing intervals until you get them right.
+- Mistakes and blunders from games you analyse, one at a time or in bulk from
+  Insights, become puzzles too, and come back at growing intervals until you
+  get them right.
 - About 7,900 puzzles are included, and you can download more.
 
 ### Know the board

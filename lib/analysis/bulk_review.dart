@@ -21,6 +21,7 @@ class BulkReviewer extends ChangeNotifier {
     required this.engine,
     required this.depth,
     this.busy,
+    this.onReviewed,
     this._get,
   });
 
@@ -32,6 +33,9 @@ class BulkReviewer extends ChangeNotifier {
 
   /// True while something else is using the engine (Analyse screen review).
   final bool Function()? busy;
+
+  /// Called with each game once its finished review is saved.
+  final Future<void> Function(SavedGame game)? onReviewed;
   final HttpGet? _get;
 
   BulkPhase phase = BulkPhase.idle;
@@ -117,7 +121,9 @@ class BulkReviewer extends ChangeNotifier {
             'The engine was busy with another analysis. Try again.',
           );
         }
-        await store.upsert(g.copyWith(review: result));
+        final done = g.copyWith(review: result);
+        await store.upsert(done);
+        await onReviewed?.call(done);
         reviewed++;
         notifyListeners();
       }

@@ -1,13 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dartchess/dartchess.dart' show Move;
+import 'package:dartchess/dartchess.dart'
+    show Move, NormalMove, Position, Role;
 import 'package:flutter/foundation.dart';
 
 import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import 'puzzle.dart';
 import 'remediation.dart';
+import 'training_store.dart' show Attempt;
 
 /// One position from the player's own game where they went wrong, as a puzzle.
 class Blunder {
@@ -17,6 +19,9 @@ class Blunder {
     this.box = 0,
     required this.due,
     this.habit,
+    this.first,
+    this.loss,
+    this.playedAt,
   });
 
   final Puzzle puzzle;
@@ -32,12 +37,25 @@ class Blunder {
   /// it is practised with the habit drill's grading, not exact-move puzzles.
   final Map<String, dynamic>? habit;
 
+  /// The first recorded try, for the theme statistics: later tries test
+  /// memory of the position.
+  Attempt? first;
+
+  /// How many percentage points of winning chances the mistake cost, and when
+  /// the game was played, to put recent and costly ones first. Null for
+  /// positions saved before these were kept.
+  final double? loss;
+  final DateTime? playedAt;
+
   Map<String, dynamic> toJson() => {
     'p': puzzle.toJson(),
     'played': played,
     'box': box,
     'due': due.toIso8601String(),
     'habit': ?habit,
+    'first': ?first?.toJson(),
+    'loss': ?loss,
+    'played_at': ?playedAt?.toIso8601String(),
   };
 
   factory Blunder.fromJson(Map<String, dynamic> j) => Blunder(
@@ -46,7 +64,38 @@ class Blunder {
     box: j['box'] as int,
     due: DateTime.parse(j['due'] as String),
     habit: (j['habit'] as Map?)?.cast<String, dynamic>(),
+    first: j['first'] == null
+        ? null
+        : Attempt.fromJson(j['first'] as Map<String, dynamic>),
+    loss: (j['loss'] as num?)?.toDouble(),
+    playedAt: DateTime.tryParse(j['played_at'] as String? ?? ''),
   );
+}
+
+/// Puzzle themes for the position before the mistake [m], where [best] was the
+/// move to find. They follow the Insights areas, so a result here counts
+/// towards the same area as the mistake did.
+/// shortcut: hanging pieces and mates are the only tactics recognised; add
+/// forks and pins once there is a detector for them.
+List<String> _themesOf(MoveReview m, Position pos, Move best) {
+  final to = best is NormalMove ? best.to : null;
+  final target = to == null ? null : pos.board.pieceAt(to);
+  return [
+    m.phase.name,
+    if (m.tags.contains(MoveTag.missedMate)) 'mate',
+    if (target != null &&
+        target.color != pos.turn &&
+        target.role != Role.pawn &&
+        pos.board.attacksTo(to!, pos.turn.opposite).isEmpty)
+      'hangingPiece',
+    if (m.winBefore >= 20 && m.winBefore < 40) 'defensiveMove',
+    if (m.winBefore >= 70) 'advantage',
+    if (m.phase == Phase.middlegame &&
+        !m.bestIsForcing &&
+        m.winBefore >= 35 &&
+        m.winBefore <= 65)
+      'quietMove',
+  ];
 }
 
 /// The player's own blunders, saved on this PC and brought back at growing
@@ -72,6 +121,12 @@ class BlunderStore extends ChangeNotifier {
   int get habitLength => _items.values.where((b) => b.habit != null).length;
   Blunder? byId(String id) => _items[id];
 
+  /// The first recorded try at each position from an analysed game.
+  Iterable<Attempt> get firstAttempts => [
+    for (final b in _items.values)
+      if (b.habit == null) ?b.first,
+  ];
+
   /// Positions to practise now, the longest-waiting first.
   List<Blunder> get due => _dueOf(habit: false);
 
@@ -92,12 +147,15 @@ class BlunderStore extends ChangeNotifier {
       .fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
 
   /// Adds the [mistakes] of a reviewed [game]. Positions already saved keep
-  /// their progress.
+  /// their progress. For many games in a row pass [write] false and call
+  /// [save] once at the end.
   Future<void> addFrom(
     ChessGame game,
     Iterable<MoveReview> mistakes,
-    GameReview review,
-  ) async {
+    GameReview review, {
+    DateTime? playedAt,
+    bool write = true,
+  }) async {
     var added = false;
     for (final m in mistakes) {
       // A puzzle opens with the opponent's move, so there must be one.
@@ -116,15 +174,17 @@ class BlunderStore extends ChangeNotifier {
           fen: game.positionAt(m.ply - 1).fen,
           moves: [game.plies[m.ply - 1].uci, standardUci(pos, best)],
           rating: 0,
-          themes: const [],
+          themes: _themesOf(m, pos, best),
           importedAt: _now(),
         ),
         m.san,
         due: _now(),
+        loss: m.loss,
+        playedAt: playedAt,
       );
       added = true;
     }
-    if (added) await _save();
+    if (added && write) await save();
   }
 
   /// Keeps a position the player failed in a habit drill, to come back until
@@ -150,14 +210,19 @@ class BlunderStore extends ChangeNotifier {
       due: _now(),
       habit: p.toMeta(),
     );
-    await _save();
+    await save();
   }
 
   /// A first-try solve pushes the position further away; anything else brings
-  /// it straight back.
-  Future<void> record(String id, {required bool firstTry}) async {
+  /// it straight back. [attempt] is kept when it is the first one.
+  Future<void> record(
+    String id, {
+    required bool firstTry,
+    Attempt? attempt,
+  }) async {
     final b = _items[id];
     if (b == null) return;
+    b.first ??= attempt;
     if (firstTry) {
       b.due = _now().add(Duration(days: _days[b.box]));
       if (b.box < _days.length - 1) b.box++;
@@ -165,7 +230,7 @@ class BlunderStore extends ChangeNotifier {
       b.box = 0;
       b.due = _now();
     }
-    await _save();
+    await save();
   }
 
   void _load() {
@@ -186,7 +251,7 @@ class BlunderStore extends ChangeNotifier {
   Future<void> _writing = Future.value();
 
   /// Writes one at a time, through a temporary file.
-  Future<void> _save() {
+  Future<void> save() {
     notifyListeners();
     final text = jsonEncode([for (final b in _items.values) b.toJson()]);
     return _writing = _writing.then((_) async {

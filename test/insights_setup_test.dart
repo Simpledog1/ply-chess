@@ -11,6 +11,7 @@ import 'package:ply/online/online_games.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
+import 'package:ply/training/recommender.dart' show CollectionPlan;
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
@@ -19,6 +20,7 @@ import 'package:ply/ui/services.dart';
 
 import 'bulk_spy.dart';
 import 'insights_test.dart' show scholarsMate;
+import 'training_test.dart' show attempt;
 
 /// Lets real file writes finish (they ignore fake time) until [done].
 Future<void> settle(WidgetTester tester, bool Function() done) async {
@@ -248,6 +250,53 @@ void main() {
             .text,
         '50',
       );
+    });
+
+    testWidgets('puzzle results show beside the weaknesses of the games, and '
+        'both steer the next collection', (tester) async {
+      ignoreOverflow();
+      final c = await trained(tester, profile: true);
+      final all = c.catalogue.all;
+      final forks = all.where((p) => p.themes.contains('fork'));
+      final others = all.where((p) => !p.themes.contains('fork'));
+      c.profile!.calibration.addAll([
+        for (final p in forks.take(10)) attempt(p, solved: false),
+        for (final p in others.take(20)) attempt(p),
+      ]);
+      await open(
+        tester,
+        reviewed: 40,
+        training: c,
+        profile: Profile(site: ChessSite.lichess, username: 'Ann'),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Train fork'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Puzzle themes'), findsOneWidget);
+      expect(find.text('20 of 30 puzzles solved first try (67%)'), findsOne);
+      expect(find.text('Weak'), findsWidgets);
+      expect(find.textContaining('In puzzles: '), findsWidgets);
+
+      expect(c.gameWeaknesses, ['Defence']);
+      final next = c.planCollection(50, seed: 1) as CollectionPlan;
+      expect(next.targetThemes, containsAll(['fork', 'defensiveMove']));
+
+      await tester.ensureVisible(find.text('Train fork'));
+      await tester.tap(find.text('Train fork'));
+      await tester.pumpAndSettle();
+      bool on(String chip) => tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, chip))
+          .selected;
+      expect(on('Fork'), isTrue);
+      expect(on('Pin'), isFalse);
+    });
+
+    testWidgets('no puzzle section before the first puzzle', (tester) async {
+      ignoreOverflow();
+      await open(tester, reviewed: 5);
+      expect(find.text('Puzzle themes'), findsNothing);
     });
 
     testWidgets('only recurring weaknesses offer Train this', (tester) async {

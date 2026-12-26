@@ -30,11 +30,16 @@ void main() {
     '/api/games/user/ply_tester': (_) => HttpReply(200, pgns.join('\n\n')),
   });
 
-  BulkReviewer reviewer(FakeApi a, {bool Function()? busy}) => BulkReviewer(
+  BulkReviewer reviewer(
+    FakeApi a, {
+    bool Function()? busy,
+    Future<void> Function(SavedGame)? onReviewed,
+  }) => BulkReviewer(
     store: store,
     engine: () async => engine,
     depth: () => 8,
     busy: busy,
+    onReviewed: onReviewed,
     get: a.call,
   );
 
@@ -50,6 +55,21 @@ void main() {
     expect(store.games.every((g) => g.review?.complete == true), isTrue);
     expect(store.games.every((g) => g.myColor != null), isTrue);
     expect(store.games.every((g) => g.profile == 'lichess:ply_tester'), isTrue);
+  });
+
+  test('each newly reviewed game is handed on once, after saving', () async {
+    final seen = <String>[];
+    Future<void> note(SavedGame g) async {
+      expect(store.byId(g.id)!.review!.complete, isTrue);
+      seen.add(g.id);
+    }
+
+    final r = reviewer(api(games), onReviewed: note);
+    await r.start(ChessSite.lichess, 'Ply_Tester', 10);
+    expect(seen.toSet(), {for (final g in store.games) g.id});
+    expect(seen, hasLength(2));
+    await r.update(ChessSite.lichess, 'Ply_Tester', 10);
+    expect(seen, hasLength(2));
   });
 
   test('a game limit is respected', () async {

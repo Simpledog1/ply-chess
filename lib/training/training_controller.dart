@@ -19,6 +19,7 @@ import 'remediation.dart' show OpeningFocus;
 import 'recommender.dart';
 import 'training_stats.dart';
 import 'training_store.dart';
+import 'weakness_themes.dart';
 
 enum SessionKind { calibration, collection, blunder, quickFix }
 
@@ -203,7 +204,11 @@ class TrainingController extends ChangeNotifier {
 
   TrainingProfile? get profile => store.profile;
   TrainingCollection? get active => store.active;
-  late final TrainingStats stats = TrainingStats(store);
+  late final TrainingStats stats = TrainingStats(store, blunders);
+
+  /// Recurring weaknesses in the player's games, the clearest first. Set by
+  /// Insights; new collections aim at them too.
+  List<String> gameWeaknesses = const [];
 
   // --- profile and calibration ---------------------------------------------
 
@@ -268,12 +273,6 @@ class TrainingController extends ChangeNotifier {
 
   // --- collections ---------------------------------------------------------
 
-  /// First exposures (calibration and every cycle 1) for weak themes.
-  List<Attempt> get firstExposures => [
-    ...?profile?.calibration,
-    for (final c in store.collections) ...?c.cycle(1)?.attempts,
-  ];
-
   /// The difficulty change suggested by the last finished collection.
   ({int delta, String reason}) get nextAdjustment {
     for (final c in store.collections.reversed) {
@@ -298,7 +297,7 @@ class TrainingController extends ChangeNotifier {
       catalogue: catalogue.all,
       size: size,
       estimate: profile!.estimate + adj.delta,
-      weak: weakThemes(firstExposures, config: config),
+      weak: themesToTrain(stats.firstExposures, gameWeaknesses, config: config),
       exclude: store.usedPuzzleIds,
       allowReuse: allowReuse,
       seed: seed ?? DateTime.now().millisecondsSinceEpoch,
@@ -735,7 +734,11 @@ class TrainingController extends ChangeNotifier {
     if (kind == SessionKind.quickFix) return;
     // Own blunders have their own schedule and need no training profile.
     if (kind == SessionKind.blunder) {
-      await blunders?.record(a.puzzleId, firstTry: a.firstTryCorrect);
+      await blunders?.record(
+        a.puzzleId,
+        firstTry: a.firstTryCorrect,
+        attempt: a,
+      );
       return;
     }
     final p = profile!;

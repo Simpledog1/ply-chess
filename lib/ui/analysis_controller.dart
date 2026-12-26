@@ -709,7 +709,12 @@ class AnalysisController extends ChangeNotifier {
         review = result;
         _refreshReview();
         if (result.complete && me != null) {
-          await blunders?.addFrom(game, retryCandidates, result);
+          await blunders?.addFrom(
+            game,
+            retryCandidates,
+            result,
+            playedAt: saved?.date,
+          );
         }
         final s = saved;
         if (s != null && settings.saveHistory) {
@@ -806,18 +811,8 @@ class AnalysisController extends ChangeNotifier {
       saved?.myColor ?? GameStore.detectColor(game, settings.myNames);
 
   /// The player's own mistakes and blunders that have a known better move.
-  List<MoveReview> get retryCandidates {
-    if (review == null) return const [];
-    final me = this.me;
-    return [
-      for (final m in moveReviews)
-        if (m != null &&
-            m.cls.isSerious &&
-            m.bestSan != null &&
-            (me == null || m.mover == me))
-          m,
-    ];
-  }
+  List<MoveReview> get retryCandidates =>
+      review == null ? const [] : mistakesOf(moveReviews, me);
 
   bool get canRetry => !reviewing && retryCandidates.isNotEmpty;
 

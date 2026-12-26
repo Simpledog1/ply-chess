@@ -142,6 +142,17 @@ class Insights {
         v.$2 >= minGamesForPattern;
   }
 
+  /// Titles of the recurring [weaknesses], furthest above your own rate first.
+  List<String> get recurringWeaknesses {
+    double excess(WeaknessStat w) =>
+        w.baselineRate == 0 ? double.infinity : w.rate / w.baselineRate;
+    final found = [
+      for (final w in weaknesses)
+        if (w.evidence(reviewedGames) == Evidence.recurring) w,
+    ]..sort((a, b) => excess(b).compareTo(excess(a)));
+    return [for (final w in found) w.title];
+  }
+
   double? get averageAccuracy => _mean(trend.map((t) => t.$2));
 
   /// Mean accuracy of the last 10 games and of the 10 before them.

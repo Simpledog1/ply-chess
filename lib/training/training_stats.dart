@@ -1,3 +1,4 @@
+import 'blunder_store.dart';
 import 'puzzle.dart';
 import 'training_store.dart';
 
@@ -143,24 +144,29 @@ int masteredCount(
   return n;
 }
 
-/// Read-only view of training results for other parts of Ply (a future
-/// Insights integration). It reports puzzle performance only; it does not
+/// Read-only view of training results for other parts of Ply (Insights). It
+/// reports puzzle performance only; it does not
 /// claim that puzzle results reflect weaknesses in real games.
 abstract interface class TrainingInsightsSource {
   /// Estimated puzzle-solving rating and its deviation, if a profile exists.
   (double, double)? get puzzleRating;
 
-  /// First-exposure (cycle 1 and calibration) performance per theme.
+  /// Every first exposure to a puzzle: calibration, cycle 1 of every
+  /// collection and the first try at each own blunder.
+  List<Attempt> get firstExposures;
+
+  /// First-exposure performance per theme.
   Map<String, ThemeStat> get firstExposureThemes;
 
   /// Summary of every completed cycle, oldest first.
   List<(TrainingCollection, TrainingCycle, AttemptSummary)> get cycleHistory;
 }
 
-/// [TrainingInsightsSource] backed by the training store.
+/// [TrainingInsightsSource] backed by the training and blunder stores.
 class TrainingStats implements TrainingInsightsSource {
-  TrainingStats(this.store);
+  TrainingStats(this.store, [this.blunders]);
   final TrainingStore store;
+  final BlunderStore? blunders;
 
   @override
   (double, double)? get puzzleRating {
@@ -169,10 +175,14 @@ class TrainingStats implements TrainingInsightsSource {
   }
 
   @override
-  Map<String, ThemeStat> get firstExposureThemes => themeStats([
+  List<Attempt> get firstExposures => [
     ...?store.profile?.calibration,
     for (final c in store.collections) ...?c.cycle(1)?.attempts,
-  ]);
+    ...?blunders?.firstAttempts,
+  ];
+
+  @override
+  Map<String, ThemeStat> get firstExposureThemes => themeStats(firstExposures);
 
   @override
   List<(TrainingCollection, TrainingCycle, AttemptSummary)> get cycleHistory =>

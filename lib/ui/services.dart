@@ -2,6 +2,8 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/widgets.dart';
 
 import '../analysis/bulk_review.dart';
+import '../analysis/insights_controller.dart' show sharedInsightsCache;
+import '../analysis/review.dart' show mistakesOf;
 import '../audio/sound_service.dart';
 import '../chess/chess_game.dart';
 import '../engine/engine_service.dart';
@@ -9,6 +11,7 @@ import '../online/games_browser.dart';
 import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
+import '../training/blunder_store.dart';
 import '../training/coordinates.dart';
 import '../training/endgame_progress.dart';
 import '../training/focus_store.dart';
@@ -42,6 +45,62 @@ PvFetcher refutationSearch({
       if (wasOn) analysis.resumeLive();
     }
   };
+}
+
+/// Turns the player's mistakes in a reviewed game into Your blunders puzzles.
+/// It shares the analysis Insights makes of the same game, so none is repeated.
+Future<void> Function(SavedGame, {bool write}) blunderCollector({
+  required BlunderStore blunders,
+  required Settings settings,
+  required AnalysisController analysis,
+}) => (g, {write = true}) async {
+  final me = g.myColor, review = g.review;
+  if (me == null || review == null) return;
+  final a = sharedInsightsCache.get(
+    g,
+    settings.thresholds,
+    settings.classOptions,
+    analysis.book,
+  );
+  await blunders.addFrom(
+    g.game,
+    mistakesOf(a.reviews, me),
+    review,
+    playedAt: g.date,
+    write: write,
+  );
+};
+
+/// Adds the mistakes of every game reviewed so far to Your blunders, once per
+/// installation. The newest games go first, and the UI gets a turn after each
+/// game. Interrupted, it starts over next time; known positions are skipped.
+Future<void> backfillBlunders({
+  required GameStore store,
+  required BlunderStore blunders,
+  required Settings settings,
+  required AnalysisController analysis,
+}) async {
+  if (settings.blundersBackfilled) return;
+  final games = [
+    for (final g in store.games)
+      if (g.myColor != null &&
+          g.review != null &&
+          g.review!.complete &&
+          g.review!.matches(g.game))
+        g,
+  ]..sort((a, b) => b.date.compareTo(a.date));
+  if (games.isEmpty) return;
+  final collect = blunderCollector(
+    blunders: blunders,
+    settings: settings,
+    analysis: analysis,
+  );
+  for (final g in games) {
+    await collect(g, write: false);
+    await Future<void>.delayed(Duration.zero);
+  }
+  await blunders.save();
+  await settings.update((s) => s.blundersBackfilled = true);
 }
 
 /// App-wide objects, available to every screen via [Services.of].

@@ -5,11 +5,14 @@ import '../analysis/habit_copy.dart';
 import '../analysis/insights.dart';
 import '../analysis/review.dart';
 import '../theme/ply_theme.dart';
+import '../training/puzzle.dart' show themeName;
+import '../training/recommender.dart' show weakThemes;
+import '../training/training_stats.dart';
 import '../training/weakness_themes.dart';
+import 'insights_actions.dart';
 import 'insights_charts.dart';
 import 'insights_parts.dart';
 import 'services.dart';
-import 'training/training_screen.dart';
 
 /// Two sections side by side on a wide window, stacked on a narrow one.
 class SidePair extends StatelessWidget {
@@ -409,40 +412,6 @@ class WeaknessTile extends StatelessWidget {
     'Endgame': Icons.flag_outlined,
   };
 
-  /// Opens a custom puzzle collection for this area.
-  void _train(BuildContext context) {
-    final s = Services.of(context);
-    final t = s.training;
-    final prof = t.profile;
-    final messenger = ScaffoldMessenger.of(context);
-    if (prof == null || !prof.calibrated) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Set up Puzzle Training first, then come back and press Train this.',
-          ),
-        ),
-      );
-      s.openTraining();
-      return;
-    }
-    if (t.active != null) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Finish your current collection in Training before starting '
-            'another.',
-          ),
-        ),
-      );
-      s.openTraining();
-      return;
-    }
-    final criteria = criteriaForWeakness(w.title, prof.estimate);
-    if (criteria == null) return;
-    openCustomCollection(context, initial: criteria, onCreated: s.openTraining);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -458,6 +427,8 @@ class WeaknessTile extends StatelessWidget {
     // Bars share one scale: twice the general rate fills the bar.
     final scale = w.baselineRate <= 0 ? 1.0 : w.baselineRate * 2;
     final small = tabular(theme.textTheme.bodySmall?.copyWith(color: p.muted));
+    final t = Services.of(context).training;
+    final puzzles = puzzlesForWeakness(w.title, t.stats.firstExposures);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -514,17 +485,88 @@ class WeaknessTile extends StatelessWidget {
               style: small,
             ),
           ],
+          if (puzzles.attempted >= t.config.minThemeAttempts)
+            Text(
+              'In puzzles: ${puzzles.firstTry} of ${puzzles.attempted} solved '
+              'first try (${puzzles.firstTryRate!.round()}%)',
+              style: small,
+            ),
           if (ev == Evidence.recurring && themesForWeakness(w.title).isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () => _train(context),
+                onPressed: () => InsightsActions.trainThemes(
+                  context,
+                  themesForWeakness(w.title),
+                ),
                 icon: const Icon(Icons.extension_outlined, size: 18),
                 label: const Text('Train this'),
               ),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// How each puzzle theme goes the first time a puzzle is seen, worst first.
+class PuzzleThemesSection extends StatelessWidget {
+  const PuzzleThemesSection({super.key});
+
+  static const _shown = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    final t = Services.of(context).training;
+    final first = t.stats.firstExposures;
+    final min = t.config.minThemeAttempts;
+    final all = AttemptSummary(first);
+    final weak = weakThemes(first, config: t.config);
+    final themes = [
+      for (final s in t.stats.firstExposureThemes.values)
+        if (s.attempts >= min) s,
+    ]..sort((a, b) => a.firstTryRate.compareTo(b.firstTryRate));
+    return InsightsSection(
+      title: 'Puzzle themes',
+      about:
+          'How often you solve each theme first try, the first time you see a '
+          'puzzle: your level test, cycle 1 of every collection and your own '
+          'blunders. The line is your rate over all of them. A theme needs '
+          '$min puzzles, and is called weak when clearly below that rate.',
+      children: [
+        Text(
+          '${all.firstTry} of ${plural(all.attempted, 'puzzle')} solved first '
+          'try (${(all.firstTryRate ?? 0).round()}%)',
+          style: tabular(muted),
+        ),
+        if (themes.isEmpty)
+          Text('No theme has $min puzzles yet.', style: muted),
+        for (final s in themes.take(_shown)) ...[
+          PlyBar(
+            label: themeName(s.theme),
+            fraction: s.firstTryRate,
+            marker: (all.firstTryRate ?? 0) / 100,
+            value: weak.contains(s.theme) ? 'Weak' : '',
+            note: '${s.firstTry} of ${s.attempts} · ${pct(s.firstTryRate)}',
+            color: weak.contains(s.theme)
+                ? classColor(MoveClass.mistake)
+                : chartColor(context),
+          ),
+          if (weak.contains(s.theme))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () =>
+                    InsightsActions.trainThemes(context, {s.theme}),
+                icon: const Icon(Icons.extension_outlined, size: 18),
+                label: Text('Train ${themeName(s.theme).toLowerCase()}'),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

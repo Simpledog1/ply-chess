@@ -87,6 +87,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
         s.store,
         s.settings,
         s.analysis.bookLoaded,
+        s.training.store,
+        ?s.training.blunders,
         _ctl,
       ]),
       builder: (context, _) {
@@ -99,6 +101,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         // A new report: see whether the pinned habit has moved.
         if (!identical(ins, _checked)) {
           _checked = ins;
+          s.training.gameWeaknesses = ins.recurringWeaknesses;
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => s.focus?.refresh(ins.gameHabits),
           );
@@ -112,6 +115,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ? null
             : focusProgress(active, ins.gameHabits);
         const gap = SizedBox(height: Space.md);
+        final puzzles = [
+          if (s.training.stats.firstExposures.isNotEmpty) ...const [
+            gap,
+            PuzzleThemesSection(),
+          ],
+        ];
         final settingUp =
             s.bulk != null && ins.reviewedGames < minGamesForInsights;
         return Scaffold(
@@ -154,6 +163,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         gap,
                       ],
                       const PinnedSection(),
+                      ...puzzles,
                     ] else ...[
                       FocusHero(
                         ins: ins,
@@ -180,6 +190,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         WeaknessesSection(ins: ins),
                         LearningSection(ins: ins),
                       ),
+                      ...puzzles,
                       if (ins.openingProblems.isNotEmpty) ...[
                         gap,
                         OpeningsSection(ins: ins),
