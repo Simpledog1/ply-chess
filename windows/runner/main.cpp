@@ -13,6 +13,26 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+#ifndef _DEBUG
+  // One Ply at a time: two would overwrite each other's saved data. When one
+  // is running (perhaps in the tray), show it instead. The mutex is held until
+  // this process ends.
+  HANDLE instance_lock =
+      ::CreateMutex(nullptr, FALSE, L"Local\\Simpledog1.Ply");
+  while (instance_lock != nullptr &&
+         ::WaitForSingleObject(instance_lock, 100) == WAIT_TIMEOUT) {
+    // No window yet, or no longer: it is starting or closing, so try again.
+    HWND running = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Ply");
+    if (running != nullptr) {
+      DWORD process = 0;
+      ::GetWindowThreadProcessId(running, &process);
+      ::AllowSetForegroundWindow(process);
+      ::PostMessage(running, ::RegisterWindowMessage(kShowMessageName), 0, 0);
+      return EXIT_SUCCESS;
+    }
+  }
+#endif
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
