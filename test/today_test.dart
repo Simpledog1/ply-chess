@@ -329,7 +329,7 @@ void main() {
       final app = await open(tester);
       expect(
         [for (final n in navSections) n.label],
-        ['Today', 'Analyze', 'Games', 'Insights', 'Train'],
+        ['Today', 'Analyze', 'Train', 'Insights', 'Games'],
       );
       for (final n in [...navSections, navMore]) {
         expect(find.text(n.label), findsWidgets);

@@ -7,8 +7,8 @@
   covers time-trouble positions, and shows a progress bar. Choose Off, 5, 10
   or 15 seconds at the top of the drill; Ply remembers it. You can draw arrows
   and circles while you wait. **Skip wait** is gone.
-- **Five sections instead of seven:** Today, Analyze, Games, Insights and
-  Train. Analyze is the analysis board with PGN and FEN import; Games holds
+- **Five sections instead of seven:** Today, Analyze, Train, Insights and
+  Games. Analyze is the analysis board with PGN and FEN import; Games holds
   your saved games (before: History), PGN studies and the player database. The
   lessons and board drills are under **More**, and Settings is the gear at the
   bottom left.

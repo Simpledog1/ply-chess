@@ -26,19 +26,19 @@ const navSections = <NavItem>[
     selected: Icons.grid_view_rounded,
     label: 'Analyze',
   ),
-  (tab: gamesTab, icon: Icons.history, selected: Icons.history, label: 'Games'),
-  (
-    tab: insightsTab,
-    icon: Icons.insights_outlined,
-    selected: Icons.insights,
-    label: 'Insights',
-  ),
   (
     tab: trainingTab,
     icon: Icons.extension_outlined,
     selected: Icons.extension,
     label: 'Train',
   ),
+  (
+    tab: insightsTab,
+    icon: Icons.insights_outlined,
+    selected: Icons.insights,
+    label: 'Insights',
+  ),
+  (tab: gamesTab, icon: Icons.history, selected: Icons.history, label: 'Games'),
 ];
 
 /// The menu of extras; it has no page of its own.
