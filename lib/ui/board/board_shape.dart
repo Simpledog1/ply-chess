@@ -12,3 +12,12 @@ class BoardShape {
 
   bool get circle => from == to;
 }
+
+extension ShapeDrawing on List<BoardShape> {
+  /// Draws [s], or takes it off again when the same one is already there.
+  void toggle(BoardShape s) {
+    final i = indexWhere((x) => x.from == s.from && x.to == s.to);
+    final same = i >= 0 && removeAt(i).color == s.color;
+    if (!same) add(s);
+  }
+}

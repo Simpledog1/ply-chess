@@ -32,6 +32,8 @@
   themes you miss.
 
 ### Added
+- Draw arrows (right-drag) and circles (right-click) on the board in habit
+  drills, puzzles, opening fixes and lessons.
 - **Today**, the first screen: your last game with its result, accuracy and key
   moments; one habit to work on, with its rate now against when you pinned it
   and five drills; and the day's training: your blunders, a block of 15

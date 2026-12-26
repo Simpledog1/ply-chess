@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../theme/ply_theme.dart';
 import '../../training/refutation.dart';
 import '../../training/training_controller.dart' show MoveFeedback;
+import 'board_shape.dart';
 import 'chess_board.dart';
 
 const feedbackRed = Color(0xFFD0514B);
@@ -91,6 +92,16 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
   /// click on the board.
   bool _swallow = false;
   bool _wasActive = false;
+
+  /// Arrows and circles the player drew, also while pieces are locked. They
+  /// go when the position changes.
+  final _shapes = <BoardShape>[];
+
+  @override
+  void didUpdateWidget(FeedbackBoard old) {
+    super.didUpdateWidget(old);
+    if (widget.position.fen != old.position.fen) _shapes.clear();
+  }
 
   bool get _active {
     final d = widget.demo;
@@ -208,6 +219,9 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
                         for (final s in frame.marks) (s, demoColor),
                     ],
                     onMove: active ? null : widget.onMove,
+                    shapes: active ? const [] : _shapes,
+                    onShape: (s) => setState(() => _shapes.toggle(s)),
+                    onClearShapes: () => setState(_shapes.clear),
                   ),
                 ),
               ),

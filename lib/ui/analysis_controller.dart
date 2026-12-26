@@ -517,15 +517,8 @@ class AnalysisController extends ChangeNotifier {
   /// Arrows and circles drawn on the board. They go when the position changes.
   final shapes = <BoardShape>[];
 
-  /// Draws [s], or takes it off again when the same one is already there.
   void toggleShape(BoardShape s) {
-    final i = shapes.indexWhere((x) => x.from == s.from && x.to == s.to);
-    if (i >= 0) {
-      final same = shapes.removeAt(i).color == s.color;
-      if (!same) shapes.add(s);
-    } else {
-      shapes.add(s);
-    }
+    shapes.toggle(s);
     notifyListeners();
   }
 
