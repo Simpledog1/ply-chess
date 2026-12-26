@@ -10,6 +10,7 @@ import 'analysis/bulk_review.dart';
 import 'analysis/openings.dart';
 import 'audio/sound_service.dart';
 import 'engine/engine_service.dart';
+import 'online/game_watcher.dart';
 import 'online/games_browser.dart';
 import 'online/profiles.dart';
 import 'storage/game_store.dart';
@@ -24,6 +25,7 @@ import 'ui/games_screen.dart';
 import 'ui/insights_screen.dart';
 import 'ui/services.dart';
 import 'ui/settings_screen.dart';
+import 'ui/tray.dart';
 import 'theme/ply_theme.dart';
 import 'ui/training/training_screen.dart';
 import 'training/blunder_store.dart';
@@ -80,6 +82,32 @@ Future<void> main() async {
       analysis: analysis,
     ),
   );
+  // New games are reviewed on an engine of their own, with one thread, so an
+  // analysis on screen goes on and other programs stay fast.
+  final quietEngine = EngineService(threads: 1, hashMb: 32);
+  final quietReviewer = BulkReviewer(
+    store: store,
+    engine: () => quietEngine.engine,
+    depth: () => settings.reviewDepth,
+    onReviewed: blunderCollector(
+      blunders: blunders,
+      settings: settings,
+      analysis: analysis,
+    ),
+  );
+  TrayWatch? tray;
+  final watcher = GameWatcher(
+    store: store,
+    settings: settings,
+    reviewer: quietReviewer,
+    busy: () => bulk.running,
+    onReviewed: (games) async => tray?.reviewed(games),
+    afterCheck: quietEngine.shutdown,
+  )..start();
+  // A review the player starts goes first.
+  bulk.addListener(() {
+    if (bulk.running && quietReviewer.running) quietReviewer.stop();
+  });
   LicenseRegistry.addLicense(bundledLicenses);
   unawaited(precachePieces());
   // Opening names / theory detection load in a background isolate.
@@ -95,8 +123,23 @@ Future<void> main() async {
       );
     }),
   );
+  final navigator = GlobalKey<NavigatorState>();
+  late final Services services;
+  if (Platform.isWindows) {
+    tray = TrayWatch(
+      store: store,
+      settings: settings,
+      watcher: watcher,
+      book: () => analysis.book,
+      open: (game) {
+        // Close dialogs and pages that would cover the board.
+        navigator.currentState?.popUntil((r) => r.isFirst);
+        services.open(game);
+      },
+    )..start();
+  }
   runApp(
-    Services(
+    services = Services(
       store: store,
       settings: settings,
       engine: engine,
@@ -118,10 +161,11 @@ Future<void> main() async {
       sound: sound,
       profiles: profiles,
       bulk: bulk,
+      watcher: watcher,
       endgames: endgames,
       focus: focus,
       tab: ValueNotifier(0),
-      child: const PlyApp(),
+      child: PlyApp(navigator: navigator),
     ),
   );
 }
@@ -161,7 +205,8 @@ dedicated to the public domain under CC0 1.0 Universal.''',
 }
 
 class PlyApp extends StatelessWidget {
-  const PlyApp({super.key});
+  const PlyApp({super.key, this.navigator});
+  final GlobalKey<NavigatorState>? navigator;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +215,7 @@ class PlyApp extends StatelessWidget {
       listenable: settings,
       builder: (context, _) => MaterialApp(
         title: 'Ply',
+        navigatorKey: navigator,
         debugShowCheckedModeBanner: false,
         theme: plyTheme(
           Brightness.light,
@@ -220,6 +266,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(Services.of(context).watcher?.check());
+    });
   }
 
   @override
@@ -233,9 +282,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // Desktop never reports `paused`: leaving the window gives `inactive`
     // (behind another app) or `hidden` (minimised). Don't compete with a
     // game for the CPU while live analysis is not being looked at.
-    final a = Services.of(context).analysis;
+    final s = Services.of(context);
+    final a = s.analysis;
+    s.watcher?.background = state != AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) {
       a.resumeLive();
+      unawaited(s.watcher?.check());
     } else {
       a.pauseLive();
     }

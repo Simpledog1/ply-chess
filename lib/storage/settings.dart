@@ -137,6 +137,21 @@ class Settings extends ChangeNotifier {
   /// gone through (see backfillBlunders).
   bool blundersBackfilled = false;
 
+  /// Accounts whose finished games are imported by themselves (profile key ->
+  /// on or off). One that is missing gets GameWatcher's default.
+  Map<String, bool> watched = {};
+
+  /// When the newest imported game of each account was played, so that a game
+  /// deleted from history does not come back.
+  Map<String, DateTime> watchedUntil = {};
+
+  /// Keep running in the tray when the window is closed, to watch for
+  /// finished games (Windows).
+  bool trayWatch = true;
+
+  /// The "still running in the tray" note has been shown.
+  bool trayNoteShown = false;
+
   /// How many recent games Insights downloads and reviews.
   int insightsGames = 100;
 
@@ -200,6 +215,18 @@ class Settings extends ChangeNotifier {
       saveHistory = pick('saveHistory', saveHistory);
       showHistoryNotice = pick('showHistoryNotice', showHistoryNotice);
       blundersBackfilled = pick('blundersBackfilled', blundersBackfilled);
+      watched = {
+        if (j['watched'] case final Map m)
+          for (final e in m.entries)
+            if (e.value case final bool on) '${e.key}': on,
+      };
+      watchedUntil = {
+        if (j['watchedUntil'] case final Map m)
+          for (final e in m.entries)
+            '${e.key}': ?DateTime.tryParse('${e.value}'),
+      };
+      trayWatch = pick('trayWatch', trayWatch);
+      trayNoteShown = pick('trayNoteShown', trayNoteShown);
       insightsGames = pick('insightsGames', insightsGames);
       pageSize = pick('pageSize', pageSize);
       profiles = [
@@ -237,6 +264,8 @@ class Settings extends ChangeNotifier {
   Future<void> forgetProfile(String key) => update((s) {
     s.profiles = s.profiles.where((p) => p.key != key).toList();
     if (s.currentProfile == key) s.currentProfile = null;
+    s.watched.remove(key);
+    s.watchedUntil.remove(key);
   });
 
   Future<void>? _writing;
@@ -288,6 +317,13 @@ class Settings extends ChangeNotifier {
         'saveHistory': saveHistory,
         'showHistoryNotice': showHistoryNotice,
         'blundersBackfilled': blundersBackfilled,
+        'watched': watched,
+        'watchedUntil': {
+          for (final e in watchedUntil.entries)
+            e.key: e.value.toIso8601String(),
+        },
+        'trayWatch': trayWatch,
+        'trayNoteShown': trayNoteShown,
         'insightsGames': insightsGames,
         'pageSize': pageSize,
         'profiles': [for (final p in profiles) p.toJson()],

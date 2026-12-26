@@ -81,7 +81,7 @@ class BulkReviewer extends ChangeNotifier {
         pgns.addAll(page.take(games - pgns.length));
       }
       if (_cancel) return _end(BulkPhase.stopped, null);
-      final batch = await _save(feed, pgns);
+      final batch = await _save(feed.key, feed.username, pgns);
       if (batch.isEmpty) {
         return _end(
           BulkPhase.failed,
@@ -92,10 +92,55 @@ class BulkReviewer extends ChangeNotifier {
         for (final g in batch)
           if (g.review?.complete != true) g,
       ];
-      total = todo.length;
       if (todo.isEmpty) return _end(BulkPhase.done, 'Up to date');
-      phase = BulkPhase.reviewing;
-      notifyListeners();
+      await _reviewAll(todo);
+    } on OnlineException catch (e) {
+      _end(BulkPhase.failed, e.message);
+    } on Object catch (e) {
+      _end(BulkPhase.failed, 'The review stopped: $e');
+    }
+  }
+
+  /// Saves the finished games in [pgns] (newest first) that [username] played
+  /// and reviews them, along with any of the latest [recent] games still
+  /// waiting for a review. Returns the games it reviewed, newest first.
+  Future<List<SavedGame>> reviewNew(
+    ChessSite site,
+    String username,
+    List<String> pgns, {
+    int recent = 20,
+  }) async {
+    if (running) return const [];
+    _cancel = false;
+    reviewed = 0;
+    message = null;
+    final key = profileKey(site, username);
+    await _save(key, username, pgns);
+    DateTime played(SavedGame g) => OnlineGame(g.game).playedAt ?? g.addedAt;
+    final mine = [
+      for (final g in store.games)
+        if (g.profile == key) g,
+    ]..sort((a, b) => played(b).compareTo(played(a)));
+    final todo = [
+      for (final g in mine.take(recent))
+        if (g.review?.complete != true) g,
+    ];
+    if (todo.isEmpty) return const [];
+    try {
+      return await _reviewAll(todo);
+    } on Object catch (e) {
+      _end(BulkPhase.failed, 'The review stopped: $e');
+      return const [];
+    }
+  }
+
+  /// Reviews [todo] one after another and returns the games it finished.
+  Future<List<SavedGame>> _reviewAll(List<SavedGame> todo) async {
+    final finished = <SavedGame>[];
+    total = todo.length;
+    phase = BulkPhase.reviewing;
+    notifyListeners();
+    try {
       final e = _running = await engine();
       for (final g in todo) {
         if (_cancel) break;
@@ -116,22 +161,23 @@ class BulkReviewer extends ChangeNotifier {
         }
         if (_cancel) break;
         if (result == null || !result.complete) {
-          return _end(
+          _end(
             BulkPhase.failed,
             'The engine was busy with another analysis. Try again.',
           );
+          return finished;
         }
+        // Deleted from history meanwhile: don't bring it back.
+        if (store.byId(g.id) == null) continue;
         final done = g.copyWith(review: result);
         await store.upsert(done);
         await onReviewed?.call(done);
+        finished.add(done);
         reviewed++;
         notifyListeners();
       }
       _end(_cancel ? BulkPhase.stopped : BulkPhase.done, null);
-    } on OnlineException catch (e) {
-      _end(BulkPhase.failed, e.message);
-    } on Object catch (e) {
-      _end(BulkPhase.failed, 'The review stopped: $e');
+      return finished;
     } finally {
       _running = null;
     }
@@ -154,12 +200,16 @@ class BulkReviewer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Saves the games not stored yet and returns the stored version of every
-  /// game in [pgns] that the player took part in.
-  Future<List<SavedGame>> _save(GameFeed feed, List<String> pgns) async {
+  /// Saves the games not stored yet for the profile [key] and returns the
+  /// stored version of every finished game in [pgns] that [username] played.
+  Future<List<SavedGame>> _save(
+    String key,
+    String username,
+    List<String> pgns,
+  ) async {
     final existing = <String, SavedGame>{
       for (final g in store.games)
-        if (g.profile == feed.key) OnlineGame(g.game).id: g,
+        if (g.profile == key) OnlineGame(g.game).id: g,
     };
     final batch = <SavedGame>[];
     final fresh = <SavedGame>[];
@@ -173,6 +223,7 @@ class BulkReviewer extends ChangeNotifier {
       } on FormatException {
         continue; // a variant or broken record: skip it
       }
+      if (game.result == '*') continue; // aborted, or still being played
       final id = OnlineGame(game).id;
       final have = existing[id];
       if (have != null) {
@@ -188,14 +239,14 @@ class BulkReviewer extends ChangeNotifier {
         batch.add(fill);
         continue;
       }
-      final color = GameStore.detectColor(game, [feed.username]);
+      final color = GameStore.detectColor(game, [username]);
       if (color == null) continue;
       final saved = SavedGame(
         id: newId(),
         pgn: pgn,
         addedAt: now.add(Duration(microseconds: i++)),
         myColor: color,
-        profile: feed.key,
+        profile: key,
       );
       existing[id] = saved;
       fresh.add(saved);

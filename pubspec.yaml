@@ -35,6 +35,7 @@ dependencies:
   flutter_soloud: ^5.5.2
   flutter_svg: ^2.3.0
   path_provider: ^2.1.6
+  tray_manager: 0.5.2
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -59,6 +60,7 @@ flutter:
     - assets/licenses/
     - assets/openings/
     - assets/puzzles/
+    - assets/tray.ico
     - assets/fonts/LICENSE-Roboto.txt
 
   fonts:

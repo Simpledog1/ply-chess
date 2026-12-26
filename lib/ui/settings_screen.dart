@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart' show Chess, Side;
 import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
+import '../online/game_watcher.dart';
 import '../storage/settings.dart';
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
@@ -101,6 +102,7 @@ class SettingsScreen extends StatelessWidget {
                 value: st.showHistoryNotice,
                 onChanged: (v) => st.update((x) => x.showHistoryNotice = v),
               ),
+              if (s.watcher case final watcher?) _WatchSection(watcher),
               const _ProfilesSection(),
               header('You'),
               ListTile(
@@ -443,6 +445,66 @@ class _BoardSwatch extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Importing finished games: which accounts, and whether Ply stays in the tray
+/// for it.
+class _WatchSection extends StatelessWidget {
+  const _WatchSection(this.watcher);
+  final GameWatcher watcher;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Services.of(context);
+    final st = s.settings;
+    return ListenableBuilder(
+      listenable: Listenable.merge([watcher, s.store]),
+      builder: (context, _) {
+        final watching = watcher.accounts.isNotEmpty;
+        final at = watcher.lastCheck?.toLocal().toString().substring(11, 16);
+        return Column(
+          children: [
+            for (final p in st.profiles)
+              SwitchListTile(
+                title: Text('Import new games of ${profileLabel(p.key)}'),
+                subtitle: const Text(
+                  'Finished games are saved on this PC and analyzed when Ply '
+                  'opens or gets the focus',
+                ),
+                value: watcher.watches(p),
+                onChanged: (v) async {
+                  await st.update((x) {
+                    x.watched[p.key] = v;
+                    if (v) x.saveHistory = true;
+                  });
+                  if (v) await watcher.check();
+                },
+              ),
+            if (Platform.isWindows)
+              SwitchListTile(
+                title: const Text('Minimize to tray and watch for games'),
+                subtitle: Text(
+                  !watching
+                      ? 'Turn on an account above first'
+                      : 'Closing the window keeps Ply running by the clock. It '
+                            'looks for finished games about once a minute and '
+                            'tells you when one is analyzed.'
+                            '${watcher.problem != null
+                                ? '\nLast check: ${watcher.problem}'
+                                : at != null
+                                ? '\nLast check: $at'
+                                : ''}',
+                ),
+                value: watching && st.trayWatch,
+                onChanged: watching
+                    ? (v) => st.update((x) => x.trayWatch = v)
+                    : null,
+              ),
+          ],
+        );
+      },
     );
   }
 }

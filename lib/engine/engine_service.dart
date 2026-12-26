@@ -171,6 +171,11 @@ class EngineService extends ChangeNotifier {
     if (threads == this.threads && hashMb == this.hashMb) return;
     this.threads = threads;
     this.hashMb = hashMb;
+    await shutdown();
+  }
+
+  /// Ends the engine process; the next use of [engine] starts a new one.
+  Future<void> shutdown() async {
     final old = _engine;
     _engine = null;
     status = EngineStatus.idle;

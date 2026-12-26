@@ -7,6 +7,7 @@ import '../analysis/review.dart' show mistakesOf;
 import '../audio/sound_service.dart';
 import '../chess/chess_game.dart';
 import '../engine/engine_service.dart';
+import '../online/game_watcher.dart';
 import '../online/games_browser.dart';
 import '../online/profiles.dart';
 import '../storage/game_store.dart';
@@ -117,6 +118,7 @@ class Services extends InheritedWidget {
     this.sound,
     this.profiles,
     this.bulk,
+    this.watcher,
     EndgameProgress? endgames,
     this.focus,
     required super.child,
@@ -127,6 +129,9 @@ class Services extends InheritedWidget {
 
   /// Reviews downloaded games in the background (null in most tests).
   final BulkReviewer? bulk;
+
+  /// Imports and reviews games as they are finished (null in most tests).
+  final GameWatcher? watcher;
 
   /// The app's sound player (null in tests).
   final SoundService? sound;
@@ -200,6 +205,7 @@ class Services extends InheritedWidget {
     sound: sound,
     profiles: profiles,
     bulk: bulk,
+    watcher: watcher,
     endgames: endgames,
     focus: focus,
     child: child,

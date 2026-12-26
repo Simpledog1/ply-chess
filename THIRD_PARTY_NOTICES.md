@@ -112,6 +112,7 @@ redistributable code.
 | [flutter_svg](https://pub.dev/packages/flutter_svg) | MIT | Renders the piece SVGs |
 | [file_picker](https://pub.dev/packages/file_picker) | MIT | PGN open/save through the system file dialogs |
 | [path_provider](https://pub.dev/packages/path_provider) | BSD-3-Clause | App storage directory |
+| [tray_manager](https://pub.dev/packages/tray_manager) | MIT | Icon next to the Windows clock |
 | [Flutter](https://flutter.dev) SDK | BSD-3-Clause | Includes Roboto and Material Icons fonts (Apache-2.0) |
 
 Transitive dependencies and their licenses are listed in `pubspec.lock` and

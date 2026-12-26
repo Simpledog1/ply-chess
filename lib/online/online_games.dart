@@ -34,9 +34,12 @@ String profileKey(ChessSite site, String username) =>
     '${site.name}:${username.trim().toLowerCase()}';
 
 class HttpReply {
-  const HttpReply(this.status, this.body);
+  const HttpReply(this.status, this.body, {this.etag, this.lastModified});
   final int status;
   final String body;
+
+  /// Cache validators, to ask later whether anything changed.
+  final String? etag, lastModified;
 }
 
 /// Minimal GET used for all API calls, swappable in tests.
@@ -47,16 +50,26 @@ const _agent = 'Ply (+https://github.com/Simpledog1/ply-chess)';
 const _timeout = Duration(seconds: 20);
 
 /// The real HTTP GET (Ply user agent, 20 s timeouts). Tests pass fakes.
-Future<HttpReply> defaultHttpGet(Uri uri, String accept) async {
+Future<HttpReply> defaultHttpGet(
+  Uri uri,
+  String accept, {
+  Map<String, String> headers = const {},
+}) async {
   final client = HttpClient()..connectionTimeout = _timeout;
   try {
     final req = await client.getUrl(uri).timeout(_timeout);
     req.headers
       ..set(HttpHeaders.userAgentHeader, _agent)
       ..set(HttpHeaders.acceptHeader, accept);
+    headers.forEach(req.headers.set);
     final res = await req.close().timeout(_timeout);
     final body = await res.transform(utf8.decoder).join().timeout(_timeout);
-    return HttpReply(res.statusCode, body);
+    return HttpReply(
+      res.statusCode,
+      body,
+      etag: res.headers.value(HttpHeaders.etagHeader),
+      lastModified: res.headers.value(HttpHeaders.lastModifiedHeader),
+    );
   } finally {
     client.close(force: true);
   }
@@ -188,6 +201,9 @@ class GameFeed {
         'opening': 'true',
         'clocks': 'true',
         'evals': 'false',
+        // Never a game that is still being played.
+        'finished': 'true',
+        'ongoing': 'false',
         'until': ?_until?.toString(),
       }),
       'application/x-chess-pgn',

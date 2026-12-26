@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Changed
+- Starting Ply while it is already running shows the running window instead of
+  opening a second one.
 - **New Board sounds:** pieces are crisper, with the recording's hiss, rumble
   and 20 ms of leading silence removed. Capture, castling, promotion, check,
   checkmate, draw and puzzle feedback each have their own redesigned sound.
@@ -23,6 +25,17 @@
   themes you miss.
 
 ### Added
+- **Your new games come in by themselves:** Ply looks for games you have
+  finished on Chess.com or Lichess when it opens and when you come back to it,
+  saves them, analyzes them and adds your mistakes to Your blunders. It never
+  asks for a game that is still being played. The account you set Insights up
+  with is used, or the one with the most reviewed games; choose others in
+  Settings → Profiles & privacy.
+- **Minimize to tray and watch for games** (Windows, on once an account is
+  used): closing the window keeps Ply by the clock, where it checks about once
+  a minute and shows a silent notification when a game is analyzed. Click it to
+  open the review. The analysis uses one low-priority thread. Right-click the
+  icon to quit.
 - **Puzzle themes in Insights:** your first-try rate for each theme, from your
   level test, the first cycle of every collection and your own blunders, with
   a button to train a weak one. Each possible weakness also shows how you do

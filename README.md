@@ -130,6 +130,12 @@ that patterns become second nature.
   get them right.
 - About 7,900 puzzles are included, and you can download more.
 
+### Your new games, ready to review
+Ply looks for games you have just finished on Chess.com or Lichess, analyzes
+them quietly in the background and tells you when one is ready. On Windows it
+keeps doing so from the tray, next to the clock, after you close the window.
+Games still being played are never downloaded or shown.
+
 ### Know the board
 Learn square names, colours and notation with a labelled board and short timed
 drills.
@@ -271,7 +277,8 @@ pictures and training data.
 
 **What does Ply send over the internet?** Usernames, to the official
 Chess.com and Lichess services: the ones you type, and those of the two players
-in a game from that site. Ply also tells those sites its name and this
+in a game from that site. While it watches for new games, it asks for yours
+about once a minute. Ply also tells those sites its name and this
 project's address, as the sites ask apps to do. No passwords, no tracking.
 
 **Is there a phone version?** Not one that is ready to use.
@@ -279,6 +286,10 @@ project's address, as the sites ask apps to do. No passwords, no tracking.
 **Good to know:** standard chess only (no Chess960 or variants), public games
 only, and side variations in imported games are not kept (study files show the
 main line). Moves you try are not saved.
+
+**Why is Ply still running after I close it?** It is watching for your finished
+games. Right-click its icon next to the clock and choose **Quit**, or turn off
+**Minimize to tray and watch for games** in Settings → Profiles & privacy.
 
 ## If something goes wrong
 
@@ -291,6 +302,7 @@ main line). Moves you try are not saved.
 | The site is "rate-limiting requests" | Wait a minute and try again |
 | No internet connection | Open a PGN file instead; analysis still works |
 | A PGN will not open | It must be standard chess, under 20 MB (5 MB for Library studies) |
+| No notification after a game | Windows hides notifications while an app is full screen or Do not disturb is on; the game is still in History |
 | No sound | Settings → Sound: check the switch, volume and categories, and your Windows volume |
 | A player has no picture | They may not have one, or the game is not from Chess.com |
 

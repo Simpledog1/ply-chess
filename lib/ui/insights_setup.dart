@@ -84,7 +84,11 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
     }
     setState(() => _error = null);
     await s.settings.useProfile(_site, name);
-    await s.settings.update((x) => x.insightsGames = _games);
+    await s.settings.update((x) {
+      x.insightsGames = _games;
+      // The player's own account: new games come in by themselves.
+      x.watched[profileKey(_site, name)] = true;
+    });
     await startBulkReview(s, _site, name, _games);
   }
 
