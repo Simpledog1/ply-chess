@@ -85,6 +85,9 @@ class AnalysisController extends ChangeNotifier {
   int reviewingDepth = 0;
   bool _cancelReview = false;
 
+  /// Starts the review asked for while the last one was still stopping.
+  void Function()? _nextReview;
+
   /// While a review runs the board follows the position being analysed,
   /// until the user moves or navigates themselves.
   bool _followReview = false;
@@ -659,7 +662,12 @@ class AnalysisController extends ChangeNotifier {
   /// review). Results stay in memory; with local history on, the game and
   /// its analysis are also saved.
   Future<void> startReview({int? depth}) async {
-    if (reviewing || game.length == 0) return;
+    if (game.length == 0) return;
+    if (reviewing) {
+      // The last game's review is still stopping: start after it.
+      if (_cancelReview) _nextReview = () => startReview(depth: depth);
+      return;
+    }
     reviewing = true;
     // From now on board moves are what-ifs; the reviewed game stays as is.
     freePlay = false;
@@ -723,11 +731,15 @@ class AnalysisController extends ChangeNotifier {
       _followReview = false;
       notifyListeners();
       _scheduleLive();
+      final next = _nextReview;
+      _nextReview = null;
+      next?.call();
     }
   }
 
   void cancelReview() {
     if (!reviewing) return;
+    _nextReview = null;
     _cancelReview = true;
     engine.stop();
   }

@@ -77,6 +77,20 @@ void main() {
     expect(seen, containsAllInOrder([0, 1, 2, 3]));
   });
 
+  test('a review asked for while another is stopping runs after it', () async {
+    a.load(ChessGame.fromPgn('1. d4 d5 2. c4'));
+    final first = a.startReview(depth: 14);
+    final next = ChessGame.fromPgn('1. e4 e5');
+    a.load(next);
+    await a.startReview(depth: 14);
+    await first;
+    await settle();
+    expect(a.game, same(next));
+    expect(a.reviewing, isFalse);
+    expect(a.review!.matches(next), isTrue);
+    expect(a.review!.complete, isTrue);
+  });
+
   test('navigating by hand stops the board from following', () async {
     a.load(ChessGame.fromPgn('1. e4 e5 2. f3'));
     var jumped = false;
