@@ -373,9 +373,10 @@ class TrainingController extends ChangeNotifier {
   List<Blunder> _run = const [];
   int _runAt = 0;
 
-  /// Practises the positions that are due; false when there are none.
-  bool startBlunders() {
-    _run = blunders?.due ?? const [];
+  /// Practises what is left of today's queue, or the next positions after it
+  /// ([more]); false when there are none.
+  bool startBlunders({bool more = false}) {
+    _run = (more ? blunders?.more : blunders?.today) ?? const [];
     _runAt = 0;
     return nextBlunder();
   }

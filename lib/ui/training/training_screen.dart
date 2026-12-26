@@ -169,6 +169,7 @@ class _BlunderCard extends StatelessWidget {
     final theme = Theme.of(context);
     final blunders = t.blunders!;
     final due = blunders.due.length;
+    final today = blunders.today.length;
     final next = blunders.nextDue;
     return _Card(
       accent: theme.colorScheme.primary,
@@ -176,16 +177,21 @@ class _BlunderCard extends StatelessWidget {
         leading: const Icon(Icons.psychology_alt_outlined),
         title: const Text('Your own blunders'),
         subtitle: Text(
-          due > 0
-              ? '$due of ${blunders.length} positions from your games to '
-                    'solve now.'
+          today > 0
+              ? '$today to solve today, of ${blunders.length} positions from '
+                    'your games.'
+              : due > 0
+              ? 'Today\'s ${blunders.doneToday} are done. $due more are '
+                    'waiting.'
               : 'All ${blunders.length} done for now. The next one comes back '
                     'on ${next!.year}-${next.month.toString().padLeft(2, '0')}-'
                     '${next.day.toString().padLeft(2, '0')}.',
         ),
         trailing: FilledButton(
-          onPressed: due > 0 ? t.startBlunders : null,
-          child: const Text('Practise'),
+          onPressed: due > 0
+              ? () => t.startBlunders(more: today == 0)
+              : null,
+          child: Text(today == 0 && due > 0 ? 'Practise more' : 'Practise'),
         ),
       ),
     );

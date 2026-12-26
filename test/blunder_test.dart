@@ -1,4 +1,5 @@
 // Mistakes from reviewed games become puzzles that come back until solved.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;
@@ -20,6 +21,29 @@ import 'package:ply/ui/services.dart' show backfillBlunders, blunderCollector;
 import 'move_feedback_test.dart' show FakeEngine, mv;
 import 'online_feed_test.dart' show FakeApi, json, lichessGame;
 
+/// Saves one due mistake per entry of (points lost, days before [now]).
+void saveMistakes(Directory dir, DateTime now, List<(double, int)> mistakes) =>
+    File('${dir.path}/blunders.json').writeAsStringSync(
+      jsonEncode([
+        for (final (i, (loss, days)) in mistakes.indexed)
+          {
+            'p': {
+              'id': 'own:$i',
+              'src': 'own',
+              'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+              'moves': 'e2e4 e7e5',
+              'r': 0,
+              'th': '',
+            },
+            'played': 'a6',
+            'box': 0,
+            'due': now.toIso8601String(),
+            'loss': loss,
+            'played_at': now.subtract(Duration(days: days)).toIso8601String(),
+          },
+      ]),
+    );
+
 void main() {
   late Directory dir;
   var now = DateTime(2026, 1, 1);
@@ -27,6 +51,52 @@ void main() {
 
   setUp(() => dir = Directory.systemTemp.createTempSync('ply_blunder'));
   tearDown(() => dir.deleteSync(recursive: true));
+
+  group('the daily blunder queue', () {
+    var now = DateTime(2026, 12, 20, 18);
+    BlunderStore load() => BlunderStore(dir, clock: () => now);
+    List<String> ids(List<Blunder> l) => [for (final b in l) b.puzzle.id];
+
+    test('is capped, with recent and costly mistakes first', () {
+      saveMistakes(dir, now, [
+        for (var i = 0; i < 300; i++) (15, 200),
+        (20, 0), // recent
+        (60, 25), // older, but very costly
+        (60, 365), // too old to matter as much
+      ]);
+      final store = load();
+      expect(store.due, hasLength(303));
+      expect(store.today, hasLength(BlunderStore.dailyLimit));
+      expect(ids(store.today).take(2), ['own:301', 'own:300']);
+      expect(ids(store.today), isNot(contains('own:302')));
+    });
+
+    test('shrinks as positions are solved and starts again next day', () async {
+      now = DateTime(2026, 12, 20, 18);
+      saveMistakes(dir, now, [for (var i = 0; i < 40; i++) (50.0 - i, 0)]);
+      var store = load();
+      final queue = ids(store.today);
+      // Failing one keeps it in the queue, without letting another in.
+      await store.record(queue.last, firstTry: false);
+      expect(ids(store.today).toSet(), queue.toSet());
+      for (final id in queue.take(11)) {
+        await store.record(id, firstTry: true);
+      }
+      expect(store.doneToday, 11);
+      expect(ids(store.today), [queue.last]);
+      await store.record(queue.last, firstTry: true);
+      expect(store.today, isEmpty);
+      // More are there for who wants them.
+      expect(store.more, hasLength(BlunderStore.dailyLimit));
+      expect(ids(store.more).toSet().intersection(queue.toSet()), isEmpty);
+      // The count survives a restart, and ends with the day.
+      store = load();
+      expect(store.today, isEmpty);
+      now = now.add(const Duration(hours: 12));
+      expect(store.doneToday, 0);
+      expect(store.today, hasLength(BlunderStore.dailyLimit));
+    });
+  });
 
   test('a reviewed blunder is solved, scheduled and remembered', () async {
     final blunders = BlunderStore(dir, clock: clock);
@@ -90,10 +160,8 @@ void main() {
     );
     addTearDown(a.dispose);
     // The same moves in two games: one position, so one puzzle.
-    String game(String id, String time) => lichessGame(
-      id,
-      time,
-    ).replaceFirst('2. Nf3 Nc6 3. Bc4 Nf6', '2. f3');
+    String game(String id, String time) =>
+        lichessGame(id, time).replaceFirst('2. Nf3 Nc6 3. Bc4 Nf6', '2. f3');
     final api = FakeApi({
       '/api/user/ply_tester': (_) => json({'username': 'Ply_Tester'}),
       '/api/games/user/ply_tester': (_) => HttpReply(

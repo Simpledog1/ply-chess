@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart'
     show Move, NormalMove, Position, Role;
@@ -9,6 +10,7 @@ import '../analysis/review.dart';
 import '../chess/chess_game.dart';
 import 'puzzle.dart';
 import 'remediation.dart';
+import 'today.dart' show sameDay;
 import 'training_store.dart' show Attempt;
 
 /// One position from the player's own game where they went wrong, as a puzzle.
@@ -22,6 +24,7 @@ class Blunder {
     this.first,
     this.loss,
     this.playedAt,
+    this.triedAt,
   });
 
   final Puzzle puzzle;
@@ -47,6 +50,9 @@ class Blunder {
   final double? loss;
   final DateTime? playedAt;
 
+  /// When it was last practised, for the daily queue.
+  DateTime? triedAt;
+
   Map<String, dynamic> toJson() => {
     'p': puzzle.toJson(),
     'played': played,
@@ -56,6 +62,7 @@ class Blunder {
     'first': ?first?.toJson(),
     'loss': ?loss,
     'played_at': ?playedAt?.toIso8601String(),
+    'tried_at': ?triedAt?.toIso8601String(),
   };
 
   factory Blunder.fromJson(Map<String, dynamic> j) => Blunder(
@@ -69,6 +76,7 @@ class Blunder {
         : Attempt.fromJson(j['first'] as Map<String, dynamic>),
     loss: (j['loss'] as num?)?.toDouble(),
     playedAt: DateTime.tryParse(j['played_at'] as String? ?? ''),
+    triedAt: DateTime.tryParse(j['tried_at'] as String? ?? ''),
   );
 }
 
@@ -111,6 +119,9 @@ class BlunderStore extends ChangeNotifier {
   final DateTime Function() _now;
   final _items = <String, Blunder>{};
 
+  /// The most positions Today asks for in a day, however many are due.
+  static const dailyLimit = 12;
+
   /// Days until a position comes back, by how often it was solved in a row.
   static const _days = [1, 3, 7, 21, 60];
 
@@ -129,6 +140,40 @@ class BlunderStore extends ChangeNotifier {
 
   /// Positions to practise now, the longest-waiting first.
   List<Blunder> get due => _dueOf(habit: false);
+
+  /// Positions of the daily queue solved so far today.
+  int get doneToday {
+    final now = _now();
+    return _items.values
+        .where((b) => b.habit == null && _triedToday(b) && b.due.isAfter(now))
+        .length;
+  }
+
+  bool _triedToday(Blunder b) =>
+      b.triedAt != null && sameDay(b.triedAt!, _now());
+
+  /// What is left of today's queue: at most [dailyLimit] positions a day,
+  /// recent and costly mistakes first. One failed today keeps its place, so
+  /// trying again never brings in more than the limit.
+  List<Blunder> get today => _queue(dailyLimit - doneToday);
+
+  /// The next positions for a player who wants more than today's queue.
+  List<Blunder> get more => _queue(dailyLimit);
+
+  List<Blunder> _queue(int size) {
+    if (size <= 0) return const [];
+    final now = _now();
+    // The points lost, halved for every 30 days since the game.
+    double weight(Blunder b) {
+      final age = now.difference(b.playedAt ?? b.puzzle.importedAt ?? now).inDays;
+      return (b.loss ?? 10) * math.pow(0.5, math.max(0, age) / 30);
+    }
+
+    final ranked = [
+      for (final b in due) (_triedToday(b) ? 0 : 1, weight(b), b),
+    ]..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : b.$2.compareTo(a.$2));
+    return [for (final r in ranked.take(size)) r.$3];
+  }
 
   /// Habit-drill positions to practise now.
   List<Blunder> get dueHabit => _dueOf(habit: true);
@@ -223,6 +268,7 @@ class BlunderStore extends ChangeNotifier {
     final b = _items[id];
     if (b == null) return;
     b.first ??= attempt;
+    b.triedAt = _now();
     if (firstTry) {
       b.due = _now().add(Duration(days: _days[b.box]));
       if (b.box < _days.length - 1) b.box++;
