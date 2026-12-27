@@ -137,9 +137,9 @@ class Settings extends ChangeNotifier {
   List<Profile> profiles = [];
   String? currentProfile;
 
-  /// Keep reviewed games on this computer. Off by default: games and
-  /// analysis then live only in memory until the app closes.
-  bool saveHistory = false;
+  /// Keep reviewed games on this computer. When off, games and analysis live
+  /// only in memory until the app closes.
+  bool saveHistory = true;
 
   /// Show the banner on Games that says whether games are being saved.
   bool showHistoryNotice = true;
@@ -226,7 +226,13 @@ class Settings extends ChangeNotifier {
       hideClassifications = pick('hideClassifications', hideClassifications);
       simpleNotation = pick('simpleNotation', simpleNotation);
       loadSource = byName(LoadSource.values, 'loadSource', loadSource);
-      saveHistory = pick('saveHistory', saveHistory);
+      // Versions with history off by default wrote `saveHistory: false` for
+      // everyone, so it only counts as a choice from someone who also hid the
+      // banner that offered to turn it on.
+      saveHistory = pick(
+        'keepGames',
+        !(j['saveHistory'] == false && j['showHistoryNotice'] == false),
+      );
       showHistoryNotice = pick('showHistoryNotice', showHistoryNotice);
       blundersBackfilled = pick('blundersBackfilled', blundersBackfilled);
       watched = {
@@ -330,7 +336,7 @@ class Settings extends ChangeNotifier {
         'hideClassifications': hideClassifications,
         'simpleNotation': simpleNotation,
         'loadSource': loadSource.name,
-        'saveHistory': saveHistory,
+        'keepGames': saveHistory,
         'showHistoryNotice': showHistoryNotice,
         'blundersBackfilled': blundersBackfilled,
         'watched': watched,

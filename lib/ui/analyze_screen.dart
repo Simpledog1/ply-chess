@@ -683,7 +683,7 @@ class _PanelState extends State<_Panel> {
 }
 
 /// Saves the current game to local history, offering to turn history on
-/// first (it is off by default).
+/// first when the player has turned it off.
 Future<void> saveToGames(BuildContext context) async {
   final s = Services.of(context);
   if (!s.settings.saveHistory) {

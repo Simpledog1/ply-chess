@@ -15,6 +15,30 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('ply_profiles'));
   tearDown(() => dir.deleteSync(recursive: true));
 
+  test('history is kept unless the player turned it off', () async {
+    Future<Settings> loaded([String? json]) async {
+      if (json != null) {
+        File('${dir.path}/settings.json').writeAsStringSync(json);
+      }
+      final s = Settings(dir);
+      await s.load();
+      return s;
+    }
+
+    expect(Settings(dir).saveHistory, isTrue);
+    // Older versions wrote "false" whether or not anyone had chosen it.
+    expect((await loaded('{"saveHistory":false}')).saveHistory, isTrue);
+    // Hiding the banner while it was off was a choice.
+    expect(
+      (await loaded('{"saveHistory":false,"showHistoryNotice":false}'))
+          .saveHistory,
+      isFalse,
+    );
+    final s = await loaded('{}');
+    await s.update((x) => x.saveHistory = false);
+    expect((await loaded()).saveHistory, isFalse);
+  });
+
   test(
     'profiles are remembered most-recent-first and survive restart',
     () async {
@@ -30,7 +54,7 @@ void main() {
       expect(again.profiles.length, 2);
       expect(again.profile!.key, 'lichess:alice');
       expect(again.myNames, contains('alice'));
-      expect(again.saveHistory, isFalse); // off by default
+      expect(again.saveHistory, isTrue); // on by default
 
       await again.forgetProfile('lichess:alice');
       expect(again.profile, isNull);
@@ -102,8 +126,24 @@ void main() {
     },
   );
 
+  test('by default an analysed game is kept, with its analysis', () async {
+    final store = GameStore(dir);
+    final t = FakeEngine()..searchOutput = ['info depth 8 score cp 20 pv e2e4'];
+    final a = AnalysisController(
+      engine: EngineService(connect: () async => t),
+      store: store,
+      settings: Settings(dir),
+    );
+    a.load(ChessGame.fromPgn('1. e4 e5'));
+    await a.startReview();
+
+    final again = GameStore(dir);
+    await again.load();
+    expect(again.games.single.review!.complete, isTrue);
+  });
+
   test('with history off, analysing a game writes nothing to disk', () async {
-    final settings = Settings(dir);
+    final settings = Settings(dir)..saveHistory = false;
     final store = GameStore(dir);
     final t = FakeEngine()..searchOutput = ['info depth 8 score cp 20 pv e2e4'];
     final engine = EngineService(connect: () async => t);

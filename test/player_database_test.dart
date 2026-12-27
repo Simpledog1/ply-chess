@@ -1,4 +1,5 @@
 // The player database: games are downloaded up to a limit and summed up.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' show Side;
@@ -91,7 +92,7 @@ void main() {
     tearDown(() => dir.deleteSync(recursive: true));
 
     Future<(SpyReviewer, AnalysisController)> open(WidgetTester tester) async {
-      final settings = Settings(dir);
+      final settings = Settings(dir)..saveHistory = false;
       final store = GameStore(dir);
       final engine = noEngine();
       final analysis = AnalysisController(
@@ -143,15 +144,8 @@ void main() {
         await tester.pump();
       }
       expect(spy.calls, [(ChessSite.lichess, 'Ann', 50)]);
-      expect(Settings(dir).saveHistory, isFalse); // a fresh object: not loaded
-      expect(
-        (await tester.runAsync(() async {
-          final s = Settings(dir);
-          await s.load();
-          return s.saveHistory;
-        })),
-        isTrue,
-      );
+      final saved = File('${dir.path}/settings.json').readAsStringSync();
+      expect((jsonDecode(saved) as Map)['keepGames'], isTrue);
     });
 
     testWidgets('is disabled while Analyze is reviewing', (tester) async {

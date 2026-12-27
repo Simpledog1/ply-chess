@@ -87,7 +87,8 @@ void main() {
   ) async {
     final dir = Directory.systemTemp.createTempSync('ply_e2e');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final settings = Settings(dir);
+    // History off: saving games needs real file waits.
+    final settings = Settings(dir)..saveHistory = false;
     final store = GameStore(dir);
     final engineIo = ScriptedEngine(const [
       ('cp 30', 'e2e4'),
@@ -178,7 +179,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(analysis.review!.complete, isTrue);
-    expect(store.games, isEmpty); // local history is off by default
+    expect(store.games, isEmpty); // local history is off
 
     // 4. The Report view sits next to the board: graph, accuracy, the
     // classification table, key moments and learning points.
