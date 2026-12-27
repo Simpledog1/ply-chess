@@ -942,47 +942,35 @@ class _Dashboard extends StatelessWidget {
     );
 
     final figures = _Card(
-      child: Wrap(
-        alignment: WrapAlignment.spaceAround,
-        spacing: Space.md,
-        runSpacing: Space.lg,
-        children: [
-          _Figure(
-            Icons.local_fire_department,
-            classColor(MoveClass.mistake),
-            '${_streak(c)}',
-            'First-try streak',
+      // Halfway down beside the taller gauges.
+      child: Center(
+        heightFactor: 1,
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceAround,
+            spacing: Space.md,
+            runSpacing: Space.lg,
+            children: [
+              _Figure('${_streak(c)}', 'First-try streak'),
+              _Figure(_time(sum.averageTime), 'Average time'),
+              _Figure('${_trainingDays(c)}', 'Training days'),
+              _Figure(
+                '${t.profile!.estimate.round()}',
+                'Puzzle level',
+                tooltip:
+                    'Estimated Lichess puzzle rating '
+                    '(confidence: ${confidenceLabel(t.profile!.deviation)}).',
+              ),
+              if (c.cycles.length > 1)
+                _Figure(
+                  '${masteredCount(c)}',
+                  'Mastered',
+                  tooltip: const MasteryRulesNote().text,
+                ),
+            ],
           ),
-          _Figure(
-            Icons.timer_outlined,
-            chartColor(context),
-            _time(sum.averageTime),
-            'Average time',
-          ),
-          _Figure(
-            Icons.calendar_today_outlined,
-            chartColor(context),
-            '${_trainingDays(c)}',
-            'Training days',
-          ),
-          _Figure(
-            Icons.emoji_events_outlined,
-            classColor(MoveClass.inaccuracy),
-            '${t.profile!.estimate.round()}',
-            'Puzzle level',
-            tooltip:
-                'Estimated Lichess puzzle rating '
-                '(confidence: ${confidenceLabel(t.profile!.deviation)}).',
-          ),
-          if (c.cycles.length > 1)
-            _Figure(
-              Icons.verified_outlined,
-              classColor(MoveClass.best),
-              '${masteredCount(c)}',
-              'Mastered',
-              tooltip: const MasteryRulesNote().text,
-            ),
-        ],
+        ),
       ),
     );
 
@@ -1043,11 +1031,9 @@ class _Dashboard extends StatelessWidget {
   }
 }
 
-/// A figure with an icon above it.
+/// A figure with its name below it.
 class _Figure extends StatelessWidget {
-  const _Figure(this.icon, this.color, this.value, this.label, {this.tooltip});
-  final IconData icon;
-  final Color color;
+  const _Figure(this.value, this.label, {this.tooltip});
   final String value;
   final String label;
   final String? tooltip;
@@ -1060,16 +1046,6 @@ class _Figure extends StatelessWidget {
       width: 92,
       child: Column(
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.16),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 20, color: color),
-          ),
-          const SizedBox(height: Space.sm),
           Text(value, style: theme.textTheme.titleLarge),
           Text(
             label,

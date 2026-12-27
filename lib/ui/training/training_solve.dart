@@ -192,7 +192,7 @@ class _SolvePanel extends StatelessWidget {
               Expanded(
                 child: Text(
                   own
-                      ? 'Your Blunders'
+                      ? 'Your blunders'
                       : s.kind == SessionKind.quickFix
                       ? 'Quick fix'
                       : calibration

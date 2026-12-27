@@ -99,11 +99,10 @@ class _CollectionResults extends StatelessWidget {
               const SizedBox(height: 6),
               Text('Next collection: ${adj.reason}'),
               const SizedBox(height: 12),
-              FilledButton.icon(
+              FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(220, 48)),
                 onPressed: onPlan,
-                icon: const Icon(Icons.auto_awesome),
-                label: const Text('Plan the next collection'),
+                child: const Text('Plan the next collection'),
               ),
             ],
           ),
