@@ -281,11 +281,13 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
                     ),
                     trailing: TextButton(
                       onPressed: () => _fixLeak(e),
-                      child: Text(switch (services.settings.openingRuns[e.key]) {
-                        null => 'Fix',
-                        >= OpeningFix.runsToLearn => 'Learned',
-                        final n => 'Fix · $n/${OpeningFix.runsToLearn}',
-                      }),
+                      child: Text(
+                        switch (services.settings.openingRuns[e.key]) {
+                          null => 'Fix',
+                          >= OpeningFix.runsToLearn => 'Learned',
+                          final n => 'Fix · $n/${OpeningFix.runsToLearn}',
+                        },
+                      ),
                     ),
                   ),
               ],

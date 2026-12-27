@@ -105,9 +105,8 @@ void main() {
       return saved;
     }
 
-    void move(WidgetTester tester, String uci) => tester
-        .widget<ChessBoard>(find.byType(ChessBoard))
-        .onMove!(mv(uci));
+    void move(WidgetTester tester, String uci) =>
+        tester.widget<ChessBoard>(find.byType(ChessBoard)).onMove!(mv(uci));
 
     testWidgets('shows both moves and counts a clean run', (tester) async {
       final saved = await open(tester, engine(), runs: 1);

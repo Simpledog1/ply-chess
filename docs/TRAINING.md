@@ -19,7 +19,8 @@ implementation as it is, for maintainers.
 | `lib/training/recommender.dart` | Rating estimate, calibration, weak themes, collections, cycle order |
 | `lib/training/training_controller.dart` | Glue for the screens; downloads and CSV import |
 | `lib/ui/training/` | Screens: set-up, calibration, planning, dashboard, solving, results, dialogs |
-| `assets/puzzles/lichess_starter.csv` | Bundled starter pack (7,938 puzzles) |
+| `assets/puzzles/lichess_starter.csv` | Bundled starter pack (8,323 puzzles); mixed sets, calibration and the Library draw from it |
+| `assets/puzzles/lichess_genres.csv` | Bundled genre pack (30,447 more), so every theme has at least 1,000; used by themed sets, and by mixed sets only when the starter pack cannot fill them |
 | `tool/build_puzzle_pack.js` | Rebuilds the starter pack from the Lichess database |
 
 The chess rules (legality, FEN, SAN, castling, en passant, promotion) come
@@ -56,7 +57,7 @@ grade Habit drill answers.
 Ply stores everything in JSON files in its data folder
 (`%APPDATA%\Simpledog1\Ply` on Windows), written to a temporary file and
 renamed into place (atomic). An unreadable file is renamed
-`*.corrupt-<time>` instead of being overwritten. Training adds two files
+`*.corrupt-<time>` instead of being overwritten. Training adds these files
 next to `settings.json` and `ply_data.json`:
 
 - `puzzles.json` (`PuzzleCatalogue`, schema version 1): downloaded or
@@ -70,11 +71,20 @@ next to `settings.json` and `ply_data.json`:
   - `collections[]`: id, number, status (`active`/`completed`/`abandoned`),
     target rating, selection metadata, timestamps, a **copy of every
     puzzle** in membership order, and `cycles[]`.
+  - `selected` (optional): the id of the open collection the player is
+    working on. Several collections can be `active` at once; with no valid
+    `selected`, the newest open one is used. Puzzles are never shared
+    between collections.
   - `cycles[]`: number (1–3), seed, `order` (puzzle ids), status,
     timestamps, `attempts[]`.
   - `attempts[]`: puzzle id, rating and themes at the time, start/end,
     elapsed ms, solved, first-try correct, wrong moves, hint level, skipped,
     the moves tried.
+- `learning.json` (`LearningStore`, schema version 1): the Library lesson
+  practice positions the player has solved, `{"version": 1, "solved":
+  {"<puzzle id>": "<ISO time>"}}`. It replaces `libraryDone` in
+  `settings.json`; an older list there is imported once at start-up and left
+  in place so a downgrade keeps working.
 
 How this covers the relational design in the specification:
 
@@ -90,7 +100,7 @@ How this covers the relational design in the specification:
 Integrity rules, checked whenever a collection is created or loaded
 (`TrainingCollection._check`): no duplicate puzzle; cycle numbers 1..3, each
 at most once; every cycle order is a permutation of the membership; attempts
-follow the cycle order. `TrainingStore` also enforces one active collection,
+follow the cycle order. `TrainingStore` also enforces unique collection ids,
 attempts only for the next puzzle of the active cycle, and new cycles only
 with the same membership.
 
@@ -170,6 +180,13 @@ These are Ply's own, explainable rules, not a published standard.
    swapped apart. Each cycle has its own seed; the order is saved, so a
    resumed cycle keeps its order.
 
+**Time targets** (`cycleTimeTarget`): cycles 2 and 3 show a time to aim for,
+the cycle-1 median solving time times 0.6 and 0.4 (`cycleTimeFactors`), in
+whole seconds and never under 5 s. There is none until cycle 1 has 5 solved
+puzzles. The Dashboard and the cycle results say how many first-try solves so
+far beat it. It is information only: nothing is blocked, scored or recorded
+differently.
+
 **Mastery** (`MasteryRules`): a puzzle is *provisionally mastered* when its
 last two attempts were first-try solves within 60 s. A rough guide only.
 
@@ -186,11 +203,31 @@ collection is saved like any other (`meta.reason` = "Custom collection") and
 runs the same three cycles.
 
 `themesForWeakness` maps Insights weaknesses to Lichess themes: Tactics (fork,
-pin, skewer, discoveredAttack, hangingPiece, mate, doubleCheck), Defence
-(defensiveMove, escape, trappedPiece), Converting advantages (advantage,
+pin, skewer, discoveredAttack, discoveredCheck, hangingPiece, mate, doubleCheck),
+Defence (defensiveMove, trappedPiece), Converting advantages (advantage,
 crushing), Opening, Quiet middlegames (quietMove, middlegame), Endgame.
-`criteriaForWeakness` asks for 50 puzzles from 200 below to 100 above the
-puzzle rating, rounded to 50.
+`criteriaForThemes` asks for 50 puzzles from 200 below to 100 above the puzzle
+rating, rounded to 50, for any set of themes. Insights' **Train this** and a
+Library lesson's **Train this idea** both use it through `trainThemes`, which
+needs a calibrated profile; other open collections carry on beside the new one.
+When the new-collection screen has themes chosen and that range holds too few,
+`buildWidenedCollection` grows it by 100 a side, up to 500, keeping every
+closer puzzle. The Custom collection screen never widens a range the player
+typed.
+
+## Leeches
+
+A *leech* is a puzzle of a collection that was not solved first try in at
+least two attempts (so in two cycles). `leeches(c)` lists them in the
+collection's order, minus those already cleared. The cycle and collection
+results show them with a **Drill them** button (`TrainingController.startLeechRun`),
+which plays a `LeechRun`: each leech must be solved first try twice in a row;
+a miss resets its count and brings it back after three other puzzles. The
+drill is a side run like Quick fix (`SessionKind.leech`): it adds no attempt,
+changes no cycle and never moves the rating estimate. The only trace is
+`meta.leechCleared` (puzzle ids) in `training.json`, set when a leech is
+cleared, so it is not offered again. Leaving the drill early keeps the
+clears already earned.
 
 ## Reviewing games for Insights
 
@@ -235,8 +272,30 @@ and a random sample of up to 20,000 valid puzzles is kept.
   node tool/build_puzzle_pack.js lichess_db_puzzle.csv.zst assets/puzzles/lichess_starter.csv
   ```
   Then update the export date and SHA-256 in `THIRD_PARTY_NOTICES.md`. The
-  selection is deterministic for a given export. `test/puzzle_test.dart`
+  selection is deterministic for a given export, but a plain build no longer
+  reproduces the pack shipped in 1.4.0 (it spreads puzzles by the app's motif
+  priority, so it picks different puzzles and ids): to add puzzles,
+  grow the genre pack below, never do a plain rebuild. `test/puzzle_test.dart`
   checks that every bundled puzzle validates.
+- **Rebuild the genre pack** (leaves the starter pack, and so the puzzle ids
+  saved in training data, untouched):
+  ```
+  node tool/build_puzzle_pack.js lichess_db_puzzle.csv.zst assets/puzzles/lichess_genres.csv --extend assets/puzzles/lichess_starter.csv
+  ```
+  `--per-theme <number>` sets the target (default 1000). Puzzles are added for
+  every theme tag below it, rarest first and spread over the rating bands. A
+  theme that the usual filters cannot fill is filled from looser ones
+  (deviation ≤ 120, popularity ≥ 50, 100 plays). `master`, `masterVsMaster`
+  and `superGM` are not topped up: they say who played the game. The builder
+  prints the genres that are still short. A rebuild from a newer export picks
+  different extra puzzles; training data keeps its own copy of every puzzle in
+  a collection, so nothing saved breaks. Its `MOTIF_PRIORITY` copies
+  `motifPriority` in `lib/training/puzzle.dart`;
+  `test/pack_coverage_test.dart` fails if they differ, and checks the number
+  of puzzles per genre.
+- **Library lesson positions** are fixed by id (`LibraryLesson.pinned`;
+  `test/fixtures/lesson_examples.json` records them), so a rebuilt or bigger
+  pack never changes a lesson or the positions the player has solved.
 - **Tune the rules** in `RecommenderConfig` and `MasteryRules`; the tests in
   `test/training_test.dart` pin the behaviour.
 - **Delete data**: Settings → Profiles & privacy → Delete puzzle training
@@ -251,7 +310,8 @@ and a random sample of up to 20,000 valid puzzles is kept.
 - `test/training_test.dart`: 50/100/200 collections, mixed themes, the
   70/30 split, different levels, no repeats, shortages, cycle order,
   three cycles with the same membership, resume after restart, ordering and
-  membership rules, one active collection, abandoned history, corrupt and
+  membership rules, several open collections and the current one,
+  abandoned history, corrupt and
   newer files, statistics, weak-theme minimum sample, difficulty rules,
   calibration, mastery, downloads (fixture of a real API answer, duplicates,
   rate limit), CSV sampling.

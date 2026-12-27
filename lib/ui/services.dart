@@ -7,6 +7,7 @@ import '../analysis/review.dart' show mistakesOf;
 import '../audio/sound_service.dart';
 import '../chess/chess_game.dart';
 import '../engine/engine_service.dart';
+import '../library/learning_store.dart';
 import '../online/game_watcher.dart';
 import '../online/games_browser.dart';
 import '../online/profiles.dart';
@@ -127,9 +128,11 @@ class Services extends InheritedWidget {
     this.bulk,
     this.watcher,
     EndgameProgress? endgames,
+    LearningStore? learning,
     this.focus,
     required super.child,
-  }) : endgames = endgames ?? EndgameProgress();
+  }) : endgames = endgames ?? EndgameProgress(),
+       learning = learning ?? LearningStore();
 
   /// Cached public player profiles (null in most tests).
   final ProfileStore? profiles;
@@ -153,6 +156,9 @@ class Services extends InheritedWidget {
 
   /// Which endgame drills are solved.
   final EndgameProgress endgames;
+
+  /// Which lesson practice positions are solved.
+  final LearningStore learning;
 
   /// The habit being worked on (null in most tests).
   final FocusStore? focus;
@@ -188,6 +194,10 @@ class Services extends InheritedWidget {
   /// The section a game or position was opened from, to go back to; null when
   /// the player went to Analyze directly.
   final ValueNotifier<int?> analysisFrom = ValueNotifier(null);
+
+  /// The page of the Library: the name of one shelf, or null for every
+  /// lesson.
+  final ValueNotifier<String?> libraryPage = ValueNotifier(null);
 
   /// The analysis board of a finished puzzle. It has its own game and
   /// engine state, so it never touches what Analyze is showing.
@@ -234,6 +244,7 @@ class Services extends InheritedWidget {
     bulk: bulk,
     watcher: watcher,
     endgames: endgames,
+    learning: learning,
     focus: focus,
     child: child,
   );
@@ -278,6 +289,12 @@ class Services extends InheritedWidget {
   void openBoard([Drill? page]) {
     drill.value = page;
     go(boardTab);
+  }
+
+  /// Shows one page of the Library: a shelf, or every lesson when null.
+  void openLibrary([String? shelf]) {
+    libraryPage.value = shelf;
+    go(libraryTab);
   }
 
   /// Opens a saved game on the analysis board.

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../analysis/habit_copy.dart' show plural;
 import '../analysis/review.dart';
+import '../chess/move_speed.dart';
 import '../online/game_watcher.dart';
 import '../storage/settings.dart';
 import 'analysis_panels.dart' show showAnalysisSettings;
@@ -112,6 +113,26 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     value: st.demonstrateWrong,
                     onChanged: (v) => st.update((x) => x.demonstrateWrong = v),
+                  ),
+                  const ListTile(
+                    title: Text('Move speed'),
+                    subtitle: Text(
+                      'How fast replays, demonstrations and replies move the '
+                      'pieces.',
+                    ),
+                  ),
+                  // Below the text, not beside it: it needs the width on a phone.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SegmentedButton<MoveSpeed>(
+                      segments: [
+                        for (final v in MoveSpeed.values)
+                          ButtonSegment(value: v, label: Text(v.label)),
+                      ],
+                      selected: {st.moveSpeed},
+                      onSelectionChanged: (v) =>
+                          st.update((x) => x.moveSpeed = v.first),
+                    ),
                   ),
                   header('Sound'),
                   const SoundSettings(),

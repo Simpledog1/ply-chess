@@ -361,11 +361,33 @@ class TrainingStore extends ChangeNotifier {
 
   File get _file => File('${dir.path}/training.json');
 
+  /// The collection the player chose to work on (kept across restarts).
+  String? selectedId;
+
+  /// Every collection still being worked on, oldest first.
+  List<TrainingCollection> get openCollections => [
+    for (final c in collections)
+      if (c.status == CollectionStatus.active) c,
+  ];
+
+  /// The collection being worked on: the one the player chose, or else the
+  /// newest open one. Null when none is open.
   TrainingCollection? get active {
-    for (final c in collections) {
-      if (c.status == CollectionStatus.active) return c;
+    final open = openCollections;
+    if (open.isEmpty) return null;
+    for (final c in open) {
+      if (c.id == selectedId) return c;
     }
-    return null;
+    return open.last;
+  }
+
+  /// Makes the open collection [id] the one being worked on. An unknown or
+  /// closed id changes nothing.
+  Future<void> select(String id) async {
+    if (!openCollections.any((c) => c.id == id) || selectedId == id) return;
+    selectedId = id;
+    notifyListeners();
+    await _save();
   }
 
   /// Ids of every puzzle used in a collection so far.
@@ -387,6 +409,7 @@ class TrainingStore extends ChangeNotifier {
           for (final c in m['collections'] as List)
             TrainingCollection.fromJson(c as Map<String, dynamic>),
         ]);
+      selectedId = m['selected'] as String?;
     } catch (e) {
       // Keep the unreadable file instead of overwriting it on the next save.
       final backup =
@@ -394,6 +417,7 @@ class TrainingStore extends ChangeNotifier {
       await _file.rename(backup);
       profile = null;
       collections.clear();
+      selectedId = null;
       loadError = 'Training data could not be read and was moved to $backup';
     }
     notifyListeners();
@@ -426,6 +450,7 @@ class TrainingStore extends ChangeNotifier {
         'version': schemaVersion,
         'profile': profile?.toJson(),
         'collections': [for (final c in collections) c.toJson()],
+        if (selectedId != null) 'selected': selectedId,
       }),
       flush: true,
     );
@@ -439,15 +464,14 @@ class TrainingStore extends ChangeNotifier {
     await _save();
   }
 
-  /// Adds a new collection. Only one can be active at a time.
+  /// Adds a new collection and makes it the one being worked on. Others that
+  /// are still open stay open.
   Future<void> addCollection(TrainingCollection c) async {
-    if (active != null) {
-      throw StateError('Finish or abandon the active collection first');
-    }
     if (collections.any((x) => x.id == c.id)) {
       throw StateError('Duplicate collection id');
     }
     collections.add(c);
+    selectedId = c.id;
     notifyListeners();
     await _save();
   }
@@ -502,10 +526,29 @@ class TrainingStore extends ChangeNotifier {
     await _save();
   }
 
+  /// Remembers that the leech drill cleared [ids] of [c]; each is kept once.
+  Future<void> markLeechCleared(
+    TrainingCollection c,
+    Iterable<String> ids,
+  ) async {
+    final have = [
+      if (c.meta['leechCleared'] case final List l) ...l.whereType<String>(),
+    ];
+    final before = have.length;
+    for (final id in ids) {
+      if (!have.contains(id)) have.add(id);
+    }
+    if (have.length == before) return;
+    c.meta['leechCleared'] = have;
+    notifyListeners();
+    await _save();
+  }
+
   /// Deletes the profile and every collection.
   Future<void> deleteAll() async {
     profile = null;
     collections.clear();
+    selectedId = null;
     notifyListeners();
     if (await _file.exists()) await _file.delete();
   }

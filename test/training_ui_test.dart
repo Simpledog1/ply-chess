@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'no_engine.dart';
+import 'training_test.dart' show attempt, pack;
 
 import 'package:ply/audio/sounds.dart';
 import 'package:ply/main.dart';
@@ -15,6 +16,7 @@ import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
+import 'package:ply/training/recommender.dart' show CollectionPlan, cycleOrder;
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
@@ -339,6 +341,8 @@ void customCollectionTests() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('custom-size')), '20');
     await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
     await tester.pump();
     expect(find.textContaining(RegExp(r'\d+ puzzles match')), findsOneWidget);
@@ -354,6 +358,127 @@ void customCollectionTests() {
     expect(c.puzzles, hasLength(20));
     expect(c.puzzles.every((p) => p.themes.contains('fork')), isTrue);
     expect(c.meta['reason'], 'Custom collection');
+  });
+
+  testWidgets('the preview themes can be added, removed and used', (
+    tester,
+  ) async {
+    final (_, training) = await _customHarness(tester);
+    expect(find.text('A broad mix of tactical themes:'), findsOneWidget);
+    expect(find.byType(InputChip), findsNothing);
+
+    // Add two themes of your own: the collection is aimed at them.
+    await tester.tap(find.byKey(const Key('theme-add')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
+    await tester.tap(find.text('Use these themes'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Fork'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, 'Pin'), findsOneWidget);
+    expect(find.text('A broad mix of tactical themes:'), findsNothing);
+    expect(find.textContaining('Only puzzles with'), findsOneWidget);
+
+    // Remove one: it is gone and the other stays.
+    await tester.tap(find.byTooltip('Remove Pin'));
+    await tester.pump();
+    expect(find.widgetWithText(InputChip, 'Pin'), findsNothing);
+    expect(find.widgetWithText(InputChip, 'Fork'), findsOneWidget);
+
+    // Fork alone may be too few for the collection: the chips stay so the
+    // themes can still be changed. Put Pin back and create.
+    await tester.tap(find.byKey(const Key('theme-add')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
+    await tester.tap(find.text('Use these themes'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Pin'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.text('Create collection and start cycle 1'),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Create collection and start cycle 1'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    final c = training.active!;
+    expect(
+      c.puzzles.every(
+        (p) => p.themes.contains('fork') || p.themes.contains('pin'),
+      ),
+      isTrue,
+    );
+    expect(c.meta['reason'], contains('Fork'));
+  });
+
+  testWidgets('removing every chosen theme returns to the broad mix', (
+    tester,
+  ) async {
+    await _customHarness(tester);
+    await tester.tap(find.byKey(const Key('theme-add')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
+    await tester.tap(find.text('Use these themes'));
+    await tester.pumpAndSettle();
+    expect(find.text('A broad mix of tactical themes:'), findsNothing);
+    await tester.tap(find.byTooltip('Remove Fork'));
+    await tester.pump();
+    expect(find.byType(InputChip), findsNothing);
+    expect(find.text('A broad mix of tactical themes:'), findsOneWidget);
+  });
+
+  testWidgets('a second collection can be started and switched back', (
+    tester,
+  ) async {
+    final (_, training) = await _customHarness(tester);
+    await tester.runAsync(() async {
+      await training.createCollection(
+        training.planCollection(50, seed: 3) as CollectionPlan,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await tester.pump();
+    final first = training.active!;
+    // One open collection: its dashboard, and a way to start another.
+    expect(find.byKey(const Key('collection-new')), findsOneWidget);
+    expect(find.byKey(Key('collection-${first.id}')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('collection-new')));
+    await tester.pumpAndSettle();
+    expect(find.text('Next collection'), findsOneWidget);
+    await tester.ensureVisible(
+      find.text('Create collection and start cycle 1'),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Create collection and start cycle 1'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(training.openCollections, hasLength(2));
+    final second = training.active!;
+    expect(second.id, isNot(first.id));
+
+    // Back to the first one from the bar (the puzzle on screen is closed).
+    training.closeSession();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(Key('collection-${first.id}')));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(training.active!.id, first.id);
   });
 
   testWidgets('custom collection: an invalid range blocks create', (
@@ -387,6 +512,218 @@ void customCollectionTests() {
     await tester.pump();
     expect(find.text('Not enough suitable puzzles'), findsOneWidget);
     expect(find.text('Download puzzles'), findsOneWidget);
+  });
+
+  testWidgets('cycle 2 shows its time target on the dashboard', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('ply_target_ui');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final store = GameStore(dir);
+    final engine = noEngine();
+    final catalogue = PuzzleCatalogue(dir);
+    final ps = pack.take(10).toList();
+    late TrainingController training;
+    await tester.runAsync(() async {
+      await catalogue.load(
+        starterCsv: File('assets/puzzles/lichess_starter.csv')
+            .readAsStringSync(),
+      );
+      training = TrainingController(
+        catalogue: catalogue,
+        store: TrainingStore(dir),
+        replyDelay: Duration.zero,
+      );
+      await training.createProfile(source: RatingSource.lichess, rating: 1500);
+      await training.skipCalibration();
+      final byId = {for (final p in ps) p.id: p};
+      final one = cycleOrder(ps, 1), two = cycleOrder(ps, 2);
+      await training.store.addCollection(
+        TrainingCollection(
+          id: 'c1',
+          number: 1,
+          puzzles: ps,
+          targetRating: 1400,
+          cycles: [
+            TrainingCycle(
+              number: 1,
+              seed: 1,
+              order: one,
+              status: CycleStatus.completed,
+              attempts: [for (final id in one) attempt(byId[id]!, ms: 20000)],
+            ),
+            TrainingCycle(
+              number: 2,
+              seed: 2,
+              order: two,
+              attempts: [
+                attempt(byId[two[0]]!, ms: 9000),
+                attempt(byId[two[1]]!, ms: 9000),
+                attempt(byId[two[2]]!, ms: 15000),
+              ],
+            ),
+          ],
+        ),
+      );
+    });
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: training,
+        tab: ValueNotifier(0),
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Train'));
+    await tester.pump();
+    expect(find.text('Cycle 2 of 3 \u00b7 7 to go'), findsOneWidget);
+    expect(
+      find.text('Aim for 12 s or less per puzzle: 2 of 3 on target.'),
+      findsOneWidget,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+  });
+
+  group('leech card', () {
+    final ps = pack.take(10).toList();
+
+    /// Training with [missed] first-try misses per finished cycle (indexes
+    /// into the 10 puzzles), landing on the cycle or collection results.
+    Future<TrainingController> openResults(
+      WidgetTester tester,
+      List<Set<int>> missed, {
+      bool completed = false,
+    }) async {
+      final dir = Directory.systemTemp.createTempSync('ply_leech_ui');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final settings = Settings(dir);
+      final store = GameStore(dir);
+      final engine = noEngine();
+      final catalogue = PuzzleCatalogue(dir);
+      late TrainingController training;
+      await tester.runAsync(() async {
+        await catalogue.load(
+          starterCsv: File('assets/puzzles/lichess_starter.csv')
+              .readAsStringSync(),
+        );
+        training = TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+          replyDelay: Duration.zero,
+        );
+        await training.createProfile(
+          source: RatingSource.lichess,
+          rating: 1500,
+        );
+        await training.skipCalibration();
+        final byId = {for (final p in ps) p.id: p};
+        await training.store.addCollection(
+          TrainingCollection(
+            id: 'c1',
+            number: 1,
+            puzzles: ps,
+            targetRating: 1400,
+            status: completed
+                ? CollectionStatus.completed
+                : CollectionStatus.active,
+            cycles: [
+              for (var n = 0; n < missed.length; n++)
+                TrainingCycle(
+                  number: n + 1,
+                  seed: n + 1,
+                  order: cycleOrder(ps, n + 1),
+                  status: CycleStatus.completed,
+                  attempts: [
+                    for (final id in cycleOrder(ps, n + 1))
+                      attempt(
+                        byId[id]!,
+                        first: !missed[n].contains(ps.indexOf(byId[id]!)),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        );
+      });
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Services(
+          store: store,
+          settings: settings,
+          engine: engine,
+          analysis: AnalysisController(
+            engine: engine,
+            store: store,
+            settings: settings,
+          ),
+          browser: GamesBrowser(settings: settings),
+          training: training,
+          tab: ValueNotifier(0),
+          child: const PlyApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Train'));
+      await tester.pump();
+      return training;
+    }
+
+    testWidgets('after a cycle, leeches offer a drill that opens', (
+      tester,
+    ) async {
+      final t = await openResults(tester, [
+        {2},
+        {2},
+      ]);
+      expect(find.text('1 puzzle keeps slipping'), findsOneWidget);
+      await tester.ensureVisible(find.text('Drill them'));
+      await tester.tap(find.text('Drill them'));
+      await tester.pump();
+      expect(find.text('Leech drill'), findsOneWidget);
+      expect(t.session!.kind, SessionKind.leech);
+    });
+
+    testWidgets('several leeches are counted in the plural', (tester) async {
+      await openResults(tester, [
+        {1, 2},
+        {1, 2},
+      ]);
+      expect(find.text('2 puzzles keep slipping'), findsOneWidget);
+    });
+
+    testWidgets('after the last cycle the card is there too', (tester) async {
+      await openResults(tester, [
+        {4},
+        {5},
+        {4},
+      ], completed: true);
+      expect(find.text('1 puzzle keeps slipping'), findsOneWidget);
+    });
+
+    testWidgets('without leeches there is no card', (tester) async {
+      await openResults(tester, [
+        {1},
+        {2},
+      ]);
+      expect(find.textContaining('slipping'), findsNothing);
+      expect(find.textContaining('keep slipping'), findsNothing);
+      expect(find.text('Drill them'), findsNothing);
+    });
   });
 }
 

@@ -1,5 +1,49 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **A bigger Library:** 38 lessons (was 8) on six shelves: core tactics,
+  discoveries and lines, pulling pieces, timing and quiet play, checkmate
+  patterns, and pawns, kings and defence. Lessons are now a list; beside it,
+  one large preview shows the chosen idea with an arrow and **Play the idea**
+  plays it. Pick a shelf at the top. Earlier lessons and your progress are
+  unchanged.
+- **Train this idea:** each lesson can open a collection of about 50 puzzles
+  with its idea, at your level.
+- **Many more puzzles:** about 38,800 are included (was 7,938), with at least
+  1,000 for every theme. Mixed collections still use the everyday puzzles
+  first. The theme picker lists every theme, in alphabetical order.
+- **Several collections at once:** start a new one whenever you like, also from
+  **Train this** in Insights. A bar at the top of Train lists the open ones;
+  each keeps its own place and they never share puzzles.
+- **Choose the themes of your next collection** on the new-collection screen.
+  When your level has too few puzzles of them, the rating range widens (by up
+  to 500 points each way) and Ply says so.
+- **Leech drill:** puzzles you missed in two cycles are listed after each cycle,
+  with a short drill that asks for each to be solved cleanly twice in a row. It
+  does not touch your cycles or rating.
+- **Time targets:** cycles 2 and 3 show a time to aim for per puzzle and how
+  many first-try solves are on target. It is a guide only.
+- **Missed mistakes come back:** a position you get wrong in "Learn from your
+  mistakes" joins **Your blunders**.
+- **Move speed:** Settings has **Slow**, **Normal** and **Fast** for replays,
+  demonstrations, trainer replies and the Analyze play button.
+
+### Changed
+- **Games are saved by default:** games you analyse stay in Games on this PC,
+  with their analysis. If saving was off it is switched on once, unless you had
+  also hidden the banner about it. Turn it off in Games or in Settings.
+- **The answer stays hidden:** after a wrong move in a habit drill or in "Learn
+  from your mistakes", the best move is no longer shown. **Try again**, ask for
+  a **Hint** (first the piece, then the move) or **Give up** to see it.
+
+### Fixed
+- **Learn from your mistakes** answers your move again. On the desktop layout
+  the puzzle was drawn on a tab you were not looking at, so a wrong move seemed
+  to do nothing. Each mistake now opens as a puzzle on its own screen, and a
+  move about as strong as the engine's also passes.
+
 ## 1.10.0 — A daily plan, and a clearer look
 
 ### Changed

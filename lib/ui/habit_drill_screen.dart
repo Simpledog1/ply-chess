@@ -18,10 +18,14 @@ import 'services.dart';
 /// Opens a drill on [items] (positions from the player's own games). The
 /// engine grades quiet answers when it is free; during a bulk review or when
 /// it cannot start, only the engine's best move passes.
+///
+/// [review] is the mistake review of one analysed game: a missed position joins
+/// the player's blunders.
 Future<void> openHabitDrill(
   BuildContext context,
-  List<HabitPosition> items,
-) async {
+  List<HabitPosition> items, {
+  bool review = false,
+}) async {
   if (items.isEmpty) return;
   final s = Services.of(context);
   final navigator = Navigator.of(context);
@@ -45,6 +49,7 @@ Future<void> openHabitDrill(
     fetch: free ? s.refuter : null,
     cancelSearch: s.engine.stop,
     blunders: s.training.blunders,
+    mistakes: review,
     thinkSeconds: s.settings.thinkSeconds,
     sound: (x, {after}) => unawaited(s.sound?.play(x, after: after)),
     onComplete: () {
@@ -56,6 +61,7 @@ Future<void> openHabitDrill(
     MaterialPageRoute<void>(
       builder: (ctx) => HabitDrillScreen(
         drill,
+        title: review ? 'Learn from your mistakes' : 'Habit drill',
         showCoordinates: s.settings.showCoordinates,
         demonstrate: s.settings.demonstrateWrong,
         onAnalyse: (item) => _analyse(ctx, s, item),
@@ -111,9 +117,12 @@ class HabitDrillScreen extends StatefulWidget {
     this.demonstrate = true,
     this.onAnalyse,
     this.onThinkSeconds,
+    this.title = 'Habit drill',
     super.key,
   });
   final HabitDrill drill;
+  final String title;
+
   final bool showCoordinates;
 
   /// Play a wrong move's punishment by itself; when false a "Why?" button
@@ -275,7 +284,7 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
         );
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Habit drill'),
+            title: Text(widget.title),
             actions: [
               if (d.items.any((x) => x.thinkFirst))
                 _ThinkMenu(seconds: d.thinkSeconds, onChanged: _setThink),
@@ -532,24 +541,43 @@ class _Panel extends StatelessWidget {
     );
   }
 
+  /// Back to the start of a missed position, to try again.
+  void _retry() {
+    s._player?.cancel();
+    s.update(() => s._player = null);
+    d.tryAgain();
+  }
+
   Widget _actions(BuildContext context) {
     final answered = d.state == DrillState.answered;
     final asking = d.state == DrillState.asking || d.checking;
+    // Missed and the answer still to be found.
+    final missed = answered && !d.passed && d.feedback != MoveFeedback.solution;
     final analyse = s.widget.onAnalyse;
+    Widget hint(VoidCallback? onPressed, String label) => Tooltip(
+      message: 'First the piece, then the move. Costs first-try credit.',
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.lightbulb_outline, size: 18),
+        label: Text(label),
+      ),
+    );
+    Widget giveUp(VoidCallback onPressed) => Tooltip(
+      message: 'Shows the better move; the position counts as missed',
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.flag_outlined, size: 18),
+        label: const Text('Give up'),
+      ),
+    );
     return Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
         if (asking) ...[
-          Tooltip(
-            message: 'First the piece, then the move. Costs first-try credit.',
-            child: OutlinedButton.icon(
-              onPressed: d.checking || d.hintLevel >= 2 ? null : d.hint,
-              icon: const Icon(Icons.lightbulb_outline, size: 18),
-              label: Text(
-                d.hintLevel == 0 ? 'Hint' : 'More (${d.hintLevel}/2)',
-              ),
-            ),
+          hint(
+            d.checking || d.hintLevel >= 2 ? null : d.hint,
+            d.hintLevel == 0 ? 'Hint' : 'More (${d.hintLevel}/2)',
           ),
           Tooltip(
             message: 'Back to the starting position',
@@ -559,39 +587,46 @@ class _Panel extends StatelessWidget {
               label: const Text('Reset'),
             ),
           ),
-          Tooltip(
-            message: 'Shows the better move; the position counts as missed',
-            child: OutlinedButton.icon(
-              onPressed: d.giveUp,
-              icon: const Icon(Icons.flag_outlined, size: 18),
-              label: const Text('Give up'),
-            ),
-          ),
+          giveUp(d.giveUp),
           TextButton(onPressed: d.skip, child: const Text('Skip')),
         ],
-        if (answered && !d.passed)
-          OutlinedButton.icon(
-            onPressed: () {
-              s._player?.cancel();
-              s.update(() => s._player = null);
-              d.tryAgain();
-            },
+        if (missed) ...[
+          FilledButton.icon(
+            autofocus: true,
+            onPressed: _retry,
             icon: const Icon(Icons.replay, size: 18),
             label: const Text('Try again'),
           ),
-        if (answered && analyse != null)
-          OutlinedButton.icon(
-            onPressed: () => analyse(d.item),
-            icon: const Icon(Icons.manage_search, size: 18),
-            label: const Text('Analyse position'),
-          ),
-        if (answered)
+          hint(() {
+            _retry();
+            d.hint();
+          }, 'Hint'),
+          giveUp(() {
+            _retry();
+            d.giveUp();
+          }),
+          TextButton(onPressed: d.skip, child: const Text('Skip')),
+        ],
+        if (answered && !missed) ...[
+          if (!d.passed)
+            OutlinedButton.icon(
+              onPressed: _retry,
+              icon: const Icon(Icons.replay, size: 18),
+              label: const Text('Try again'),
+            ),
+          if (analyse != null)
+            OutlinedButton.icon(
+              onPressed: () => analyse(d.item),
+              icon: const Icon(Icons.manage_search, size: 18),
+              label: const Text('Analyse position'),
+            ),
           FilledButton.icon(
             autofocus: true,
             onPressed: d.next,
             icon: const Icon(Icons.arrow_forward, size: 18),
             label: Text(d.isLast ? 'Finish' : 'Next'),
           ),
+        ],
       ],
     );
   }
@@ -657,6 +692,9 @@ class _FeedbackCard extends StatelessWidget {
         : d.feedback == MoveFeedback.solution
         ? Icons.lightbulb
         : Icons.cancel;
+    // The engine's move stays secret after a miss until the player solves the
+    // position or gives up.
+    final revealed = d.passed || d.feedback == MoveFeedback.solution;
     final demo = d.demo;
     final playing = s._player != null;
     final mine = d.shownUci;
@@ -685,13 +723,13 @@ class _FeedbackCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(d.reason!, style: theme.textTheme.bodyMedium),
             ],
-            if (!retry && (demo != null || !d.passed)) ...[
+            if (!retry && demo != null) ...[
               const SizedBox(height: 10),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  if (demo != null && !demo.good)
+                  if (!demo.good)
                     OutlinedButton.icon(
                       onPressed: () => s._start(demo),
                       icon: Icon(
@@ -702,22 +740,13 @@ class _FeedbackCard extends StatelessWidget {
                         s.widget.demonstrate ? 'Replay refutation' : 'Why?',
                       ),
                     ),
-                  if (demo != null && demo.good && d.passed)
+                  if (demo.good && d.passed)
                     OutlinedButton.icon(
                       onPressed: () => s._start(demo),
                       icon: const Icon(Icons.play_arrow, size: 18),
                       label: const Text('See follow-up'),
                     ),
-                  if (!d.passed && d.feedback != MoveFeedback.solution)
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        final b = d.best;
-                        if (b != null) s._start(b);
-                      },
-                      icon: const Icon(Icons.lightbulb_outline, size: 18),
-                      label: const Text('Show best move'),
-                    ),
-                  if (d.feedback == MoveFeedback.solution && demo != null)
+                  if (d.feedback == MoveFeedback.solution)
                     OutlinedButton.icon(
                       onPressed: () => s._start(demo),
                       icon: const Icon(Icons.replay, size: 18),
@@ -726,7 +755,7 @@ class _FeedbackCard extends StatelessWidget {
                 ],
               ),
             ],
-            if (mine != null || !d.passed) ...[
+            if (mine != null || revealed) ...[
               const SizedBox(height: 10),
               Wrap(
                 spacing: 6,
@@ -742,7 +771,7 @@ class _FeedbackCard extends StatelessWidget {
                             : null,
                       ),
                     ),
-                  if (!d.passed || d.item.bestUci != mine)
+                  if (revealed && (!d.passed || d.item.bestUci != mine))
                     _MoveChip(
                       'Best ${d.item.bestSan}',
                       color: feedbackGreen,
@@ -755,7 +784,7 @@ class _FeedbackCard extends StatelessWidget {
                 ],
               ),
             ],
-            if (d.message != null) ...[
+            if (revealed && d.message != null) ...[
               const SizedBox(height: 6),
               InkWell(
                 onTap: () => s.update(() => s._details = !s._details),

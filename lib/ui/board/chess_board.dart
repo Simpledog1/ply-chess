@@ -4,6 +4,9 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
+
+import '../../chess/move_speed.dart';
+
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -144,7 +147,10 @@ class _ChessBoardState extends State<ChessBoard>
       _slideFrom = _handMoved || still
           ? const {}
           : _slides(old.position.board, widget.position.board);
-      if (_slideFrom.isNotEmpty) _slide.forward(from: 0);
+      if (_slideFrom.isNotEmpty) {
+        _slide.duration = paced(const Duration(milliseconds: 140));
+        _slide.forward(from: 0);
+      }
     }
   }
 

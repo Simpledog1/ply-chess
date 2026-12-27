@@ -286,6 +286,7 @@ void main() {
       () => t.catalogue.load(
         starterCsv: File('assets/puzzles/lichess_starter.csv')
             .readAsStringSync(),
+        genreCsv: File('assets/puzzles/lichess_genres.csv').readAsStringSync(),
       ),
     );
     await shot('training_setup');
@@ -336,6 +337,8 @@ void main() {
     services.tab.value = 5;
     await shot('library');
     await tester.tap(find.text('The fork'));
+    await tester.pump();
+    await tester.tap(find.text('Open lesson'));
     await shot('library_lesson');
     services.tab.value = 3;
     await shot('desktop_insights');

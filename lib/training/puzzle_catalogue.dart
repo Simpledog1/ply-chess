@@ -9,6 +9,11 @@ import 'puzzle.dart';
 /// The bundled starter pack (a sample of the CC0 Lichess puzzle database).
 const starterPackAsset = 'assets/puzzles/lichess_starter.csv';
 
+/// More bundled puzzles, so that every theme has at least 1,000. They are
+/// mostly rarer patterns, so mixed sets keep to the starter pack while it can
+/// fill them.
+const genrePackAsset = 'assets/puzzles/lichess_genres.csv';
+
 /// Result of adding puzzles to the catalogue.
 class ImportReport {
   ImportReport({
@@ -80,7 +85,7 @@ class ImportRecord {
   return (puzzles: out, rejected: rejected);
 }
 
-/// All puzzles Ply can train with: the bundled starter pack plus puzzles
+/// All puzzles Ply can train with: the two bundled packs plus puzzles
 /// the user downloaded or imported, stored in `puzzles.json` next to the
 /// other Ply data. Writes are atomic (temp file, then rename).
 class PuzzleCatalogue extends ChangeNotifier {
@@ -90,6 +95,9 @@ class PuzzleCatalogue extends ChangeNotifier {
 
   final Directory dir;
   final _bundled = <String, Puzzle>{};
+
+  /// Ids in [_bundled] that came from the genre pack.
+  final _genre = <String>{};
   final _user = <String, Puzzle>{};
   final imports = <ImportRecord>[];
   bool loaded = false;
@@ -105,18 +113,35 @@ class PuzzleCatalogue extends ChangeNotifier {
     yield* _user.values;
   }
 
+  /// What mixed sets draw from: the starter pack and the player's own.
+  Iterable<Puzzle> get mix => all.where((p) => !_genre.contains(p.id));
+
   Puzzle? byId(String id) => _user[id] ?? _bundled[id];
   bool contains(String id) => _bundled.containsKey(id) || _user.containsKey(id);
 
-  /// Loads the starter pack ([starterCsv], read from the asset bundle when
-  /// null) and the user's puzzles.
-  Future<void> load({String? starterCsv}) async {
+  /// Loads the bundled packs and the user's puzzles. The packs are read from
+  /// the asset bundle unless [starterCsv] is given; then only the given text
+  /// is loaded.
+  Future<void> load({String? starterCsv, String? genreCsv}) async {
     try {
       final text = starterCsv ?? await rootBundle.loadString(starterPackAsset);
       final parsed = await compute(parsePuzzleCsv, text);
+      _genre.clear();
       _bundled
         ..clear()
         ..addEntries(parsed.puzzles.map((p) => MapEntry(p.id, p)));
+      final extra =
+          genreCsv ??
+          (starterCsv == null
+              ? await rootBundle.loadString(genrePackAsset)
+              : null);
+      if (extra != null) {
+        for (final p in (await compute(parsePuzzleCsv, extra)).puzzles) {
+          if (_bundled.containsKey(p.id)) continue;
+          _bundled[p.id] = p;
+          _genre.add(p.id);
+        }
+      }
     } catch (e) {
       loadError = 'The built-in puzzles could not be loaded: $e';
     }

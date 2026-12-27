@@ -287,27 +287,69 @@ void main() {
       );
     });
 
-    test('one active collection; abandoned ones stay in history', () async {
+    test('abandoned collections stay in history', () async {
       final store = TrainingStore(dir);
       final c = newCollection(plan(50).puzzles);
       await store.addCollection(c);
-      expect(
-        () => store.addCollection(
-          TrainingCollection(
-            id: 'c2',
-            number: 2,
-            puzzles: plan(50, est: 2000).puzzles,
-            targetRating: 1900,
-          ),
-        ),
-        throwsStateError,
-      );
       await store.abandon(c);
       final reopened = TrainingStore(dir);
       await reopened.load();
       expect(reopened.active, isNull);
       expect(reopened.collections.single.status, CollectionStatus.abandoned);
       expect(reopened.collections.single.size, 50);
+    });
+
+    test('several collections can be open; one is current', () async {
+      final store = TrainingStore(dir);
+      final first = newCollection(plan(50).puzzles);
+      final second = TrainingCollection(
+        id: 'c2',
+        number: 2,
+        puzzles: plan(50, est: 2000).puzzles,
+        targetRating: 1900,
+        cycles: [
+          TrainingCycle(
+            number: 1,
+            seed: 1,
+            order: [for (final p in plan(50, est: 2000).puzzles) p.id],
+          ),
+        ],
+      );
+      await store.addCollection(first);
+      await store.addCollection(second);
+      expect(store.openCollections, [first, second]);
+      expect(store.active, second, reason: 'the newest one is current');
+
+      await store.select(first.id);
+      expect(store.active, first);
+      final reopened = TrainingStore(dir);
+      await reopened.load();
+      expect(reopened.active!.id, first.id, reason: 'the choice is kept');
+
+      // Closing the current one hands over to the other.
+      await reopened.abandon(reopened.active!);
+      expect(reopened.active!.id, second.id);
+      expect(reopened.openCollections, hasLength(1));
+      await reopened.abandon(reopened.active!);
+      expect(reopened.active, isNull);
+    });
+
+    test('a duplicate collection id is still refused', () async {
+      final store = TrainingStore(dir);
+      final c = newCollection(plan(50).puzzles);
+      await store.addCollection(c);
+      expect(() => store.addCollection(c), throwsStateError);
+    });
+
+    test('selecting an unknown or closed collection changes nothing', () async {
+      final store = TrainingStore(dir);
+      final c = newCollection(plan(50).puzzles);
+      await store.addCollection(c);
+      await store.select('nope');
+      expect(store.active, c);
+      await store.abandon(c);
+      await store.select(c.id);
+      expect(store.active, isNull);
     });
 
     test('unreadable or newer data is kept aside', () async {
@@ -444,6 +486,42 @@ void main() {
       final plan = c.planCollection(50, seed: 3) as CollectionPlan;
       final col = await c.createCollection(plan);
       expect(col.meta['reason'], isNot('Custom collection'));
+    });
+
+    test('two collections run side by side, each keeping its place', () async {
+      final c = await open();
+      await c.createProfile(source: RatingSource.lichess, rating: 1500);
+      final a = await c.createCollection(
+        c.planCollection(50, seed: 3) as CollectionPlan,
+      );
+      for (var i = 0; i < 2; i++) {
+        expect(c.nextInCycle(), isTrue);
+        await solve(c);
+      }
+      expect(c.nextInCycle(), isTrue);
+      expect(c.session, isNotNull);
+
+      // A second collection starts while the first is part-way.
+      const crit = CustomCriteria(size: 20, minRating: 1000, maxRating: 2000);
+      final b = await c.createCollection(
+        c.planCustom(crit, seed: 4) as CollectionPlan,
+        reason: 'Custom collection',
+      );
+      expect(c.openCollections, [a, b]);
+      expect(c.active, b);
+      expect(
+        b.puzzleIds.toSet().intersection(a.puzzleIds.toSet()),
+        isEmpty,
+        reason: 'puzzles are not shared between collections',
+      );
+
+      // Switching closes the puzzle on screen and goes back where it was.
+      await c.selectCollection(a.id);
+      expect(c.session, isNull);
+      expect(c.active, a);
+      expect(c.nextInCycle(), isTrue);
+      expect(c.session!.number, 3);
+      expect(b.currentCycle!.done, 0);
     });
 
     test('calibration, a collection, and resuming after restart', () async {

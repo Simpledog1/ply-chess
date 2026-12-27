@@ -10,6 +10,7 @@ import '../../analysis/review.dart';
 import '../../audio/sounds.dart';
 import '../../chess/chess_game.dart';
 import '../../training/custom_collection.dart';
+import '../../training/leech.dart';
 import '../../training/puzzle.dart';
 import '../../training/remediation.dart' show HabitPosition;
 import '../../training/puzzle_solver.dart';
@@ -64,6 +65,9 @@ class TrainingScreen extends StatefulWidget {
 class _TrainingScreenState extends State<TrainingScreen> {
   /// After a collection is completed: the user chose to plan the next one.
   bool _planning = false;
+
+  /// The player is starting another collection while one is open.
+  bool _adding = false;
 
   @override
   Widget build(BuildContext context) {
@@ -141,10 +145,31 @@ class _TrainingScreenState extends State<TrainingScreen> {
                       onPlan: () => setState(() => _planning = true),
                     )
                   : _NewCollection(onCreated: () => _planning = false);
-            } else if (a.currentCycle == null) {
-              body = _CycleResults(a, a.cycles.last);
             } else {
-              body = _Dashboard(a);
+              body = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _CollectionBar(
+                    open: t.openCollections,
+                    current: a,
+                    adding: _adding,
+                    onSelect: (c) {
+                      setState(() => _adding = false);
+                      unawaited(t.selectCollection(c.id));
+                    },
+                    onNew: () => setState(() => _adding = true),
+                  ),
+                  const SizedBox(height: 12),
+                  if (_adding)
+                    _NewCollection(
+                      onCreated: () => setState(() => _adding = false),
+                    )
+                  else if (a.currentCycle == null)
+                    _CycleResults(a, a.cycles.last)
+                  else
+                    _Dashboard(a),
+                ],
+              );
             }
           }
           return _Page(
@@ -155,6 +180,51 @@ class _TrainingScreenState extends State<TrainingScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// The collections being worked on side by side: pick one to carry on with,
+/// or start another.
+class _CollectionBar extends StatelessWidget {
+  const _CollectionBar({
+    required this.open,
+    required this.current,
+    required this.adding,
+    required this.onSelect,
+    required this.onNew,
+  });
+  final List<TrainingCollection> open;
+  final TrainingCollection current;
+  final bool adding;
+  final ValueChanged<TrainingCollection> onSelect;
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final c in open)
+          ChoiceChip(
+            key: Key('collection-${c.id}'),
+            label: Text(
+              'Collection ${c.number}'
+              '${c.currentCycle == null ? '' : ' · cycle ${c.currentCycle!.number}, '
+                        '${c.currentCycle!.done}/${c.size}'}',
+            ),
+            selected: !adding && c.id == current.id,
+            onSelected: (_) => onSelect(c),
+          ),
+        ActionChip(
+          key: const Key('collection-new'),
+          avatar: const Icon(Icons.add, size: 18),
+          label: const Text('New collection'),
+          onPressed: adding ? null : onNew,
+        ),
+      ],
     );
   }
 }
@@ -188,9 +258,7 @@ class _BlunderCard extends StatelessWidget {
                     '${next.day.toString().padLeft(2, '0')}.',
         ),
         trailing: FilledButton(
-          onPressed: due > 0
-              ? () => t.startBlunders(more: today == 0)
-              : null,
+          onPressed: due > 0 ? () => t.startBlunders(more: today == 0) : null,
           child: Text(today == 0 && due > 0 ? 'Practise more' : 'Practise'),
         ),
       ),
@@ -646,10 +714,27 @@ class _NewCollection extends StatefulWidget {
 class _NewCollectionState extends State<_NewCollection> {
   int? _size;
   bool _reuse = false;
+
+  /// Themes the player added: empty means the usual broad mix.
+  final Set<String> _themes = {};
   final _seed = DateTime.now().millisecondsSinceEpoch & 0x7fffffff;
   Object? _plan;
   String _planKey = '';
   bool _busy = false;
+
+  Future<void> _editThemes(TrainingController t) async {
+    final chosen = await chooseThemes(
+      context,
+      offered: offeredThemes(t.catalogue.all),
+      chosen: _themes,
+    );
+    if (chosen == null || !mounted) return;
+    setState(
+      () => _themes
+        ..clear()
+        ..addAll(chosen),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -660,10 +745,13 @@ class _NewCollectionState extends State<_NewCollection> {
     final prof = t.profile!;
     final size = _size ?? prof.preferredSize;
     final key =
-        '$size $_reuse ${t.catalogue.size} ${t.store.collections.length}';
+        '$size $_reuse ${t.catalogue.size} ${t.store.collections.length} '
+        '${(_themes.toList()..sort()).join(',')}';
     if (key != _planKey) {
       _planKey = key;
-      _plan = t.planCollection(size, allowReuse: _reuse, seed: _seed);
+      _plan = _themes.isEmpty
+          ? t.planCollection(size, allowReuse: _reuse, seed: _seed)
+          : t.planThemes(_themes, size: size, allowReuse: _reuse, seed: _seed);
     }
     final plan = _plan;
     final adj = t.nextAdjustment;
@@ -705,8 +793,14 @@ class _NewCollectionState extends State<_NewCollection> {
                 ),
               ),
               const SizedBox(height: 4),
+              _ThemeChoice(
+                chosen: _themes,
+                onAdd: () => _editThemes(t),
+                onRemove: (th) => setState(() => _themes.remove(th)),
+              ),
+              const SizedBox(height: 8),
               if (plan is CollectionPlan) ...[
-                _PlanPreview(plan),
+                _PlanPreview(plan, chosen: _themes),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _busy
@@ -716,7 +810,13 @@ class _NewCollectionState extends State<_NewCollection> {
                           if (size != prof.preferredSize) {
                             await t.updatePreferences(size: size);
                           }
-                          await t.createCollection(plan);
+                          await t.createCollection(
+                            plan,
+                            reason: _themes.isEmpty
+                                ? null
+                                : 'Themes you chose: '
+                                      '${_themes.map(themeName).join(', ')}',
+                          );
                           widget.onCreated();
                           t.nextInCycle();
                         },
@@ -769,9 +869,53 @@ class _NewCollectionState extends State<_NewCollection> {
   }
 }
 
+/// The themes the player chose for the next collection: removable chips and
+/// a button to add more. With none chosen, Ply picks a mix.
+class _ThemeChoice extends StatelessWidget {
+  const _ThemeChoice({
+    required this.chosen,
+    required this.onAdd,
+    required this.onRemove,
+  });
+  final Set<String> chosen;
+  final VoidCallback onAdd;
+  final ValueChanged<String> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final th in chosen)
+          InputChip(
+            label: Text(themeName(th)),
+            visualDensity: VisualDensity.compact,
+            onDeleted: () => onRemove(th),
+            deleteIcon: const Icon(Icons.cancel, size: 18),
+            deleteButtonTooltipMessage: 'Remove ${themeName(th)}',
+          ),
+        ActionChip(
+          key: const Key('theme-add'),
+          avatar: const Icon(Icons.add, size: 18),
+          label: Text(
+            chosen.isEmpty ? 'Choose themes' : 'Add or change themes',
+          ),
+          visualDensity: VisualDensity.compact,
+          onPressed: onAdd,
+        ),
+      ],
+    );
+  }
+}
+
 class _PlanPreview extends StatelessWidget {
-  const _PlanPreview(this.plan);
+  const _PlanPreview(this.plan, {this.chosen = const {}});
   final CollectionPlan plan;
+
+  /// Themes the player picked; empty means the recommended mix.
+  final Set<String> chosen;
 
   @override
   Widget build(BuildContext context) {
@@ -807,8 +951,18 @@ class _PlanPreview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
+        if (plan.widened) ...[
+          Text(
+            'There are too few of these at your level, so the difficulty range '
+            'is wider than usual.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+        ],
         Text(
-          plan.targetThemes.isEmpty
+          chosen.isNotEmpty
+              ? 'Only puzzles with at least one of your themes:'
+              : plan.targetThemes.isEmpty
               ? 'A broad mix of tactical themes:'
               : 'Extra practice on ${plan.targetThemes.map(themeName).join(', ')}; '
                     'themes in this collection:',
@@ -880,6 +1034,8 @@ class _Dashboard extends StatelessWidget {
                   '${cycle.remaining} to go',
                   style: muted,
                 ),
+                if (cycleTargetSummary(c, cycle) case final target?)
+                  Text(target, style: muted),
                 const SizedBox(height: Space.md),
                 Wrap(
                   spacing: Space.sm,

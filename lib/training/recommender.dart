@@ -17,6 +17,9 @@ class RecommenderConfig {
     this.weakMargin = 0.10,
     this.maxWeakThemes = 3,
     this.fastMedianSeconds = 45,
+    this.cycleTimeFactors = const [1.0, 0.6, 0.4],
+    this.minTargetSeconds = 5,
+    this.minTargetAttempts = 5,
   });
 
   /// Puzzles in the first calibration.
@@ -40,6 +43,55 @@ class RecommenderConfig {
 
   /// Median solving time (cycle 1) counted as fast.
   final int fastMedianSeconds;
+
+  /// Time target of cycle n as a share of the cycle-1 median solving time
+  /// (the last factor serves any later cycle). Information, never enforced.
+  final List<double> cycleTimeFactors;
+
+  /// A target is never shorter than this many seconds, and needs this many
+  /// solved puzzles in cycle 1 to exist at all.
+  final int minTargetSeconds;
+  final int minTargetAttempts;
+}
+
+/// How fast the player should aim to solve each puzzle in cycle
+/// [cycleNumber]: the cycle-1 median solving time times the cycle's factor,
+/// in whole seconds and not under the floor. Null for cycle 1 and when
+/// cycle 1 has too few solved puzzles to say.
+Duration? cycleTimeTarget(
+  TrainingCollection c,
+  int cycleNumber, {
+  RecommenderConfig config = const RecommenderConfig(),
+}) {
+  if (cycleNumber < 2) return null;
+  final first = c.cycle(1);
+  if (first == null) return null;
+  final sum = AttemptSummary(first.attempts);
+  final median = sum.medianTime;
+  if (median == null || sum.solved < config.minTargetAttempts) return null;
+  final factors = config.cycleTimeFactors;
+  final factor = factors[math.min(cycleNumber - 1, factors.length - 1)];
+  final seconds = (median.inMilliseconds * factor / 1000).round();
+  return Duration(seconds: math.max(seconds, config.minTargetSeconds));
+}
+
+/// Puzzles solved first try within [target].
+int onTargetCount(Iterable<Attempt> attempts, Duration target) => attempts
+    .where((a) => a.firstTryCorrect && a.elapsedMs <= target.inMilliseconds)
+    .length;
+
+/// The line shown under a cycle's progress, or null when it has no target.
+String? cycleTargetSummary(
+  TrainingCollection c,
+  TrainingCycle cycle, {
+  RecommenderConfig config = const RecommenderConfig(),
+}) {
+  final target = cycleTimeTarget(c, cycle.number, config: config);
+  if (target == null) return null;
+  final aim = 'Aim for ${target.inSeconds} s or less per puzzle';
+  if (cycle.attempts.isEmpty) return '$aim.';
+  return '$aim: ${onTargetCount(cycle.attempts, target)} of '
+      '${cycle.attempts.length} on target.';
 }
 
 /// Starting estimate of puzzle strength from a chess rating.
@@ -162,6 +214,7 @@ class CollectionPlan {
     required this.targeted,
     required this.targetThemes,
     this.reusesOldPuzzles = false,
+    this.widened = false,
   });
 
   /// Puzzles in membership order (cycle orders are made separately).
@@ -172,6 +225,9 @@ class CollectionPlan {
   final int targeted;
   final List<String> targetThemes;
   final bool reusesOldPuzzles;
+
+  /// The rating range grew past what was asked, to fill the collection.
+  final bool widened;
 
   Map<String, dynamic> toMeta(String reason) => {
     'center': center,

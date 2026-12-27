@@ -196,10 +196,10 @@ class _EmptyInsights extends StatelessWidget {
       children: [
         const Text(
           'Insights are built only from your own moves in fully reviewed games '
-          'that are saved in local history. To get started:\n'
-          '1. Turn on local history in Settings → Profiles & privacy.\n'
-          '2. On the analysis board, load your games and open one.\n'
-          '3. Press Analyse game. Repeat for a few games.',
+          'that are saved on this PC (Settings → Profiles & privacy says '
+          'whether they are). To get started:\n'
+          '1. On the analysis board, load your games and open one.\n'
+          '2. Press Analyse game. Repeat for a few games.',
         ),
         if (hasGames && !hasNames) ...[
           const SizedBox(height: 8),
