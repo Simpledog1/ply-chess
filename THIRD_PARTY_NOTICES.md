@@ -55,12 +55,17 @@ license text of every bundled component.
 - Source: the Lichess open puzzle database,
   <https://database.lichess.org/#puzzles> (`lichess_db_puzzle.csv.zst`,
   export of 2026-11-01, SHA-256
-  `7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253`).
+  `7b0d235fa40cfd7fdb7df1fec56a96b3b6ee1496b32ed2eb05be90d0ebf94253`; a
+  later top-up used the export of 2026-12-01 with 6,217,718 puzzles, SHA-256
+  `5ca83388981ff2f480ebc2e18f532bef820ec89312ec0583cd5c19a9d52ef12a`).
 - License: CC0 1.0 ("Database exports are released under the Creative
   Commons CC0 license"), so the sample may be redistributed.
-- `assets/puzzles/lichess_starter.csv` holds 7,938 of its 6,193,530 puzzles,
-  unmodified rows (the OpeningTags and DailyDate columns are left empty),
-  chosen by `tool/build_puzzle_pack.js`: well-established puzzles (rating
+- `assets/puzzles/lichess_starter.csv` holds 8,323 puzzles: 7,938 of the
+  6,193,530 in the 2026-11-01 export, plus 385 from the 2026-12-01 export
+  added to bring the rarest themes (for example under-promotion, smothered
+  mate and equality) up to a useful number, with looser quality limits for
+  equality only. The rows are unmodified (the OpeningTags and DailyDate
+  columns are left empty), chosen by `tool/build_puzzle_pack.js`: well-established puzzles (rating
   deviation ≤ 80, popularity ≥ 85, at least 1,000 plays; slightly relaxed
   from 2500 up) with at most five player moves, spread over 100-point
   rating bands from 600 to 2800 and over tactical themes.

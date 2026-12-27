@@ -1,4 +1,5 @@
 // The Library: practice positions, PGN studies and the lesson screen.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;
@@ -6,21 +7,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'no_engine.dart';
+import 'training_test.dart' show plan;
 
+import 'package:ply/library/learning_store.dart';
 import 'package:ply/library/lessons.dart';
 import 'package:ply/library/study.dart';
 import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
+import 'package:ply/training/puzzle.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
 import 'package:ply/ui/board/chess_board.dart';
+import 'package:ply/ui/board/feedback_board.dart';
 import 'package:ply/ui/services.dart';
 
 final csv = File('assets/puzzles/lichess_starter.csv').readAsStringSync();
+
+/// The Library is listed under More.
+Future<void> goToLibrary(WidgetTester tester) async {
+  await tester.tap(find.text('More'));
+  await tester.pump();
+  await tester.tap(find.text('Library'));
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(); // the menu runs its action after closing
+}
 
 void main() {
   test('every lesson has four stable practice positions', () {
@@ -45,6 +59,71 @@ void main() {
     );
   });
 
+  group('the lesson shelves', () {
+    test('there are many lessons, each on a known shelf', () {
+      expect(libraryLessons.length, greaterThanOrEqualTo(35));
+      for (final l in libraryLessons) {
+        expect(libraryShelves, contains(l.shelf), reason: l.id);
+      }
+      var shown = 0;
+      for (final shelf in libraryShelves) {
+        final lessons = lessonsOnShelf(shelf);
+        expect(lessons, isNotEmpty, reason: shelf);
+        shown += lessons.length;
+      }
+      expect(shown, libraryLessons.length);
+    });
+
+    test('a shelf runs from beginner to advanced', () {
+      const order = ['Beginner', 'Intermediate', 'Advanced'];
+      for (final shelf in libraryShelves) {
+        final levels = [
+          for (final l in lessonsOnShelf(shelf)) order.indexOf(l.level),
+        ];
+        expect(levels, everyElement(isNonNegative), reason: shelf);
+        expect(levels, [...levels]..sort(), reason: shelf);
+      }
+    });
+
+    test('every lesson pins four positions of its own theme', () {
+      final byId = {for (final p in parsePuzzleCsv(csv).puzzles) p.id: p};
+      final seen = <String>{};
+      for (final l in libraryLessons) {
+        expect(l.pinned, hasLength(examplesPerLesson), reason: l.id);
+        for (final id in l.pinned) {
+          expect(byId[id], isNotNull, reason: '${l.id} $id');
+          expect(byId[id]!.themes, contains(l.theme), reason: '${l.id} $id');
+          expect(seen.add(id), isTrue, reason: 'repeat: $id');
+        }
+      }
+    });
+
+    test('lessons teach the themes beginners meet', () {
+      final themes = {for (final l in libraryLessons) l.theme};
+      expect(
+        themes,
+        containsAll([
+          'fork',
+          'pin',
+          'skewer',
+          'doubleCheck',
+          'discoveredCheck',
+          'attraction',
+          'smotheredMate',
+          'anastasiaMate',
+          'arabianMate',
+          'bodenMate',
+          'operaMate',
+          'promotion',
+          'underPromotion',
+          'enPassant',
+          'zugzwang',
+          'intermezzo',
+        ]),
+      );
+    });
+  });
+
   test('a PGN study keeps the comments and drops engine tags', () {
     final s = parseStudies(
       '[Event "Italian"]\n\n{A quiet start.} 1. e4 {[%eval 0.3] Grab the '
@@ -58,10 +137,10 @@ void main() {
     expect(() => parseStudies('not a game'), throwsFormatException);
   });
 
-  testWidgets('open a lesson, solve a position, progress is saved', (
+  testWidgets('the Library is laid out in shelves you can scroll through', (
     tester,
   ) async {
-    final dir = Directory.systemTemp.createTempSync('ply_library');
+    final dir = Directory.systemTemp.createTempSync('ply_shelves');
     addTearDown(() => dir.deleteSync(recursive: true));
     final settings = Settings(dir);
     final store = GameStore(dir);
@@ -75,6 +154,7 @@ void main() {
       Services(
         store: store,
         settings: settings,
+        learning: LearningStore(),
         engine: engine,
         analysis: AnalysisController(
           engine: engine,
@@ -91,13 +171,268 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('More'));
+    await goToLibrary(tester);
+    expect(
+      find.text(
+        '${libraryLessons.length} lessons on ${libraryShelves.length} '
+        'shelves',
+      ),
+      findsOneWidget,
+    );
+    // Shelves are built lazily, so scroll until each one exists.
+    Future<void> reveal(Finder what) async {
+      for (var i = 0; i < 40 && what.evaluate().isEmpty; i++) {
+        await tester.dragFrom(const Offset(300, 500), const Offset(0, -300));
+        await tester.pump();
+      }
+      expect(what, findsOneWidget);
+    }
+
+    for (final shelf in libraryShelves) {
+      await reveal(find.byKey(Key('shelf-$shelf')));
+    }
+    await reveal(find.text('Smothered mate'));
+  });
+
+  testWidgets('each shelf is a page chosen at the top of the Library', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('ply_pages');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final store = GameStore(dir);
+    final engine = noEngine();
+    final catalogue = PuzzleCatalogue(dir);
+    await tester.runAsync(() => catalogue.load(starterCsv: csv));
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        learning: LearningStore(),
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        ),
+        tab: ValueNotifier(0),
+        child: const PlyApp(),
+      ),
+    );
     await tester.pump();
-    await tester.tap(find.text('Library'));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump(); // the menu runs its action after closing
+    await goToLibrary(tester);
+    expect(find.text('The fork'), findsOneWidget);
+
+    Finder chip(String page) => find.widgetWithText(ChoiceChip, page);
+    for (final shelf in ['All lessons', ...libraryShelves]) {
+      expect(chip(shelf), findsOneWidget);
+    }
+
+    await tester.tap(chip('Checkmate patterns'));
+    await tester.pump();
+    expect(find.text('Smothered mate'), findsWidgets);
+    expect(find.text('The fork'), findsNothing);
+
+    await tester.tap(chip('All lessons'));
+    await tester.pump();
+    expect(find.text('The fork'), findsOneWidget);
+  });
+
+  test(
+    'each lesson has a preview that is not one of its practice positions',
+    () {
+      final pack = parsePuzzleCsv(csv).puzzles;
+      final practice = {
+        for (final list in libraryExamples(pack).values)
+          ...list.map((p) => p.id),
+      };
+      for (final l in libraryLessons) {
+        final preview = lessonPreview(l, pack, practice)!;
+        expect(preview.themes, contains(l.theme), reason: l.id);
+        expect(practice, isNot(contains(preview.id)), reason: l.id);
+        expect(
+          lessonPreview(l, pack.reversed, practice)!.id,
+          preview.id,
+          reason: 'order of the catalogue must not matter',
+        );
+      }
+    },
+  );
+
+  Future<PuzzleCatalogue> openLibrary(WidgetTester tester, Size size) async {
+    final dir = Directory.systemTemp.createTempSync('ply_preview');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final store = GameStore(dir);
+    final engine = noEngine();
+    final catalogue = PuzzleCatalogue(dir);
+    await tester.runAsync(() => catalogue.load(starterCsv: csv));
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final tab = ValueNotifier(5);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        learning: LearningStore(),
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        ),
+        tab: tab,
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    return catalogue;
+  }
+
+  testWidgets('wide: a list of lessons beside one preview of the chosen idea', (
+    tester,
+  ) async {
+    await openLibrary(tester, const Size(1440, 900));
+    expect(find.byType(ChessBoard), findsOneWidget, reason: 'not one each');
+    final preview = find.byKey(const Key('lesson-preview'));
+    Finder inPreview(String text) =>
+        find.descendant(of: preview, matching: find.text(text));
+    expect(inPreview('Loose pieces'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('lesson-fork')));
+    await tester.pump();
+    expect(inPreview('The fork'), findsOneWidget);
+    var board = tester.widget<FeedbackBoard>(find.byType(FeedbackBoard));
+    expect(board.arrow, isNotNull, reason: 'the arrow shows the idea');
+    expect(board.onMove, isNull);
+    expect(board.demo, isNull);
+
+    await tester.tap(find.text('Play the idea'));
+    await tester.pump();
+    board = tester.widget<FeedbackBoard>(find.byType(FeedbackBoard));
+    expect(board.demo, isNotNull);
+    await tester.pump(const Duration(seconds: 10));
+
+    await tester.tap(find.text('Open lesson'));
+    await tester.pump();
+    expect(find.text('Your turn'), findsOneWidget);
+  });
+
+  testWidgets('wide: clicking the chosen lesson again opens it', (
+    tester,
+  ) async {
+    await openLibrary(tester, const Size(1440, 900));
+    await tester.tap(find.byKey(const Key('lesson-fork')));
+    await tester.pump();
+    expect(find.text('Your turn'), findsNothing);
+    await tester.tap(find.byKey(const Key('lesson-fork')));
+    await tester.pump();
+    expect(find.text('Your turn'), findsOneWidget);
+  });
+
+  testWidgets('narrow: no preview, a tap opens the lesson', (tester) async {
+    await openLibrary(tester, const Size(420, 800));
+    expect(find.byKey(const Key('lesson-preview')), findsNothing);
+    expect(find.byType(ChessBoard), findsNothing);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('lesson-hanging')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const Key('lesson-hanging')));
+    await tester.pump();
+    expect(find.text('Your turn'), findsOneWidget);
+  });
+
+  group('lesson positions stay put', () {
+    final recorded =
+        (jsonDecode(
+          File('test/fixtures/lesson_examples.json').readAsStringSync(),
+        ) as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, (v as List).cast<String>()),
+        );
+
+    test('the bundled pack gives the recorded positions', () {
+      final got = libraryExamples(parsePuzzleCsv(csv).puzzles);
+      for (final l in libraryLessons) {
+        expect(got[l.id]!.map((p) => p.id), recorded[l.id], reason: l.id);
+      }
+    });
+
+    test('more popular puzzles added to the pack do not displace them', () {
+      final pack = parsePuzzleCsv(csv).puzzles;
+      final first = libraryExamples(pack);
+      final extra = [
+        for (final l in libraryLessons)
+          for (var i = 0; i < 6; i++)
+            Puzzle.fromJson({
+              ...first[l.id]!.first.toJson(),
+              'id': 'lichess:extra${l.id}$i',
+              'pop': 100,
+              'n': 9999999,
+            }),
+      ];
+      final got = libraryExamples([...pack, ...extra]);
+      for (final l in libraryLessons) {
+        expect(got[l.id]!.map((p) => p.id), recorded[l.id], reason: l.id);
+      }
+    });
+  });
+
+  testWidgets('open a lesson, solve a position, progress is saved', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('ply_library');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final learning = LearningStore();
+    final store = GameStore(dir);
+    final engine = noEngine();
+    final catalogue = PuzzleCatalogue(dir);
+    await tester.runAsync(() => catalogue.load(starterCsv: csv));
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        learning: learning,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        ),
+        tab: ValueNotifier(0),
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    await goToLibrary(tester);
     expect(find.text('Library'), findsOneWidget);
     await tester.tap(find.text('The fork'));
+    await tester.pump();
+    await tester.tap(find.text('Open lesson'));
     await tester.pump();
     expect(find.text('Your turn'), findsOneWidget);
 
@@ -113,7 +448,7 @@ void main() {
       await tester.pump();
     }
     expect(find.text('Solved!'), findsOneWidget);
-    expect(settings.libraryDone, {puzzle.id});
+    expect(learning.solvedIds, {puzzle.id});
     await tester.tap(find.text('All lessons'));
     await tester.pump();
     expect(find.text('1 of 4 solved'), findsOneWidget);
@@ -121,6 +456,169 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 200)),
     );
+  });
+
+  testWidgets('a lesson solved before this version still counts', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('ply_library');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final settings = Settings(dir);
+    final store = GameStore(dir);
+    final engine = noEngine();
+    final catalogue = PuzzleCatalogue(dir);
+    await tester.runAsync(() => catalogue.load(starterCsv: csv));
+    final first = libraryExamples(catalogue.all)['fork']!.first;
+    // Progress an older Ply kept in settings.json moves into the new store.
+    final learning = LearningStore();
+    await learning.importLegacy({first.id});
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Services(
+        store: store,
+        settings: settings,
+        learning: learning,
+        engine: engine,
+        analysis: AnalysisController(
+          engine: engine,
+          store: store,
+          settings: settings,
+        ),
+        browser: GamesBrowser(settings: settings),
+        training: TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        ),
+        tab: ValueNotifier(0),
+        child: const PlyApp(),
+      ),
+    );
+    await tester.pump();
+    await goToLibrary(tester);
+    expect(find.text('1 of 4 solved'), findsOneWidget);
+  });
+
+  group('Train this idea', () {
+    late Directory dir;
+    late ValueNotifier<int> tab;
+    setUp(() => dir = Directory.systemTemp.createTempSync('ply_lesson_train'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    /// The fork lesson, open, with training set up as asked.
+    Future<void> openFork(
+      WidgetTester tester, {
+      required bool profile,
+      bool active = false,
+    }) async {
+      final settings = Settings(dir);
+      final store = GameStore(dir);
+      final engine = noEngine();
+      final catalogue = PuzzleCatalogue(dir);
+      late TrainingController training;
+      // Built in real time: its save queue must not live in fake time.
+      await tester.runAsync(() async {
+        await catalogue.load(starterCsv: csv);
+        training = TrainingController(
+          catalogue: catalogue,
+          store: TrainingStore(dir),
+        );
+        if (profile) {
+          await training.createProfile(
+            source: RatingSource.lichess,
+            rating: 1500,
+          );
+          await training.skipCalibration();
+        }
+        if (active) await training.createCollection(plan(50));
+      });
+      tab = ValueNotifier(0);
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        Services(
+          store: store,
+          settings: settings,
+          engine: engine,
+          analysis: AnalysisController(
+            engine: engine,
+            store: store,
+            settings: settings,
+          ),
+          browser: GamesBrowser(settings: settings),
+          training: training,
+          tab: tab,
+          child: const PlyApp(),
+        ),
+      );
+      await tester.pump();
+      await goToLibrary(tester);
+      await tester.tap(find.text('The fork'));
+      await tester.pump();
+      await tester.tap(find.text('Open lesson'));
+      await tester.pump();
+    }
+
+    testWidgets('without a training profile it explains and goes to Training', (
+      tester,
+    ) async {
+      await openFork(tester, profile: false);
+      await tester.ensureVisible(find.byKey(const Key('lesson-train')));
+      await tester.tap(find.byKey(const Key('lesson-train')));
+      await tester.pump();
+      expect(
+        find.text(
+          'Set up Puzzle Training first, then come back and press '
+          'Train this idea.',
+        ),
+        findsOneWidget,
+      );
+      expect(tab.value, 1);
+    });
+
+    testWidgets('with a collection already running it still opens the '
+        'builder', (tester) async {
+      await openFork(tester, profile: true, active: true);
+      await tester.ensureVisible(find.byKey(const Key('lesson-train')));
+      await tester.tap(find.byKey(const Key('lesson-train')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Finish your current collection'),
+        findsNothing,
+      );
+      expect(find.text('Custom collection'), findsWidgets);
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Fork'))
+            .selected,
+        isTrue,
+      );
+    });
+
+    testWidgets('with a profile it opens the builder set to the idea', (
+      tester,
+    ) async {
+      await openFork(tester, profile: true);
+      await tester.ensureVisible(find.byKey(const Key('lesson-train')));
+      await tester.tap(find.byKey(const Key('lesson-train')));
+      await tester.pumpAndSettle();
+      expect(find.text('Custom collection'), findsWidgets);
+      expect(
+        tester
+            .widget<FilterChip>(find.widgetWithText(FilterChip, 'Fork'))
+            .selected,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('custom-size')))
+            .controller!
+            .text,
+        '50',
+      );
+    });
   });
 
   for (final demonstrate in [true, false]) {
@@ -162,6 +660,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump(); // the menu runs its action after closing
       await tester.tap(find.text('The fork'));
+      await tester.pump();
+      await tester.tap(find.text('Open lesson'));
       await tester.pump();
       final lesson = libraryLessons.firstWhere((l) => l.id == 'fork');
       final puzzle = libraryExamples(catalogue.all)[lesson.id]!.first;

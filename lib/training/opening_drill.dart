@@ -38,9 +38,7 @@ class Repertoire {
         if (known && !book.contains(g.plies[i].after)) {
           known = false;
           if (before.turn == side) {
-            exits
-                .putIfAbsent(BookExit(g, i).key, () => BookExit(g, i))
-                .count++;
+            exits.putIfAbsent(BookExit(g, i).key, () => BookExit(g, i)).count++;
           }
         }
       }

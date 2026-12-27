@@ -19,7 +19,10 @@ import 'training_controller.dart' show MoveFeedback;
 typedef MoveCheck = ({double win, List<String> pv});
 
 /// The check of a move, or null when the search was stopped before it finished.
-typedef MoveEvaluator = Future<MoveCheck?> Function(String fenAfter, Side mover);
+typedef MoveEvaluator = Future<MoveCheck?> Function(
+  String fenAfter,
+  Side mover,
+);
 
 /// Evaluates positions with the shared engine at the review depth, one line,
 /// so the answer is comparable with the stored review.
@@ -230,7 +233,7 @@ class HabitDrill extends ChangeNotifier {
         'Great move!',
         explainBest(position, line).text,
         item.bestPv.skip(1).toList(),
-        '$san is Stockfish\'s choice.',
+        null, // the best move says it all
       );
     }
     if (uci == item.playedUci) {
@@ -250,7 +253,7 @@ class HabitDrill extends ChangeNotifier {
         'Not the best move.',
         const [],
         'Only the engine\'s best move can be checked right now. '
-        '${item.comparison}',
+            '${item.comparison}',
       );
     }
     final token = ++_token;
@@ -277,7 +280,7 @@ class HabitDrill extends ChangeNotifier {
         'Not quite.',
         check.pv,
         '$san gives up ${gap.round()} points against ${item.bestSan}. '
-        '${item.comparison}',
+            '${item.comparison}',
       );
     }
     if (habit != null &&
@@ -315,7 +318,7 @@ class HabitDrill extends ChangeNotifier {
           : 'It avoids the habit and keeps the position healthy.',
       check.pv,
       '$san holds: within ${tolerance.round()} points of ${item.bestSan} '
-      '(${gap.abs().toStringAsFixed(1)}).',
+          '(${gap.abs().toStringAsFixed(1)}).',
     );
   }
 
@@ -325,7 +328,7 @@ class HabitDrill extends ChangeNotifier {
     String title,
     String why,
     List<String> followPv,
-    String details,
+    String? details,
   ) {
     passed = true;
     headline = title;
@@ -375,10 +378,7 @@ class HabitDrill extends ChangeNotifier {
                   explainWrongMove(position, move, const [], habit: item.habit))
               .text;
     }
-    _sound(
-      Sfx.wrong,
-      after: move == null ? null : pieceSound(position, move),
-    );
+    _sound(Sfx.wrong, after: move == null ? null : pieceSound(position, move));
     outcomes[index] = DrillMark.missed;
     if (_wrongHere++ == 0) {
       wrong++;

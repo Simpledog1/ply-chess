@@ -8,9 +8,11 @@ import 'package:flutter/foundation.dart';
 
 import '../audio/sound_service.dart';
 import '../audio/sounds.dart';
+import '../chess/move_speed.dart';
 import '../online/online_games.dart';
 import 'blunder_store.dart';
 import 'custom_collection.dart';
+import 'leech.dart';
 import 'puzzle.dart';
 import 'puzzle_catalogue.dart';
 import 'puzzle_solver.dart';
@@ -21,7 +23,7 @@ import 'training_stats.dart';
 import 'training_store.dart';
 import 'weakness_themes.dart';
 
-enum SessionKind { calibration, collection, blunder, quickFix }
+enum SessionKind { calibration, collection, blunder, quickFix, leech }
 
 /// The puzzle on the board right now.
 class PuzzleSession {
@@ -186,7 +188,7 @@ class TrainingController extends ChangeNotifier {
   /// Runs [f] for session [s] after [d], unless the puzzle changed.
   void _later(PuzzleSession s, Duration d, VoidCallback f) {
     _reply?.cancel();
-    _reply = Timer(d, () {
+    _reply = Timer(paced(d), () {
       if (!identical(session, s)) return;
       f();
       notifyListeners();
@@ -199,11 +201,23 @@ class TrainingController extends ChangeNotifier {
   /// Silent when null (tests).
   final SoundService? sound;
 
-  void _sound(Sfx s, {Sfx? after}) =>
-      unawaited(sound?.play(s, after: after));
+  void _sound(Sfx s, {Sfx? after}) => unawaited(sound?.play(s, after: after));
 
   TrainingProfile? get profile => store.profile;
   TrainingCollection? get active => store.active;
+
+  /// Every collection still being worked on, oldest first.
+  List<TrainingCollection> get openCollections => store.openCollections;
+
+  /// Switches to the open collection [id]. The puzzle on screen is closed
+  /// (it stays unrecorded, as when pausing); each collection keeps its own
+  /// place.
+  Future<void> selectCollection(String id) async {
+    if (active?.id == id) return;
+    closeSession();
+    await store.select(id);
+  }
+
   late final TrainingStats stats = TrainingStats(store, blunders);
 
   /// Recurring weaknesses in the player's games, the clearest first. Set by
@@ -408,6 +422,38 @@ class TrainingController extends ChangeNotifier {
     if (_quickAt >= _quick.length) return false;
     final p = _quick[_quickAt++];
     _open(SessionKind.quickFix, p, _quickAt, _quick.length);
+    return true;
+  }
+
+  // --- leech drill -----------------------------------------------------------
+
+  LeechRun? _leech;
+  TrainingCollection? _leechOf;
+
+  /// Leeches of the current run still to clear (0 when no run).
+  int get leechRemaining {
+    final run = _leech;
+    return run == null ? 0 : run.total - run.cleared.length;
+  }
+
+  /// Drills the puzzles of [c] missed in two cycles, each until solved first
+  /// try twice in a row. A side run like the quick fix: it adds no attempt
+  /// and leaves cycles and the rating estimate alone; only the leeches it
+  /// clears are remembered. False when [c] has none.
+  bool startLeechRun(TrainingCollection c) {
+    final puzzles = leeches(c);
+    if (puzzles.isEmpty) return false;
+    _leech = LeechRun(puzzles);
+    _leechOf = c;
+    return nextLeech();
+  }
+
+  /// The next puzzle of the drill; false when every leech is cleared.
+  bool nextLeech() {
+    final run = _leech;
+    final p = run?.current;
+    if (run == null || p == null) return false;
+    _open(SessionKind.leech, p, run.cleared.length + 1, run.total);
     return true;
   }
 
@@ -733,6 +779,17 @@ class TrainingController extends ChangeNotifier {
   Future<void> _record(SessionKind kind, Attempt a) async {
     // A quick fix leaves no trace in the training data.
     if (kind == SessionKind.quickFix) return;
+    // The leech drill only remembers which leeches it cleared.
+    if (kind == SessionKind.leech) {
+      final run = _leech, col = _leechOf;
+      if (run == null || col == null) return;
+      final before = run.cleared.length;
+      run.record(a.firstTryCorrect);
+      if (run.cleared.length > before) {
+        await store.markLeechCleared(col, [a.puzzleId]);
+      }
+      return;
+    }
     // Own blunders have their own schedule and need no training profile.
     if (kind == SessionKind.blunder) {
       await blunders?.record(

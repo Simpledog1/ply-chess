@@ -2,8 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:dartchess/dartchess.dart'
-    show Move, NormalMove, Position, Role;
+import 'package:dartchess/dartchess.dart' show Move, NormalMove, Position, Role;
 import 'package:flutter/foundation.dart';
 
 import '../analysis/review.dart';
@@ -165,13 +164,14 @@ class BlunderStore extends ChangeNotifier {
     final now = _now();
     // The points lost, halved for every 30 days since the game.
     double weight(Blunder b) {
-      final age = now.difference(b.playedAt ?? b.puzzle.importedAt ?? now).inDays;
+      final age = now
+          .difference(b.playedAt ?? b.puzzle.importedAt ?? now)
+          .inDays;
       return (b.loss ?? 10) * math.pow(0.5, math.max(0, age) / 30);
     }
 
-    final ranked = [
-      for (final b in due) (_triedToday(b) ? 0 : 1, weight(b), b),
-    ]..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : b.$2.compareTo(a.$2));
+    final ranked = [for (final b in due) (_triedToday(b) ? 0 : 1, weight(b), b)]
+      ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : b.$2.compareTo(a.$2));
     return [for (final r in ranked.take(size)) r.$3];
   }
 

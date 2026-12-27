@@ -154,17 +154,12 @@ void main() {
       );
     });
 
-    testWidgets('is disabled while Analyze is reviewing', (
-      tester,
-    ) async {
+    testWidgets('is disabled while Analyze is reviewing', (tester) async {
       final (spy, analysis) = await open(tester);
       analysis.reviewing = true;
       analysis.notifyListeners();
       await tester.pump();
-      expect(
-        find.text('Finish the review in Analyze first.'),
-        findsOneWidget,
-      );
+      expect(find.text('Finish the review in Analyze first.'), findsOneWidget);
       await tester.tap(find.text('Review my games'), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(find.text('50 games'), findsNothing);

@@ -37,18 +37,17 @@ Future<void> openOpeningFix(
           if (busy()) return null;
           try {
             final engine = await s.engine.engine;
-            return await engineEvaluator(
-              engine,
-              depth: s.settings.reviewDepth,
-            )(fen, mover);
+            return await engineEvaluator(engine, depth: s.settings.reviewDepth)(
+              fen,
+              mover,
+            );
           } on Object {
             return null;
           }
         },
         runs: s.settings.openingRuns[exit.key] ?? 0,
-        onRuns: (n) => unawaited(
-          s.settings.update((st) => st.openingRuns[exit.key] = n),
-        ),
+        onRuns: (n) =>
+            unawaited(s.settings.update((st) => st.openingRuns[exit.key] = n)),
         playableUnder: s.settings.thresholds.inaccuracy,
         showCoordinates: s.settings.showCoordinates,
         sound: (x) => unawaited(s.sound?.play(x)),
@@ -60,8 +59,7 @@ Future<void> openOpeningFix(
   s.analysis.resumeLive();
 }
 
-(Square, Square)? _squares(Move? m) =>
-    m is NormalMove ? (m.from, m.to) : null;
+(Square, Square)? _squares(Move? m) => m is NormalMove ? (m.from, m.to) : null;
 
 class OpeningFixScreen extends StatefulWidget {
   const OpeningFixScreen({
@@ -355,8 +353,8 @@ class _OpeningFixScreenState extends State<OpeningFixScreen> {
         style: theme.textTheme.titleSmall,
       ),
       // A generic sentence would only repeat the line above.
-      if (!a.agrees && (_demo?.why.kind ?? ExplKind.generic) != ExplKind.generic)
-        ...[
+      if (!a.agrees &&
+          (_demo?.why.kind ?? ExplKind.generic) != ExplKind.generic) ...[
         const SizedBox(height: 4),
         Text(_demo!.why.text),
       ],

@@ -75,7 +75,7 @@ List<PageEntry> trainingPages(Services s) => [
 
 /// What More lists: the lessons and the board drills.
 List<PageEntry> extraPages(Services s) => [
-  ('Library', s.tab.value == libraryTab, () => s.go(libraryTab)),
+  ('Library', s.tab.value == libraryTab, () => s.openLibrary()),
   for (final Drill? page in [null, ...Drill.values])
     (
       page?.label ?? 'Study the board',

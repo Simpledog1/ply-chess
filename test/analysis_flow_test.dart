@@ -1,5 +1,5 @@
 // Analysis board behaviour: sounds while stepping through a game, the board
-// following a running review, and retrying your own mistakes as puzzles.
+// following a running review, and turning your own mistakes into puzzles.
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;
@@ -9,9 +9,10 @@ import 'package:ply/chess/chess_game.dart';
 import 'package:ply/engine/engine_service.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
+import 'package:ply/training/remediation.dart';
 import 'package:ply/ui/analysis_controller.dart';
 
-import 'move_feedback_test.dart' show FakeEngine, mv;
+import 'move_feedback_test.dart' show FakeEngine;
 import 'sound_test.dart' show FakeAudio;
 
 void main() {
@@ -123,47 +124,20 @@ void main() {
     setUp(() async {
       a.load(ChessGame.fromPgn('1. e4 e5 2. f3'));
       await a.startReview(depth: 14);
-      audio.played.clear();
     });
 
-    test('the blunder becomes a puzzle at the position before it', () {
+    test('the blunder becomes a drill position before it was played', () {
       expect(a.canRetry, isTrue);
-      a.startRetry();
-      final r = a.retry!;
-      expect(r.moves.single.san, 'f3');
-      expect(r.phase, RetryPhase.asking);
-      expect(a.ply, 2);
-      expect(a.orientation, Side.white);
-      expect(a.hidesAnswer, isTrue);
-    });
-
-    test('a wrong move is refused, the right one solves it', () async {
-      a.startRetry();
-      a.userMove(mv('a2a3'));
-      expect(a.retry!.phase, RetryPhase.wrong);
-      expect(a.retry!.wrongSan, 'a3');
-      expect(a.ply, 2);
-      expect(a.variation, isNull); // the board did not take the move
-      await settle(2);
-      a.userMove(mv('g1f3'));
-      expect(a.retry!.phase, RetryPhase.solved);
-      expect(a.retry!.found, 1);
-      expect(a.hidesAnswer, isFalse);
-      expect(a.ply, 3);
-      await settle(2);
-      expect(audio.names, ['wrong', 'move+correct']);
-      a.retryNext();
-      expect(a.retry!.finished, isTrue);
-      a.exitRetry();
-      expect(a.retry, isNull);
-    });
-
-    test('showing the solution plays it without counting it', () {
-      a.startRetry();
-      a.retryShowSolution();
-      expect(a.retry!.phase, RetryPhase.shown);
-      expect(a.retry!.found, 0);
-      expect(a.variation!.plies.last.san, 'Nf3');
+      final item = mistakePositions(
+        a.game,
+        a.review!,
+        a.retryCandidates,
+      ).single;
+      expect(item.playedSan, 'f3');
+      expect(item.bestSan, 'Nf3');
+      expect(item.fen, a.game.positionAt(2).fen);
+      expect(item.side, Side.white);
+      expect(item.label, '2. f3 was a blunder');
     });
   });
 }

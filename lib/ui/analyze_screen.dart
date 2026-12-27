@@ -13,12 +13,14 @@ import '../online/games_browser.dart';
 import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
+import '../training/remediation.dart' show mistakePositions;
 import 'analysis_controller.dart';
 import 'analysis_panels.dart';
 import 'board/chess_board.dart';
 import 'board/eval_bar.dart';
 import 'game_loader.dart';
 import 'games_screen.dart' show editGameDetails;
+import 'habit_drill_screen.dart' show openHabitDrill;
 import 'import_export.dart';
 import 'move_text.dart';
 import 'move_words.dart';
@@ -336,9 +338,7 @@ class _BoardArea extends StatelessWidget {
               );
 
         final arrows = <BoardArrow>[];
-        if (a.preview == null &&
-            !a.hidesAnswer &&
-            s.settings.arrows != ArrowMode.off) {
+        if (a.preview == null && s.settings.arrows != ArrowMode.off) {
           final lines = a.liveHere?.lines ?? const [];
           final firsts = lines.isNotEmpty
               ? [for (final l in lines) l.pv.firstOrNull]

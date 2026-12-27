@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
 import '../audio/sounds.dart';
+import '../chess/move_speed.dart';
 import '../online/online_games.dart';
 import '../training/remediation.dart' show defaultThinkSeconds, thinkChoices;
 
@@ -95,7 +96,9 @@ class Settings extends ChangeNotifier {
   SoundTheme soundTheme = SoundTheme.board;
   Set<SoundCategory> mutedSounds = {};
 
-  /// Library practice positions solved (puzzle ids).
+  /// Library practice positions solved (puzzle ids) by older versions. Lesson
+  /// progress now lives in `learning.json`; this is only read once, to carry
+  /// it over, and kept so a downgrade still finds it.
   Set<String> libraryDone = {};
 
   /// Clean practice runs of each weak opening move being fixed.
@@ -119,6 +122,10 @@ class Settings extends ChangeNotifier {
 
   /// Seconds the board stays locked on rushed habit-drill positions; 0 is off.
   int thinkSeconds = defaultThinkSeconds;
+
+  /// How fast replays, demonstrations and replies move the pieces.
+  MoveSpeed get moveSpeed => MoveSpeed.current;
+  set moveSpeed(MoveSpeed v) => MoveSpeed.current = v;
   ArrowMode arrows = ArrowMode.best;
   bool hideClassifications = false;
   ClassOptions classOptions = const ClassOptions();
@@ -214,6 +221,7 @@ class Settings extends ChangeNotifier {
       demonstrateWrong = pick('demonstrateWrong', demonstrateWrong);
       final think = pick('thinkSeconds', thinkSeconds);
       if (thinkChoices.contains(think)) thinkSeconds = think;
+      moveSpeed = byName(MoveSpeed.values, 'moveSpeed', MoveSpeed.normal);
       arrows = byName(ArrowMode.values, 'arrows', arrows);
       hideClassifications = pick('hideClassifications', hideClassifications);
       simpleNotation = pick('simpleNotation', simpleNotation);
@@ -309,6 +317,7 @@ class Settings extends ChangeNotifier {
         'moveHints': moveHints,
         'demonstrateWrong': demonstrateWrong,
         'thinkSeconds': thinkSeconds,
+        'moveSpeed': moveSpeed.name,
         'boardStyle': boardStyle.name,
         'soundOn': soundOn,
         'soundVolume': soundVolume,

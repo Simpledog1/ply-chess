@@ -9,7 +9,7 @@ import '../training/training_controller.dart';
 import '../training/weakness_themes.dart';
 import 'habit_drill_screen.dart';
 import 'services.dart';
-import 'training/training_screen.dart' show openCustomCollection;
+import 'training/training_screen.dart' as training show trainThemes;
 
 /// Positions in one "5-minute" drill.
 const fixDrillPositions = 8;
@@ -45,35 +45,17 @@ abstract final class InsightsActions {
   /// Opens a custom puzzle collection on [themes], narrowed to the ones that
   /// go badly in puzzles when the library has enough of those.
   static void trainThemes(BuildContext context, Set<String> themes) {
-    final s = Services.of(context);
-    final t = s.training;
-    final prof = t.profile;
-    if (prof == null || !prof.calibrated) {
-      _say(
-        context,
-        'Set up Puzzle Training first, then come back and press Train this.',
-      );
-      s.openTraining();
-      return;
-    }
-    if (t.active != null) {
-      _say(
-        context,
-        'Finish your current collection in Train before starting another.',
-      );
-      s.openTraining();
-      return;
-    }
-    var criteria = criteriaForThemes(themes, prof.estimate);
-    final weak = weakThemes(
-      t.stats.firstExposures,
-      config: t.config,
-    ).toSet().intersection(themes);
-    if (weak.isNotEmpty) {
+    final t = Services.of(context).training;
+    training.trainThemes(context, (estimate) {
+      final criteria = criteriaForThemes(themes, estimate);
+      final weak = weakThemes(
+        t.stats.firstExposures,
+        config: t.config,
+      ).toSet().intersection(themes);
+      if (weak.isEmpty) return criteria;
       final narrow = criteria.copyWith(themes: weak);
-      if (t.countMatching(narrow) >= narrow.size) criteria = narrow;
-    }
-    openCustomCollection(context, initial: criteria, onCreated: s.openTraining);
+      return t.countMatching(narrow) >= narrow.size ? narrow : criteria;
+    });
   }
 
   /// Drills [missed] tactics: all of the player's, or one.

@@ -241,11 +241,7 @@ class GameWatcher extends ChangeNotifier {
   /// shortcut: Lichess filters by when a game started, so a correspondence
   /// game that began before the newest imported one is missed; Update on
   /// Insights gets it.
-  Future<_Found> _lichess(
-    Profile p,
-    DateTime? since,
-    Set<String> known,
-  ) async {
+  Future<_Found> _lichess(Profile p, DateTime? since, Set<String> known) async {
     final r = await _fetch(
       p.site,
       Uri.https('lichess.org', '/api/games/user/${p.username.toLowerCase()}', {

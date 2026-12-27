@@ -180,6 +180,7 @@ class _SolvePanel extends StatelessWidget {
     final calibration = s.kind == SessionKind.calibration;
     final own = s.kind == SessionKind.blunder;
     final quick = s.kind == SessionKind.quickFix;
+    final leech = s.kind == SessionKind.leech;
     final c = t.active;
     final side = s.solver.solver == Side.white ? 'White' : 'Black';
     return Column(
@@ -195,6 +196,8 @@ class _SolvePanel extends StatelessWidget {
                       ? 'Your blunders'
                       : s.kind == SessionKind.quickFix
                       ? 'Quick fix'
+                      : leech
+                      ? 'Leech drill'
                       : calibration
                       ? 'Calibration'
                       : 'Puzzle Training',
@@ -214,6 +217,8 @@ class _SolvePanel extends StatelessWidget {
               Text(
                 quick
                     ? 'Quick fix · Puzzle ${s.number} of ${s.total}'
+                    : leech
+                    ? 'Cleared ${s.number - 1} of ${s.total}'
                     : calibration || own
                     ? 'Puzzle ${s.number} of ${s.total}'
                     : 'Collection ${c?.number} · Cycle '
@@ -222,8 +227,8 @@ class _SolvePanel extends StatelessWidget {
                 style: theme.textTheme.titleSmall,
               ),
               const SizedBox(height: 6),
-              // A quick fix leaves no trace in a collection: no strip.
-              if (!own && !quick)
+              // A quick fix or leech drill leaves no trace in a collection.
+              if (!own && !quick && !leech)
                 _ResultStrip(
                   attempts: calibration
                       ? t.profile!.calibration
@@ -496,7 +501,10 @@ class _Result extends StatelessWidget {
     final motifs = s.puzzle.motifs;
     final own = s.kind == SessionKind.blunder;
     final quick = s.kind == SessionKind.quickFix;
-    final next = own || quick
+    final leech = s.kind == SessionKind.leech;
+    final next = leech
+        ? (t.leechRemaining > 0 ? 'Next puzzle' : 'Done')
+        : own || quick
         ? (s.number < s.total ? 'Next puzzle' : 'Done')
         : s.kind == SessionKind.calibration
         ? (t.profile!.calibration.length >= t.config.calibrationLength
@@ -551,6 +559,8 @@ class _Result extends StatelessWidget {
                   ? t.nextBlunder()
                   : quick
                   ? t.nextQuickFix()
+                  : leech
+                  ? t.nextLeech()
                   : s.kind == SessionKind.calibration
                   ? t.nextCalibration()
                   : t.nextInCycle();

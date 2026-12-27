@@ -69,8 +69,8 @@ class _LessonReaderState extends State<_LessonReader> {
         played: move,
         fetch: services.refuter,
         cancel: services.engine.stop,
-        escapeTarget: expected is NormalMove &&
-                before.board.pieceAt(expected.to) != null
+        escapeTarget:
+            expected is NormalMove && before.board.pieceAt(expected.to) != null
             ? expected.to
             : null,
       ).then((d) {
@@ -78,7 +78,7 @@ class _LessonReaderState extends State<_LessonReader> {
         if (d == null) {
           setState(() => _searching = false);
           _reply = Timer(
-            const Duration(milliseconds: 700),
+            paced(const Duration(milliseconds: 700)),
             () => mounted ? setState(_takeBack) : null,
           );
           return;
@@ -117,7 +117,7 @@ class _LessonReaderState extends State<_LessonReader> {
         unawaited(sound?.play(Sfx.correct, after: pieceSound(before, move)));
         _fb = MoveFeedback.correct;
         _message = 'Correct! Keep going.';
-        _reply = Timer(const Duration(milliseconds: 450), () {
+        _reply = Timer(paced(const Duration(milliseconds: 450)), () {
           final before = s.position;
           final next = Move.parse(s.puzzle.moves[s.index])!;
           setState(() {
@@ -131,8 +131,7 @@ class _LessonReaderState extends State<_LessonReader> {
         unawaited(sound?.play(Sfx.solved, after: pieceSound(before, move)));
         _fb = MoveFeedback.solved;
         _message = 'Solved!';
-        final settings = Services.of(context).settings;
-        unawaited(settings.update((x) => x.libraryDone.add(s.puzzle.id)));
+        unawaited(Services.of(context).learning.markSolved(s.puzzle.id));
       case MoveVerdict.wrong:
         unawaited(sound?.play(Sfx.wrong, after: pieceSound(before, move)));
         _fb = MoveFeedback.wrong;
@@ -143,7 +142,7 @@ class _LessonReaderState extends State<_LessonReader> {
           _why();
         } else {
           _reply = Timer(
-            const Duration(milliseconds: 900),
+            paced(const Duration(milliseconds: 900)),
             () => mounted ? setState(_takeBack) : null,
           );
         }
@@ -159,7 +158,7 @@ class _LessonReaderState extends State<_LessonReader> {
     final p = PlyPalette.of(context);
     final l = widget.lesson;
     final s = _solver;
-    final done = Services.of(context).settings.libraryDone;
+    final done = Services.of(context).learning.solvedIds;
     final side = s?.solver == Side.white ? 'White' : 'Black';
     return _ReaderLayout(
       board: s == null
@@ -331,6 +330,25 @@ class _LessonReaderState extends State<_LessonReader> {
               ],
             ),
           ],
+          const SizedBox(height: 14),
+          Text(
+            'Solve about 50 puzzles with this idea three times, at your level.',
+            style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonalIcon(
+              key: const Key('lesson-train'),
+              onPressed: () => trainThemes(
+                context,
+                (estimate) => criteriaForThemes({l.theme}, estimate),
+                button: 'Train this idea',
+              ),
+              icon: const Icon(Icons.fitness_center, size: 18),
+              label: const Text('Train this idea'),
+            ),
+          ),
         ],
       ),
     );

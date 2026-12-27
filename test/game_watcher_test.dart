@@ -239,7 +239,12 @@ void main() {
     await Future.wait([
       for (var i = 0; i < 20; i++)
         store.upsert(
-          SavedGame(id: '$i', pgn: '1. e4 *', addedAt: now, myColor: Side.white),
+          SavedGame(
+            id: '$i',
+            pgn: '1. e4 *',
+            addedAt: now,
+            myColor: Side.white,
+          ),
         ),
     ]);
     final again = GameStore(dir);
