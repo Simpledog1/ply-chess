@@ -286,6 +286,7 @@ void main() {
       () => t.catalogue.load(
         starterCsv: File('assets/puzzles/lichess_starter.csv')
             .readAsStringSync(),
+        genreCsv: File('assets/puzzles/lichess_genres.csv').readAsStringSync(),
       ),
     );
     await shot('training_setup');

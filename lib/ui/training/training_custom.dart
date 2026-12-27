@@ -57,8 +57,8 @@ void trainThemes(
 /// Length tags say how long a puzzle is, not what it teaches.
 const _lengthThemes = {'oneMove', 'short', 'long', 'veryLong'};
 
-/// The themes worth offering for a collection: the ones with at least 30
-/// puzzles in the library, most common first (at most 40).
+/// The themes worth offering for a collection: every one with enough puzzles
+/// for the smallest collection, in alphabetical order.
 List<String> offeredThemes(Iterable<Puzzle> puzzles) {
   final counts = <String, int>{};
   for (final p in puzzles) {
@@ -66,9 +66,10 @@ List<String> offeredThemes(Iterable<Puzzle> puzzles) {
       if (!_lengthThemes.contains(th)) counts[th] = (counts[th] ?? 0) + 1;
     }
   }
-  final common = counts.entries.where((e) => e.value >= 30).toList()
-    ..sort((a, b) => b.value.compareTo(a.value));
-  return [for (final e in common.take(40)) e.key];
+  return [
+    for (final e in counts.entries)
+      if (e.value >= CustomCriteria.minSize) e.key,
+  ]..sort((a, b) => themeName(a).compareTo(themeName(b)));
 }
 
 /// Lets the player tick the themes they want in a collection. Returns the

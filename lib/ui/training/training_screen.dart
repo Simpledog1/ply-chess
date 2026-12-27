@@ -18,7 +18,6 @@ import '../../training/recommender.dart';
 import '../../training/training_controller.dart';
 import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
-import '../../training/weakness_themes.dart' show criteriaForThemes;
 import '../board/feedback_board.dart';
 import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
@@ -752,14 +751,7 @@ class _NewCollectionState extends State<_NewCollection> {
       _planKey = key;
       _plan = _themes.isEmpty
           ? t.planCollection(size, allowReuse: _reuse, seed: _seed)
-          : t.planCustom(
-              criteriaForThemes(
-                _themes,
-                prof.estimate,
-                size: size,
-              ).copyWith(allowReuse: _reuse),
-              seed: _seed,
-            );
+          : t.planThemes(_themes, size: size, allowReuse: _reuse, seed: _seed);
     }
     final plan = _plan;
     final adj = t.nextAdjustment;
@@ -959,6 +951,14 @@ class _PlanPreview extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
+        if (plan.widened) ...[
+          Text(
+            'There are too few of these at your level, so the difficulty range '
+            'is wider than usual.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+        ],
         Text(
           chosen.isNotEmpty
               ? 'Only puzzles with at least one of your themes:'

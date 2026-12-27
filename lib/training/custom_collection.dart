@@ -121,3 +121,61 @@ Object buildCustomCollection({
     reusesOldPuzzles: picked.any((p) => used.contains(p.id)),
   );
 }
+
+/// How far past the asked ratings a widened set may reach, on each side.
+const widestExtra = 500;
+
+/// [buildCustomCollection], but when too few puzzles fit the asked ratings the
+/// range grows by 100 on both sides, up to [widestExtra], until the collection
+/// fills. Every closer puzzle is kept; only the rest comes from further out.
+Object buildWidenedCollection({
+  required Iterable<Puzzle> catalogue,
+  required CustomCriteria criteria,
+  Set<String> used = const {},
+  int seed = 1,
+}) {
+  final size = criteria.size;
+  var range = criteria;
+  var closer = <Puzzle>[];
+  for (var extra = 0; ; extra += 100) {
+    range = criteria.copyWith(
+      minRating: math.max(
+        CustomCriteria.lowestRating,
+        criteria.minRating - extra,
+      ),
+      maxRating: math.min(
+        CustomCriteria.highestRating,
+        criteria.maxRating + extra,
+      ),
+    );
+    final pool = matchingPuzzles(catalogue, range, used);
+    if (pool.length >= size) {
+      if (extra == 0) break;
+      final kept = {for (final p in closer) p.id};
+      final further = [
+        for (final p in pool)
+          if (!kept.contains(p.id)) p,
+      ]..shuffle(math.Random(seed));
+      final picked = [...closer, ...further.take(size - closer.length)];
+      return CollectionPlan(
+        puzzles: picked,
+        center: ((range.minRating + range.maxRating) / 2).round(),
+        halfWidth: ((range.maxRating - range.minRating) / 2).round(),
+        general: 0,
+        targeted: picked.length,
+        targetThemes: criteria.themes.toList()..sort(),
+        reusesOldPuzzles: picked.any((p) => used.contains(p.id)),
+        widened: true,
+      );
+    }
+    if (extra >= widestExtra) break;
+    closer = pool;
+  }
+  // Fits as asked, or does not fit at all: the plain rules say which.
+  return buildCustomCollection(
+    catalogue: catalogue,
+    criteria: range,
+    used: used,
+    seed: seed,
+  );
+}

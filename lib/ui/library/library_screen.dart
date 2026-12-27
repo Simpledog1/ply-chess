@@ -99,7 +99,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           return _LessonReader(
             key: ValueKey(lesson.id),
             lesson: lesson,
-            examples: libraryExamples(s.training.catalogue.all)[lesson.id]!,
+            examples: libraryExamples(s.training.catalogue.mix)[lesson.id]!,
             onClose: () => setState(() => _lesson = null),
           );
         }
@@ -196,7 +196,7 @@ class _ShelfState extends State<_Shelf> {
       _size = catalogue.size;
       _previews.clear();
     }
-    final examples = libraryExamples(catalogue.all);
+    final examples = libraryExamples(catalogue.mix);
     final page = s.libraryPage.value;
     final shelves = page == null ? libraryShelves : [page];
     final shown = [for (final sh in shelves) ...lessonsOnShelf(sh)];
@@ -229,7 +229,7 @@ class _ShelfState extends State<_Shelf> {
                         lesson: chosen,
                         puzzle: _previews.putIfAbsent(
                           chosen.id,
-                          () => lessonPreview(chosen, catalogue.all, practice),
+                          () => lessonPreview(chosen, catalogue.mix, practice),
                         ),
                         player: _player,
                         onPlay: (demo) => setState(() {

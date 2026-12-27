@@ -341,6 +341,8 @@ void customCollectionTests() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('custom-size')), '20');
     await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
     await tester.pump();
     expect(find.textContaining(RegExp(r'\d+ puzzles match')), findsOneWidget);
@@ -368,7 +370,11 @@ void customCollectionTests() {
     // Add two themes of your own: the collection is aimed at them.
     await tester.tap(find.byKey(const Key('theme-add')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilterChip, 'Pin'));
     await tester.pump();
     await tester.tap(find.text('Use these themes'));
@@ -388,6 +394,8 @@ void customCollectionTests() {
     // themes can still be changed. Put Pin back and create.
     await tester.tap(find.byKey(const Key('theme-add')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Pin'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilterChip, 'Pin'));
     await tester.pump();
     await tester.tap(find.text('Use these themes'));
@@ -418,6 +426,8 @@ void customCollectionTests() {
     await _customHarness(tester);
     await tester.tap(find.byKey(const Key('theme-add')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Fork'));
+    await tester.pump();
     await tester.tap(find.widgetWithText(FilterChip, 'Fork'));
     await tester.pump();
     await tester.tap(find.text('Use these themes'));

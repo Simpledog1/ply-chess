@@ -214,6 +214,7 @@ class CollectionPlan {
     required this.targeted,
     required this.targetThemes,
     this.reusesOldPuzzles = false,
+    this.widened = false,
   });
 
   /// Puzzles in membership order (cycle orders are made separately).
@@ -224,6 +225,9 @@ class CollectionPlan {
   final int targeted;
   final List<String> targetThemes;
   final bool reusesOldPuzzles;
+
+  /// The rating range grew past what was asked, to fill the collection.
+  final bool widened;
 
   Map<String, dynamic> toMeta(String reason) => {
     'center': center,

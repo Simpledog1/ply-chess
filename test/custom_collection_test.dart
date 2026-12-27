@@ -105,4 +105,57 @@ void main() {
     expect(ids(1), ids(1));
     expect(ids(1), isNot(ids(2)));
   });
+
+  group('a widened themed set', () {
+    CollectionPlan widen(
+      List<Puzzle> cat,
+      CustomCriteria c, [
+      Set<String> used = const {},
+    ]) =>
+        buildWidenedCollection(catalogue: cat, criteria: c, used: used)
+            as CollectionPlan;
+
+    List<Puzzle> at(int rating, int n) => [
+      for (var i = 0; i < n; i++) p('r$rating-$i', rating),
+    ];
+
+    test('keeps the asked range while it can fill the set', () {
+      final plan = widen([...at(1200, 10), ...at(1500, 10)], crit());
+      expect(plan.puzzles.every((x) => x.rating == 1200), isTrue);
+      expect(plan.widened, isFalse);
+      expect((plan.center, plan.halfWidth), (1200, 200));
+    });
+
+    test('grows by 100 a side until it fills, keeping the close ones', () {
+      final cat = [...at(1200, 6), ...at(1550, 20), ...at(1900, 20)];
+      final plan = widen(cat, crit());
+      expect(plan.puzzles, hasLength(10));
+      expect(plan.puzzles.where((x) => x.rating == 1200), hasLength(6));
+      expect(plan.puzzles.where((x) => x.rating == 1550), hasLength(4));
+      expect(plan.widened, isTrue);
+      // 1000-1400 grew by 200 a side.
+      expect((plan.center, plan.halfWidth), (1200, 400));
+    });
+
+    test('goes no further than 500 past the asked range', () {
+      final r = buildWidenedCollection(
+        catalogue: [...at(1200, 6), ...at(2000, 20)],
+        criteria: crit(),
+      );
+      expect(r, isA<Shortage>());
+      expect((r as Shortage).available, 6);
+    });
+
+    test('widens before reusing, and only themed puzzles count', () {
+      final cat = [
+        ...at(1200, 10),
+        ...at(1450, 10),
+        for (var i = 0; i < 30; i++) p('pin$i', 1200, ['pin']),
+      ];
+      final used = {for (final x in at(1200, 10)) x.id};
+      final plan = widen(cat, crit(themes: {'fork'}), used);
+      expect(plan.puzzles.every((x) => x.rating == 1450), isTrue);
+      expect(plan.reusesOldPuzzles, isFalse);
+    });
+  });
 }

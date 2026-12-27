@@ -252,6 +252,28 @@ void main() {
       );
     });
 
+    testWidgets('a collection already open does not stop a new one', (
+      tester,
+    ) async {
+      ignoreOverflow();
+      final c = await trained(tester, profile: true);
+      await tester.runAsync(
+        () =>
+            c.createCollection(c.planCollection(50, seed: 1) as CollectionPlan),
+      );
+      expect(c.active, isNotNull);
+      await open(
+        tester,
+        reviewed: 40,
+        training: c,
+        profile: Profile(site: ChessSite.lichess, username: 'Ann'),
+      );
+      await tester.ensureVisible(find.text('Train this'));
+      await tester.tap(find.text('Train this'));
+      await tester.pumpAndSettle();
+      expect(find.text('Custom collection'), findsWidgets);
+    });
+
     testWidgets('puzzle results show beside the weaknesses of the games, and '
         'both steer the next collection', (tester) async {
       ignoreOverflow();

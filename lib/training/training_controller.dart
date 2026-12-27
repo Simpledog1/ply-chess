@@ -271,7 +271,7 @@ class TrainingController extends ChangeNotifier {
     final p = profile!;
     if (p.calibration.length >= config.calibrationLength) return false;
     final puzzle = nextCalibrationPuzzle(
-      catalogue.all,
+      catalogue.mix,
       p.estimate,
       p.calibration,
     );
@@ -304,30 +304,66 @@ class TrainingController extends ChangeNotifier {
     );
   }
 
+  /// Mixed sets draw from the everyday puzzles, and reach into the genre pack
+  /// only when those cannot fill the set.
+  Object _mixed(Object Function(Iterable<Puzzle> pool) build) {
+    final plan = build(catalogue.mix);
+    return plan is Shortage ? build(catalogue.all) : plan;
+  }
+
   /// Plans a collection: a [CollectionPlan] or a [Shortage].
   Object planCollection(int size, {bool allowReuse = false, int? seed}) {
     final adj = nextAdjustment;
-    return buildCollection(
-      catalogue: catalogue.all,
-      size: size,
-      estimate: profile!.estimate + adj.delta,
-      weak: themesToTrain(stats.firstExposures, gameWeaknesses, config: config),
-      exclude: store.usedPuzzleIds,
-      allowReuse: allowReuse,
-      seed: seed ?? DateTime.now().millisecondsSinceEpoch,
+    final weak = themesToTrain(
+      stats.firstExposures,
+      gameWeaknesses,
       config: config,
+    );
+    final s = seed ?? DateTime.now().millisecondsSinceEpoch;
+    return _mixed(
+      (pool) => buildCollection(
+        catalogue: pool,
+        size: size,
+        estimate: profile!.estimate + adj.delta,
+        weak: weak,
+        exclude: store.usedPuzzleIds,
+        allowReuse: allowReuse,
+        seed: s,
+        config: config,
+      ),
     );
   }
 
   /// Plans a collection from the player's own [criteria]: a
   /// [CollectionPlan] or a [Shortage].
-  Object planCustom(CustomCriteria criteria, {int? seed}) =>
-      buildCustomCollection(
-        catalogue: catalogue.all,
-        criteria: criteria,
-        used: store.usedPuzzleIds,
-        seed: seed ?? DateTime.now().millisecondsSinceEpoch,
-      );
+  Object planCustom(CustomCriteria criteria, {int? seed}) {
+    final s = seed ?? DateTime.now().millisecondsSinceEpoch;
+    Object build(Iterable<Puzzle> pool) => buildCustomCollection(
+      catalogue: pool,
+      criteria: criteria,
+      used: store.usedPuzzleIds,
+      seed: s,
+    );
+    return criteria.themes.isEmpty ? _mixed(build) : build(catalogue.all);
+  }
+
+  /// Plans a collection of the player's [themes] at their level. Where the
+  /// level has too few, the rating range widens (see [buildWidenedCollection]).
+  Object planThemes(
+    Set<String> themes, {
+    required int size,
+    bool allowReuse = false,
+    int? seed,
+  }) => buildWidenedCollection(
+    catalogue: catalogue.all,
+    criteria: criteriaForThemes(
+      themes,
+      profile!.estimate,
+      size: size,
+    ).copyWith(allowReuse: allowReuse),
+    used: store.usedPuzzleIds,
+    seed: seed ?? DateTime.now().millisecondsSinceEpoch,
+  );
 
   /// How many puzzles fit [criteria] right now (for a live preview).
   int countMatching(CustomCriteria criteria) =>
