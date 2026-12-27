@@ -15,7 +15,8 @@ import 'insights_charts.dart';
 import 'insights_parts.dart';
 import 'services.dart';
 
-/// Two sections side by side on a wide window, stacked on a narrow one.
+/// Two sections side by side and equally tall on a wide window, stacked on a
+/// narrow one.
 class SidePair extends StatelessWidget {
   const SidePair(this.a, this.b, {super.key});
   final Widget a, b;
@@ -23,13 +24,15 @@ class SidePair extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) => c.maxWidth >= 860
-        ? Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: a),
-              const SizedBox(width: Space.md),
-              Expanded(child: b),
-            ],
+        ? IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: a),
+                const SizedBox(width: Space.md),
+                Expanded(child: b),
+              ],
+            ),
           )
         : Column(
             children: [
@@ -246,53 +249,60 @@ class PhasesSection extends StatelessWidget {
           'Phases are estimated: opening = first 10 moves, endgame = at most '
           '6 pieces besides kings and pawns. Strongest and weakest are named '
           'from $minSampleMoves moves in each, at least a point apart.',
+      spread: true,
       children: [
-        const SizedBox(height: Space.sm),
-        Row(
-          children: [
-            for (final ph in Phase.values)
-              Expanded(
-                child: Column(
-                  children: [
-                    PlyRadialGauge(
-                      value: (ins.phaseAccuracy[ph] ?? 0) / 100,
-                      color: ph == best
-                          ? classColor(MoveClass.best)
-                          : ph == worst
-                          ? classColor(MoveClass.mistake)
-                          : chartColor(context),
-                      size: 92,
-                      child: PlyFigure(
-                        ins.phaseAccuracy[ph]?.toStringAsFixed(1),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                    const SizedBox(height: Space.sm),
-                    Text(
-                      ph.name[0].toUpperCase() + ph.name.substring(1),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    Text('${ins.phaseMoves[ph]} moves', style: tabular(muted)),
-                    if (best != null)
-                      Text(
-                        ph == best
-                            ? 'Strongest'
+        Padding(
+          padding: const EdgeInsets.only(top: Space.sm),
+          child: Row(
+            children: [
+              for (final ph in Phase.values)
+                Expanded(
+                  child: Column(
+                    children: [
+                      PlyRadialGauge(
+                        value: (ins.phaseAccuracy[ph] ?? 0) / 100,
+                        color: ph == best
+                            ? classColor(MoveClass.best)
                             : ph == worst
-                            ? 'Weakest'
-                            : '',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: classInk(
-                            context,
-                            ph == best ? MoveClass.best : MoveClass.mistake,
-                          ),
-                          fontWeight: FontWeight.w700,
+                            ? classColor(MoveClass.mistake)
+                            : chartColor(context),
+                        size: 92,
+                        child: PlyFigure(
+                          ins.phaseAccuracy[ph]?.toStringAsFixed(1),
+                          style: theme.textTheme.titleMedium,
                         ),
                       ),
-                  ],
+                      const SizedBox(height: Space.sm),
+                      Text(
+                        ph.name[0].toUpperCase() + ph.name.substring(1),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(
+                        '${ins.phaseMoves[ph]} moves',
+                        style: tabular(muted),
+                      ),
+                      if (best != null)
+                        Text(
+                          ph == best
+                              ? 'Strongest'
+                              : ph == worst
+                              ? 'Weakest'
+                              : '',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: classInk(
+                              context,
+                              ph == best ? MoveClass.best : MoveClass.mistake,
+                            ),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
+        // Below the rings, so they end up in the middle.
         const SizedBox(height: Space.sm),
       ],
     );
@@ -544,6 +554,8 @@ class LearningSection extends StatelessWidget {
           'From ${plural(ins.reviewedGames, 'reviewed game')}. Marked recurring only '
           'when seen in $minGamesForPattern+ games out of '
           '$minGamesForInsights+ reviewed.',
+      // A few rows would drift apart.
+      spread: lessons.length >= 6,
       children: [
         if (lessons.isEmpty) Text('None yet.', style: muted),
         for (final e in lessons)

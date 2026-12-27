@@ -30,6 +30,7 @@ import 'package:ply/ui/habit_drill_screen.dart';
 import 'package:ply/ui/insights_actions.dart';
 import 'package:ply/ui/insights_charts.dart' show PositionCard;
 import 'package:ply/ui/insights_habits.dart';
+import 'package:ply/ui/insights_cards.dart';
 import 'package:ply/ui/insights_screen.dart';
 import 'package:ply/ui/opening_trainer_screen.dart';
 import 'package:ply/ui/services.dart';
@@ -238,6 +239,29 @@ void main() {
       await tester.tap(find.textContaining('Still gathering data'));
       await tester.pump();
       expect(find.text('needs clock times'), findsWidgets);
+    });
+
+    testWidgets('paired boxes are equally tall on a PC, stacked on a phone', (
+      tester,
+    ) async {
+      await open(tester, games: tenGames);
+      const pairs = [
+        (TrendSection, PhasesSection),
+        (WeaknessesSection, LearningSection),
+      ];
+      for (final (a, b) in pairs) {
+        final left = tester.getRect(find.byType(a));
+        final right = tester.getRect(find.byType(b));
+        expect((left.top, left.bottom), (right.top, right.bottom));
+      }
+      tester.view.physicalSize = const Size(420, 900);
+      await tester.pump();
+      for (final (a, b) in pairs) {
+        expect(
+          tester.getRect(find.byType(b)).top,
+          greaterThan(tester.getRect(find.byType(a)).bottom),
+        );
+      }
     });
 
     testWidgets('a few games show progress, not an empty panel', (

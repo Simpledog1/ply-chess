@@ -11,9 +11,13 @@ class InsightsSection extends StatelessWidget {
     required this.children,
     this.trailing,
     this.about,
+    this.spread = false,
   });
   final String title;
   final List<Widget> children;
+
+  /// Shares out the spare height when the card is taller than it needs.
+  final bool spread;
 
   /// An action or note on the right of the title.
   final Widget? trailing;
@@ -30,18 +34,23 @@ class InsightsSection extends StatelessWidget {
       decoration: PlyPalette.of(context).panelBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: spread
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: about == null
-                    ? heading
-                    : Tooltip(message: about!, child: heading),
-              ),
-              ?trailing,
-            ],
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.sm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: about == null
+                      ? heading
+                      : Tooltip(message: about!, child: heading),
+                ),
+                ?trailing,
+              ],
+            ),
           ),
-          const SizedBox(height: Space.sm),
           ...children,
         ],
       ),
