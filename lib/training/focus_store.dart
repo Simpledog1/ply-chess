@@ -86,17 +86,14 @@ class FocusProgress {
 
   double get rate => exposed == 0 ? 0 : hits / exposed;
 
+  /// What the numbers rest on; the rates themselves are drawn as bars.
   String get line {
-    final f = focus;
-    final drills =
-        '${f.drillsCompleted} drill${f.drillsCompleted == 1 ? '' : 's'} done';
-    if (state == FocusState.gathering) {
-      return '${f.habit.label}: ${newGames.clamp(0, focusMinGames)} of '
-          '$focusMinGames new games so far · $drills';
-    }
-    String pct(double r) => '${(r * 100).round()}%';
-    return '${f.habit.label}: ${pct(f.baselineRate)} → ${pct(rate)} over '
-        '$newGames new games · $drills';
+    final n = focus.drillsCompleted;
+    final drills = '$n drill${n == 1 ? '' : 's'} done';
+    return state == FocusState.gathering
+        ? '${newGames.clamp(0, focusMinGames)} of $focusMinGames new games '
+              'so far · $drills'
+        : 'Over $newGames new games · $drills';
   }
 }
 

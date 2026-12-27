@@ -300,7 +300,7 @@ class PositionCard extends StatelessWidget {
                             actions: [
                               const BoardAction('Review'),
                               if (onPractice != null)
-                                BoardAction('Practice', onTap: onPractice),
+                                BoardAction('Practise', onTap: onPractice),
                             ],
                           ),
                   ),

@@ -76,9 +76,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
           );
         }
         final theme = Theme.of(context);
-        final muted = theme.textTheme.bodySmall?.copyWith(
-          color: PlyPalette.of(context).muted,
-        );
         final active = s.focus?.active;
         final FocusProgress? progress = active == null
             ? null
@@ -113,7 +110,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text('What your own reviewed games show.', style: muted),
                       gap,
                       if (s.bulk != null)
                         if (settingUp)

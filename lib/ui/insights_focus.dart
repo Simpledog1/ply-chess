@@ -298,9 +298,8 @@ class _BeforeAfter extends StatelessWidget {
         const SizedBox(height: Space.xs),
         Text(
           progress?.line ??
-              '${focus.habit.label}: ${pct(focus.baselineRate)} · '
-                  '${plural(focus.drillsCompleted, 'drill')} done · '
-                  '0 of $focusMinGames new games so far',
+              '0 of $focusMinGames new games so far · '
+                  '${plural(focus.drillsCompleted, 'drill')} done',
           style: muted,
         ),
       ],

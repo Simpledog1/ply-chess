@@ -342,6 +342,10 @@ class WeaknessesSection extends StatelessWidget {
           )
         else if (games < 10)
           Text('$games games: still tentative.', style: muted),
+        if (ins.weaknesses.any(
+          (w) => w.evidence(games) != Evidence.insufficient,
+        ))
+          Text('The line is your rate in other moves.', style: muted),
         for (final w
             in [...ins.weaknesses]..sort(
               (a, b) =>
@@ -432,8 +436,7 @@ class WeaknessTile extends StatelessWidget {
             ),
             Text(
               '${w.occurrences} of ${w.sample} moves ($rate) in '
-              '${plural(w.games, 'game')} · your rate in other moves $base '
-              '(the line)',
+              '${plural(w.games, 'game')} · other moves $base',
               style: small,
             ),
           ],
@@ -538,7 +541,7 @@ class LearningSection extends StatelessWidget {
     return InsightsSection(
       title: 'Learning points across games',
       about:
-          'From ${ins.reviewedGames} reviewed game(s). Marked recurring only '
+          'From ${plural(ins.reviewedGames, 'reviewed game')}. Marked recurring only '
           'when seen in $minGamesForPattern+ games out of '
           '$minGamesForInsights+ reviewed.',
       children: [

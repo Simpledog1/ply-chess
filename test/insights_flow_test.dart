@@ -332,14 +332,14 @@ void main() {
       final card = find.byType(PositionCard).first;
       await tester.ensureVisible(card);
       await tester.pumpAndSettle();
-      expect(find.text('Practice'), findsNothing);
+      expect(find.text('Practise'), findsNothing);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(tester.getCenter(card));
       await tester.pump();
       expect(find.text('Review'), findsOneWidget);
-      await tester.tap(find.text('Practice'));
+      await tester.tap(find.text('Practise'));
       await tester.pumpAndSettle();
       expect(find.byType(HabitDrillScreen), findsOneWidget);
       expect(find.textContaining('Position 1 of 1'), findsOneWidget);

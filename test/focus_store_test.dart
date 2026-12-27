@@ -106,10 +106,7 @@ void main() {
       ];
       final p = focusProgress(f, games);
       expect(p.state, FocusState.improved);
-      expect(
-        p.line,
-        'Releasing tension early: 34% → 18% over 9 new games · 2 drills done',
-      );
+      expect(p.line, 'Over 9 new games · 2 drills done');
       final done = await store.refresh(games);
       expect(done!.state, FocusState.improved);
       expect(store.active!.status, FocusStatus.improved);
