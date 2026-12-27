@@ -68,6 +68,7 @@ class HabitDrill extends ChangeNotifier {
     this.evaluate,
     this.cancelSearch,
     this.blunders,
+    this.mistakes = false,
     this.onComplete,
     this.sound,
     this.fetch,
@@ -85,6 +86,10 @@ class HabitDrill extends ChangeNotifier {
   /// Stops the engine's current search (called when a check is abandoned).
   final VoidCallback? cancelSearch;
   final BlunderStore? blunders;
+
+  /// The positions are mistakes from a game ("Learn from your mistakes"), not
+  /// habit positions: missed ones join the player's blunders.
+  final bool mistakes;
 
   /// Called once, when the last position has been answered or skipped.
   final VoidCallback? onComplete;
@@ -382,7 +387,7 @@ class HabitDrill extends ChangeNotifier {
     outcomes[index] = DrillMark.missed;
     if (_wrongHere++ == 0) {
       wrong++;
-      blunders?.addHabit(item);
+      mistakes ? blunders?.addMistake(item) : blunders?.addHabit(item);
     }
     if (move != null && demo == null && pv.isEmpty && fetch != null) {
       unawaited(_fetchDemo(move, feedbackId));
@@ -415,7 +420,8 @@ class HabitDrill extends ChangeNotifier {
     _fail(null, null, 'Here is a better move.', const [], item.comparison);
   }
 
-  String get _blunderId => item.blunderId;
+  String get _blunderId =>
+      mistakes ? BlunderStore.mistakeId(item) : item.blunderId;
 
   /// Back to the start of this position, dropping any check in progress.
   void reset() {

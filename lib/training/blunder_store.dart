@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:dartchess/dartchess.dart' show Move, NormalMove, Position, Role;
+import 'package:dartchess/dartchess.dart'
+    show Chess, Move, NormalMove, Position, Role, Setup;
 import 'package:flutter/foundation.dart';
 
 import '../analysis/review.dart';
@@ -233,27 +234,49 @@ class BlunderStore extends ChangeNotifier {
   }
 
   /// Keeps a position the player failed in a habit drill, to come back until
-  /// it sticks. A position already kept starts over. Nothing is kept for a
-  /// first move (a puzzle needs the opponent's move before it).
-  Future<void> addHabit(HabitPosition p) async {
+  /// it sticks. A position already kept starts over.
+  Future<void> addHabit(HabitPosition p) =>
+      _keep(p.blunderId, p, p.bestUci, p.toMeta());
+
+  /// Keeps a position the player got wrong in "Learn from your mistakes" with
+  /// the other blunders from their games ([addFrom] uses the same id, so a
+  /// position is never kept twice). One already kept starts over.
+  Future<void> addMistake(HabitPosition p) {
+    final pos = Chess.fromSetup(Setup.parseFen(p.fen));
+    return _keep(
+      mistakeId(p),
+      p,
+      standardUci(pos, Move.parse(p.bestUci)!),
+      null,
+    );
+  }
+
+  static String mistakeId(HabitPosition p) => 'own:${p.fen}';
+
+  /// Nothing is kept for a first move: a puzzle needs the opponent's move
+  /// before it.
+  Future<void> _keep(
+    String id,
+    HabitPosition p,
+    String best,
+    Map<String, dynamic>? habit,
+  ) async {
     final prev = p.prevFen, prevUci = p.prevUci;
     if (prev == null || prevUci == null) return;
-    final id = p.blunderId;
-    final old = _items[id];
-    if (old != null) return record(id, firstTry: false);
+    if (_items.containsKey(id)) return record(id, firstTry: false);
     _items[id] = Blunder(
       Puzzle(
         id: id,
         source: 'own',
         fen: prev,
-        moves: [prevUci, p.bestUci],
+        moves: [prevUci, best],
         rating: 0,
         themes: const [],
         importedAt: _now(),
       ),
       p.playedSan,
       due: _now(),
-      habit: p.toMeta(),
+      habit: habit,
     );
     await save();
   }

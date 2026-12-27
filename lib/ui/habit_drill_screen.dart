@@ -19,8 +19,8 @@ import 'services.dart';
 /// engine grades quiet answers when it is free; during a bulk review or when
 /// it cannot start, only the engine's best move passes.
 ///
-/// [review] is the mistake review of one analysed game: the better move is
-/// shown right after a miss, and the practice queue is left as it is.
+/// [review] is the mistake review of one analysed game: a missed position joins
+/// the player's blunders.
 Future<void> openHabitDrill(
   BuildContext context,
   List<HabitPosition> items, {
@@ -48,7 +48,8 @@ Future<void> openHabitDrill(
         : null,
     fetch: free ? s.refuter : null,
     cancelSearch: s.engine.stop,
-    blunders: review ? null : s.training.blunders,
+    blunders: s.training.blunders,
+    mistakes: review,
     thinkSeconds: s.settings.thinkSeconds,
     sound: (x, {after}) => unawaited(s.sound?.play(x, after: after)),
     onComplete: () {
@@ -61,7 +62,6 @@ Future<void> openHabitDrill(
       builder: (ctx) => HabitDrillScreen(
         drill,
         title: review ? 'Learn from your mistakes' : 'Habit drill',
-        revealMissed: review,
         showCoordinates: s.settings.showCoordinates,
         demonstrate: s.settings.demonstrateWrong,
         onAnalyse: (item) => _analyse(ctx, s, item),
@@ -118,15 +118,11 @@ class HabitDrillScreen extends StatefulWidget {
     this.onAnalyse,
     this.onThinkSeconds,
     this.title = 'Habit drill',
-    this.revealMissed = false,
     super.key,
   });
   final HabitDrill drill;
   final String title;
 
-  /// Name the better move right after a miss, instead of keeping it for when
-  /// the player gives up.
-  final bool revealMissed;
   final bool showCoordinates;
 
   /// Play a wrong move's punishment by itself; when false a "Why?" button
@@ -556,11 +552,7 @@ class _Panel extends StatelessWidget {
     final answered = d.state == DrillState.answered;
     final asking = d.state == DrillState.asking || d.checking;
     // Missed and the answer still to be found.
-    final missed =
-        answered &&
-        !d.passed &&
-        d.feedback != MoveFeedback.solution &&
-        !s.widget.revealMissed;
+    final missed = answered && !d.passed && d.feedback != MoveFeedback.solution;
     final analyse = s.widget.onAnalyse;
     Widget hint(VoidCallback? onPressed, String label) => Tooltip(
       message: 'First the piece, then the move. Costs first-try credit.',
@@ -701,12 +693,8 @@ class _FeedbackCard extends StatelessWidget {
         ? Icons.lightbulb
         : Icons.cancel;
     // The engine's move stays secret after a miss until the player solves the
-    // position or gives up, unless this screen tells it at once.
-    final revealed =
-        d.passed ||
-        d.feedback == MoveFeedback.solution ||
-        (s.widget.revealMissed && !retry);
-    final tellBetter = s.widget.revealMissed && !d.passed;
+    // position or gives up.
+    final revealed = d.passed || d.feedback == MoveFeedback.solution;
     final demo = d.demo;
     final playing = s._player != null;
     final mine = d.shownUci;
@@ -735,30 +723,13 @@ class _FeedbackCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(d.reason!, style: theme.textTheme.bodyMedium),
             ],
-            if (tellBetter) ...[
-              const SizedBox(height: 6),
-              Text(
-                'The better move was ${d.item.bestSan}.',
-                style: theme.textTheme.titleSmall,
-              ),
-            ],
-            if (!retry && (demo != null || tellBetter)) ...[
+            if (!retry && demo != null) ...[
               const SizedBox(height: 10),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  // A given-up position already plays it, with Replay.
-                  if (tellBetter && d.feedback != MoveFeedback.solution)
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        final better = d.best;
-                        if (better != null) s._start(better);
-                      },
-                      icon: const Icon(Icons.lightbulb_outline, size: 18),
-                      label: const Text('Show better move'),
-                    ),
-                  if (demo != null && !demo.good)
+                  if (!demo.good)
                     OutlinedButton.icon(
                       onPressed: () => s._start(demo),
                       icon: Icon(
@@ -769,13 +740,13 @@ class _FeedbackCard extends StatelessWidget {
                         s.widget.demonstrate ? 'Replay refutation' : 'Why?',
                       ),
                     ),
-                  if (demo != null && demo.good && d.passed)
+                  if (demo.good && d.passed)
                     OutlinedButton.icon(
                       onPressed: () => s._start(demo),
                       icon: const Icon(Icons.play_arrow, size: 18),
                       label: const Text('See follow-up'),
                     ),
-                  if (demo != null && d.feedback == MoveFeedback.solution)
+                  if (d.feedback == MoveFeedback.solution)
                     OutlinedButton.icon(
                       onPressed: () => s._start(demo),
                       icon: const Icon(Icons.replay, size: 18),
