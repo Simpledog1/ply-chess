@@ -9,14 +9,14 @@ import '../analysis/insights.dart';
 import '../analysis/insights_controller.dart' show sharedInsightsCache;
 import '../analysis/review.dart';
 import '../storage/game_store.dart';
-import '../theme/ply_data_viz.dart' show chartColor;
+import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/blunder_store.dart';
 import '../training/focus_store.dart';
 import '../training/today.dart';
 import '../training/training_controller.dart';
-import 'board/chess_board.dart';
 import 'insights_actions.dart';
+import 'insights_charts.dart' show BoardAction, MiniBoard;
 import 'insights_focus.dart' show RateBars, focusStat;
 import 'insights_parts.dart';
 import 'insights_setup.dart';
@@ -24,6 +24,9 @@ import 'services.dart';
 
 /// Positions in Today's habit drill.
 const todayDrillPositions = 5;
+
+/// Content at least this wide gets two columns.
+const _twoColumns = 900.0;
 
 /// The first screen: the last game, the habit to work on and what to train
 /// today.
@@ -54,40 +57,62 @@ class TodayScreen extends StatelessWidget {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Today',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        // Wide windows have it in the rail.
-                        if (MediaQuery.sizeOf(context).width < desktopWidth)
-                          IconButton(
-                            tooltip: 'Settings',
-                            onPressed: () => s.go(settingsTab),
-                            icon: const Icon(Icons.settings_outlined),
-                          ),
+                constraints: const BoxConstraints(maxWidth: 1240),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final wide = box.maxWidth >= _twoColumns;
+                    final games = [
+                      if (game != null)
+                        _LatestGame(game)
+                      else if (s.bulk != null)
+                        const InsightsSetupCard(title: 'Get your games')
+                      else
+                        const _NoGames(),
+                      if (game != null && ins != null) ...[
+                        gap,
+                        _FocusCard(ins),
                       ],
-                    ),
-                    gap,
-                    if (game != null)
-                      _LatestGame(game)
-                    else if (s.bulk != null)
-                      const InsightsSetupCard(title: 'Get your games')
-                    else
-                      const _NoGames(),
-                    if (game != null && ins != null) ...[gap, _FocusCard(ins)],
-                    gap,
-                    _TrainingQueue(ins),
-                  ],
+                    ];
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Today',
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            // Wide windows have it in the rail.
+                            if (MediaQuery.sizeOf(context).width < desktopWidth)
+                              IconButton(
+                                tooltip: 'Settings',
+                                onPressed: () => s.go(settingsTab),
+                                icon: const Icon(Icons.settings_outlined),
+                              ),
+                          ],
+                        ),
+                        gap,
+                        if (wide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 3, child: Column(children: games)),
+                              const SizedBox(width: Space.md),
+                              Expanded(flex: 2, child: _TrainingQueue(ins)),
+                            ],
+                          )
+                        else ...[
+                          ...games,
+                          gap,
+                          _TrainingQueue(ins),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -155,9 +180,9 @@ class _LatestGame extends StatelessWidget {
           ]);
     final accuracy = a == null ? null : summarize(a.reviews, me!).accuracy;
     final focus = s.focus?.active;
-    final opponent = me == null
-        ? null
-        : game.headers[me == Side.white ? 'Black' : 'White'];
+    final opponent = game.opponent;
+    // The board shows the first key moment, or how the game ended.
+    final ply = moments.isEmpty ? game.game.length : moments.first.ply;
     final (result, color) = switch (game.myResult) {
       'win' => ('Won', classColor(MoveClass.best)),
       'loss' => ('Lost', classColor(MoveClass.blunder)),
@@ -180,16 +205,21 @@ class _LatestGame extends StatelessWidget {
       children: [
         Row(
           children: [
-            SizedBox.square(
-              dimension: 112,
-              child: IgnorePointer(
-                child: ExcludeSemantics(
-                  child: ChessBoard(
-                    position: game.game.positionAt(
-                      moments.isEmpty ? game.game.length : moments.first.ply,
+            // The button beside it does the same for the keyboard.
+            ExcludeSemantics(
+              child: HoverRegion(
+                builder: (context, hovered) => MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => s.review(game),
+                    child: MiniBoard(
+                      position: game.game.positionAt(ply),
+                      orientation: me ?? Side.white,
+                      size: 128,
+                      lastMove: game.game.lastMoveAt(ply),
+                      active: hovered,
+                      actions: const [BoardAction('Review')],
                     ),
-                    orientation: me ?? Side.white,
-                    showCoordinates: false,
                   ),
                 ),
               ),
@@ -200,9 +230,7 @@ class _LatestGame extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    opponent == null || opponent == '?'
-                        ? game.title
-                        : 'vs. $opponent',
+                    opponent == null ? game.title : 'vs. $opponent',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleLarge,
@@ -300,7 +328,7 @@ class _FocusCard extends StatelessWidget {
           ),
           if (!enough) ...[
             const SizedBox(height: Space.sm),
-            FlatBar(
+            PlyComparisonBar(
               fraction: ins.reviewedGames / minGamesForInsights,
               color: chartColor(context),
             ),
@@ -321,18 +349,22 @@ class _FocusCard extends StatelessWidget {
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: Space.md),
-        RateBars(labelWidth: 96, [
-          if (active == null)
-            ('All games', stat.rate, p.muted)
-          else
-            ('When pinned', active.baselineRate, p.muted),
-          if (recent.exposed > 0)
-            (
-              'Last ${plural(recent.games, 'game')}',
-              recent.hits / recent.exposed,
-              chartColor(context),
-            ),
-        ]),
+        RateBars(
+          labelWidth: 96,
+          reference: stat.compN == 0 ? null : stat.compRate,
+          [
+            if (active == null)
+              ('All games', stat.rate, p.muted)
+            else
+              ('When pinned', active.baselineRate, p.muted),
+            if (recent.exposed > 0)
+              (
+                'Last ${plural(recent.games, 'game')}',
+                recent.hits / recent.exposed,
+                chartColor(context),
+              ),
+          ],
+        ),
         const SizedBox(height: Space.xs),
         Text(
           recent.exposed == 0
@@ -513,7 +545,10 @@ class _Task extends StatelessWidget {
                     Text(detail, style: _muted(context)),
                     if (progress != null) ...[
                       const SizedBox(height: Space.sm),
-                      FlatBar(fraction: progress!, color: chartColor(context)),
+                      PlyComparisonBar(
+                        fraction: progress!,
+                        color: chartColor(context),
+                      ),
                     ],
                   ],
                 ),

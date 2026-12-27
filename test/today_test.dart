@@ -221,6 +221,20 @@ void main() {
       expect(find.text('Latest game'), findsOneWidget);
     });
 
+    testWidgets('two columns when wide, one when narrow', (tester) async {
+      await open(tester, games: tenGames, collection: true);
+      Offset at(String title) => tester.getTopLeft(find.text(title));
+      const focus = 'Suggested habit to work on', queue = 'Today\'s training';
+      expect(at(queue).dy, closeTo(at('Latest game').dy, 4));
+      expect(at(queue).dx, greaterThan(at('Latest game').dx + 300));
+      expect(at(focus).dx, at('Latest game').dx);
+      tester.view.physicalSize = const Size(800, 1000);
+      await rest(tester);
+      expect(at(queue).dx, at('Latest game').dx);
+      expect(at(queue).dy, greaterThan(at(focus).dy));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a game not analysed yet is analysed when opened', (
       tester,
     ) async {

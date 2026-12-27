@@ -95,59 +95,5 @@ class StatBlock extends StatelessWidget {
   }
 }
 
-/// A thin bar from 0 to 1 with an optional marker line (a reference rate).
-class FlatBar extends StatelessWidget {
-  const FlatBar({
-    super.key,
-    required this.fraction,
-    required this.color,
-    this.marker,
-    this.height = 6,
-  });
-  final double fraction;
-  final Color color;
-
-  /// Position (0–1) of a reference line, e.g. your rate elsewhere.
-  final double? marker;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = PlyPalette.of(context);
-    return LayoutBuilder(
-      builder: (context, c) => SizedBox(
-        height: height,
-        width: c.maxWidth,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: p.raised,
-                  borderRadius: BorderRadius.circular(controlRadius),
-                ),
-              ),
-            ),
-            Container(
-              width: c.maxWidth * fraction.clamp(0, 1),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(controlRadius),
-              ),
-            ),
-            if (marker != null)
-              Positioned(
-                left: (c.maxWidth - 2) * marker!.clamp(0, 1),
-                top: 0,
-                bottom: 0,
-                child: Container(width: 2, color: p.text),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Text style with tabular figures, for numbers that must line up.
 TextStyle? tabular(TextStyle? s) => s?.copyWith(fontFeatures: tabularFigures);
