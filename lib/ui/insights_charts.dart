@@ -3,96 +3,26 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import 'board/chess_board.dart';
 
-/// The chart colour: the board's slate blue, so it never reads as a move
-/// rating.
-Color chartColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? BoardColors.light
-    : BoardColors.dark;
-
-/// A ring of parts of [total], with [center] in the middle.
-class Ring extends StatelessWidget {
-  const Ring({
-    super.key,
-    required this.parts,
-    required this.total,
-    required this.center,
-    this.size = 96,
-  });
-
-  final List<(double, Color)> parts;
-  final double total;
-  final Widget center;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: CustomPaint(
-      painter: _RingPainter(parts, total, PlyPalette.of(context).raised),
-      child: Center(child: center),
-    ),
-  );
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.parts, this.total, this.track);
-  final List<(double, Color)> parts;
-  final double total;
-  final Color track;
-
-  static const _width = 9.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(_width / 2);
-    Paint stroke(Color c) => Paint()
-      ..color = c
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _width;
-    canvas.drawArc(rect, 0, math.pi * 2, false, stroke(track));
-    if (total <= 0) return;
-    final shown = [
-      for (final part in parts)
-        if (part.$1 > 0) part,
-    ];
-    // Separate parts get a small gap; a single part keeps round ends.
-    final gap = shown.length > 1 ? 3 / (rect.width / 2) : 0.0;
-    var start = -math.pi / 2;
-    for (final (value, color) in shown) {
-      final sweep = math.pi * 2 * (value / total).clamp(0, 1);
-      final paint = stroke(color);
-      if (parts.length == 1) paint.strokeCap = StrokeCap.round;
-      canvas.drawArc(
-        rect,
-        start + gap / 2,
-        math.max(0.0, sweep - gap),
-        false,
-        paint,
-      );
-      start += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.total != total || old.track != track || '${old.parts}' != '$parts';
-}
-
-/// Accuracy game by game, oldest first: gridlines, a filled line and a
-/// tooltip on every game.
+/// Accuracy game by game, oldest first: a smooth line, the latest value in a
+/// pill beside it, and the game under the pointer.
 class TrendChart extends StatelessWidget {
   const TrendChart(this.points, {super.key});
-  final List<(DateTime, double)> points;
+
+  /// (date, accuracy, opponent) of each game.
+  final List<(DateTime, double, String?)> points;
 
   static const _months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
-  static const _left = 34.0, _top = 20.0, _bottom = 8.0, _height = 150.0;
+  static const _height = 172.0;
+
+  /// The right side is kept free for the latest value.
+  static const _insets = EdgeInsets.fromLTRB(40, 12, 62, 8);
 
   String _date(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 
@@ -100,90 +30,93 @@ class TrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
-    final label = theme.textTheme.labelSmall!.copyWith(
-      color: p.muted,
-      fontFeatures: tabularFigures,
-    );
+    final label = theme.textTheme.labelSmall!.copyWith(color: p.muted);
     final values = [for (final t in points) t.$2];
     // Round bounds, so the gridlines read as whole tens.
     final lo = math.max(0, ((values.reduce(math.min) - 5) / 10).floor() * 10);
     final hi = math.min(100, ((values.reduce(math.max) + 2) / 10).ceil() * 10);
+    double part(num v) => (v - lo) / (hi - lo);
+    double y(num v) =>
+        _insets.top + (_height - _insets.vertical) * (1 - part(v));
+    final grid = [lo, (lo + hi) / 2, hi];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
           height: _height,
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final width = c.maxWidth - _left - 8;
-              double x(int i) => _left + width * i / (values.length - 1);
-              double y(double v) =>
-                  _top +
-                  (_height - _top - _bottom) * (1 - (v - lo) / (hi - lo));
-              final at = [
-                for (var i = 0; i < values.length; i++)
-                  Offset(x(i), y(values[i])),
-              ];
-              final slot = width / (values.length - 1);
-              return Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _TrendPainter(
-                        at,
-                        grid: [
-                          for (final v in [lo, (lo + hi) / 2, hi])
-                            y(v.toDouble()),
-                        ],
-                        left: _left,
-                        floor: _height - _bottom,
-                        color: chartColor(context),
-                        line: p.line,
-                        surface: p.panel,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: PlySparklineChart(
+                  values: [for (final v in values) part(v)],
+                  semanticLabel:
+                      'Accuracy over ${points.length} games, latest '
+                      '${values.last.toStringAsFixed(1)}%',
+                  grid: [for (final v in grid) part(v)],
+                  // Dots would merge into a band past a few dozen games.
+                  markers: [
+                    for (var i = 0; i < values.length; i++)
+                      if (values.length <= 40 || i == values.length - 1)
+                        (i, chartColor(context)),
+                  ],
+                  insets: _insets,
+                  tooltip: (i) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${values[i].toStringAsFixed(1)}%',
+                        style: theme.textTheme.labelLarge,
                       ),
-                    ),
+                      Text(
+                        [
+                          _date(points[i].$1),
+                          if (points[i].$3 != null) 'vs. ${points[i].$3}',
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: label,
+                      ),
+                    ],
                   ),
-                  for (final v in [lo, (lo + hi) / 2, hi])
-                    Positioned(
-                      left: 0,
-                      top: y(v.toDouble()) - 7,
-                      child: Text('${v.round()}%', style: label),
+                ),
+              ),
+              for (final v in grid)
+                Positioned(
+                  left: 0,
+                  top: y(v) - 7,
+                  child: IgnorePointer(
+                    child: Text('${v.round()}%', style: label),
+                  ),
+                ),
+              Positioned(
+                right: 0,
+                top: (y(values.last) - 11).clamp(0, _height - 22),
+                child: IgnorePointer(
+                  child: Container(
+                    key: const ValueKey('latest accuracy'),
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: p.raised,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(color: p.line),
                     ),
-                  // The latest game is labelled on the chart.
-                  Positioned(
-                    right: 0,
-                    top: math.max(0, at.last.dy - 20),
                     child: Text(
                       '${values.last.toStringAsFixed(1)}%',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontFeatures: tabularFigures,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  for (var i = 0; i < at.length; i++)
-                    Positioned(
-                      left: at[i].dx - slot / 2,
-                      width: slot,
-                      top: 0,
-                      bottom: 0,
-                      child: Tooltip(
-                        textStyle: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onInverseSurface,
-                          fontFeatures: tabularFigures,
-                        ),
-                        message:
-                            '${_date(points[i].$1)} · '
-                            '${values[i].toStringAsFixed(1)}%',
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                ],
-              );
-            },
+                ),
+              ),
+            ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(left: _left),
+          padding: EdgeInsets.only(left: _insets.left, right: _insets.right),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -197,55 +130,112 @@ class TrendChart extends StatelessWidget {
   }
 }
 
-class _TrendPainter extends CustomPainter {
-  _TrendPainter(
-    this.at, {
-    required this.grid,
-    required this.left,
-    required this.floor,
-    required this.color,
-    required this.line,
-    required this.surface,
+/// A small, framed, read-only board. While [active] it lifts off the page and
+/// shows [actions] along its foot.
+class MiniBoard extends StatelessWidget {
+  const MiniBoard({
+    super.key,
+    required this.position,
+    required this.orientation,
+    required this.size,
+    this.lastMove,
+    this.active = false,
+    this.actions = const [],
   });
-  final List<Offset> at;
-  final List<double> grid;
-  final double left, floor;
-  final Color color, line, surface;
+
+  final Position position;
+  final Side orientation;
+  final double size;
+
+  /// The move that led to [position]; never the one to find.
+  final (Square, Square)? lastMove;
+  final bool active;
+  final List<Widget> actions;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    for (final y in grid) {
-      canvas.drawLine(
-        Offset(left, y),
-        Offset(size.width, y),
-        Paint()..color = line,
-      );
-    }
-    final path = Path()..addPolygon(at, false);
-    canvas.drawPath(
-      Path.from(path)
-        ..lineTo(at.last.dx, floor)
-        ..lineTo(at.first.dx, floor)
-        ..close(),
-      Paint()..color = color.withValues(alpha: 0.10),
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    // The board keeps to whole physical pixels per square; so does its frame.
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final side = (size * dpr / 8).floor() * 8 / dpr;
+    return Container(
+      width: side,
+      height: side,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(controlRadius),
+        boxShadow: [
+          if (active)
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(controlRadius),
+        border: Border.all(
+          color: active ? Theme.of(context).colorScheme.primary : p.line,
+        ),
+      ),
+      child: Stack(
+        children: [
+          IgnorePointer(
+            child: ChessBoard(
+              position: position,
+              orientation: orientation,
+              lastMove: lastMove,
+              showCoordinates: false,
+            ),
+          ),
+          if (active)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 6,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: Space.xs,
+                children: actions,
+              ),
+            ),
+        ],
+      ),
     );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeJoin = StrokeJoin.round,
-    );
-    // Dots would merge into a band past a few dozen games.
-    for (final o in at.length <= 40 ? at : [at.last]) {
-      canvas.drawCircle(o, 6, Paint()..color = surface);
-      canvas.drawCircle(o, 4, Paint()..color = color);
-    }
   }
+}
+
+/// A small label on a hovered [MiniBoard]; without [onTap] the board's own
+/// tap does it.
+class BoardAction extends StatelessWidget {
+  const BoardAction(this.label, {super.key, this.onTap});
+  final String label;
+  final VoidCallback? onTap;
 
   @override
-  bool shouldRepaint(_TrendPainter old) => true;
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final own = onTap != null;
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 3),
+      decoration: BoxDecoration(
+        color: own ? p.raised : scheme.primary,
+        borderRadius: BorderRadius.circular(controlRadius),
+        border: Border.all(color: own ? p.edge : scheme.primary),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: own ? p.text : scheme.onPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+    return own
+        ? GestureDetector(onTap: onTap, child: pill)
+        : IgnorePointer(child: pill);
+  }
 }
 
 /// A small board of a saved or missed position, with a caption.
@@ -256,7 +246,9 @@ class PositionCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.lastMove,
     this.badge,
+    this.onPractice,
     this.onRemove,
   });
 
@@ -264,7 +256,15 @@ class PositionCard extends StatelessWidget {
   final Position? position;
   final String title;
   final String subtitle;
+
+  /// Opens the game at this position.
   final VoidCallback onTap;
+
+  /// The move that led here.
+  final (Square, Square)? lastMove;
+
+  /// Drills this position alone.
+  final VoidCallback? onPractice;
   final Widget? badge;
   final VoidCallback? onRemove;
 
@@ -276,57 +276,64 @@ class PositionCard extends StatelessWidget {
     final p = PlyPalette.of(context);
     return SizedBox(
       width: _size + Space.md,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(panelRadius),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox.square(
-                  dimension: _size,
-                  child: position == null
-                      ? Icon(Icons.broken_image_outlined, color: p.muted)
-                      : IgnorePointer(
-                          child: ChessBoard(
+      child: HoverRegion(
+        builder: (context, hovered) => Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(panelRadius),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox.square(
+                    dimension: _size,
+                    child: position == null
+                        ? Icon(Icons.broken_image_outlined, color: p.muted)
+                        : MiniBoard(
                             position: position!,
                             orientation: position!.turn,
-                            showCoordinates: false,
+                            size: _size,
+                            lastMove: lastMove,
+                            active: hovered,
+                            actions: [
+                              const BoardAction('Review'),
+                              if (onPractice != null)
+                                BoardAction('Practice', onTap: onPractice),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      if (badge != null) ...[badge!, const SizedBox(width: 6)],
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      if (onRemove != null)
+                        InkWell(
+                          onTap: onRemove,
+                          child: Tooltip(
+                            message: 'Remove',
+                            child: Icon(Icons.close, size: 16, color: p.muted),
                           ),
                         ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    if (badge != null) ...[badge!, const SizedBox(width: 6)],
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                    ),
-                    if (onRemove != null)
-                      InkWell(
-                        onTap: onRemove,
-                        child: Tooltip(
-                          message: 'Remove',
-                          child: Icon(Icons.close, size: 16, color: p.muted),
-                        ),
-                      ),
-                  ],
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
-                ),
-              ],
+                    ],
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -4,11 +4,11 @@ import '../analysis/habit_copy.dart';
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
 import '../analysis/review.dart' show MoveClass;
+import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/focus_store.dart';
 import '../training/remediation.dart';
 import 'insights_actions.dart';
-import 'insights_charts.dart';
 import 'insights_parts.dart';
 
 /// The pinned habit as it stands now or, with none pinned, the one to
@@ -79,7 +79,7 @@ class FocusHero extends StatelessWidget {
           style: tabular(theme.textTheme.titleMedium),
         ),
         const SizedBox(height: Space.sm),
-        FlatBar(
+        PlyComparisonBar(
           fraction: ins.reviewedGames / minGamesForInsights,
           color: chartColor(context),
         ),
@@ -162,7 +162,7 @@ class FocusHero extends StatelessWidget {
           Text(habitRateLine(s), style: tabular(muted)),
           if (active != null) ...[
             const SizedBox(height: Space.md),
-            _BeforeAfter(focus: active, progress: progress),
+            _BeforeAfter(focus: active, progress: progress, stat: s),
           ],
           const SizedBox(height: Space.md),
           Wrap(
@@ -199,10 +199,14 @@ class FocusHero extends StatelessWidget {
 final _noFocus = ChangeNotifier();
 
 /// Rates compared as bars on one scale, each with its name and percentage.
+/// The last row says how far it has moved from the first.
 class RateBars extends StatelessWidget {
-  const RateBars(this.rows, {super.key, this.labelWidth = 44});
+  const RateBars(this.rows, {super.key, this.labelWidth = 44, this.reference});
   final List<(String label, double rate, Color color)> rows;
   final double labelWidth;
+
+  /// Your rate in other moves, marked on every bar.
+  final double? reference;
 
   @override
   Widget build(BuildContext context) {
@@ -210,8 +214,8 @@ class RateBars extends StatelessWidget {
       Theme.of(context).textTheme.bodySmall
           ?.copyWith(color: PlyPalette.of(context).muted),
     );
-    final top = rows.fold(0.05, (m, r) => r.$2 > m ? r.$2 : m);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (i, (label, rate, color)) in rows.indexed)
           Padding(
@@ -223,7 +227,11 @@ class RateBars extends StatelessWidget {
                   child: Text(label, style: muted),
                 ),
                 Expanded(
-                  child: FlatBar(fraction: rate / top, color: color),
+                  child: PlyComparisonBar(
+                    fraction: rate,
+                    marker: reference,
+                    color: color,
+                  ),
                 ),
                 SizedBox(
                   width: 44,
@@ -233,7 +241,25 @@ class RateBars extends StatelessWidget {
                     style: muted,
                   ),
                 ),
+                if (rows.length > 1)
+                  SizedBox(
+                    width: 62,
+                    child: i == rows.length - 1
+                        ? Align(
+                            alignment: Alignment.centerRight,
+                            child: PlyDeltaBadge(from: rows.first.$2, to: rate),
+                          )
+                        : null,
+                  ),
               ],
+            ),
+          ),
+        if (reference != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Text(
+              'The line is your rate in other moves (${pct(reference!)}).',
+              style: muted,
             ),
           ),
       ],
@@ -243,9 +269,14 @@ class RateBars extends StatelessWidget {
 
 /// The rate when the focus began against the rate now.
 class _BeforeAfter extends StatelessWidget {
-  const _BeforeAfter({required this.focus, required this.progress});
+  const _BeforeAfter({
+    required this.focus,
+    required this.progress,
+    required this.stat,
+  });
   final Focus focus;
   final FocusProgress? progress;
+  final HabitStat stat;
 
   @override
   Widget build(BuildContext context) {
@@ -258,7 +289,7 @@ class _BeforeAfter extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RateBars([
+        RateBars(reference: stat.compN == 0 ? null : stat.compRate, [
           ('Before', focus.baselineRate, p.muted),
           if (now != null) ('Now', now, chartColor(context)),
         ]),

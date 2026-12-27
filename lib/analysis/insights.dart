@@ -122,8 +122,9 @@ class Insights {
   final int reviewedGames;
   final List<MyMove> moves;
 
-  /// (game date, the user's accuracy in that game), oldest first.
-  final List<(DateTime, double)> trend;
+  /// (game date, the user's accuracy in that game, the opponent), oldest
+  /// first.
+  final List<(DateTime, double, String?)> trend;
   final Map<Phase, double?> phaseAccuracy;
   final Map<Phase, int> phaseMoves;
   final List<WeaknessStat> weaknesses;
@@ -185,7 +186,7 @@ class Insights {
     ]..sort((a, b) => a.date.compareTo(b.date));
 
     final moves = <MyMove>[];
-    final trend = <(DateTime, double)>[];
+    final trend = <(DateTime, double, String?)>[];
     final results = <String, int>{'win': 0, 'loss': 0, 'draw': 0};
     final lessonCounts = <LessonKind, (int, int)>{};
     final lessonGames = <LessonKind, Set<String>>{};
@@ -211,7 +212,7 @@ class Insights {
         lessonCounts[l.kind] = (n + 1, seen.add(g.id) ? games + 1 : games);
       }
       final acc = summarize(rs, g.myColor!).accuracy;
-      if (acc != null) trend.add((g.date, acc));
+      if (acc != null) trend.add((g.date, acc, g.opponent));
       final res = g.myResult;
       if (res != null) results[res] = results[res]! + 1;
       byColour[g.myColor!]!.add(res, acc);

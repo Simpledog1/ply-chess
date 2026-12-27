@@ -4,11 +4,14 @@ import 'dart:io';
 import 'dart:ui' show ImageByteFormat;
 
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/analysis/eval.dart';
 import 'package:ply/analysis/habits.dart';
 import 'package:ply/analysis/openings.dart';
+import 'package:ply/analysis/review.dart';
 import 'package:ply/chess/chess_game.dart';
 import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
@@ -62,6 +65,30 @@ SavedGame reflexGame(int i) {
       g,
       [30, -50, -50, -50, -50, -50, -50, -50, -50],
       best: {0: 'b1d2'},
+    ),
+  );
+}
+
+/// A game where White has mate in one on move 4 and plays 4. d3.
+SavedGame missedMate(int i) {
+  final g = ChessGame.fromPgn('1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. d3 Nxh5 *');
+  PositionAnalysis at(Eval e, String? best) =>
+      PositionAnalysis(eval: e, depth: 12, bestMove: best);
+  return SavedGame(
+    id: 'm$i',
+    pgn: g.toPgn(),
+    addedAt: DateTime(2026, 12, 3, 0, i),
+    myColor: Side.white,
+    review: GameReview(
+      depth: 12,
+      engine: 't',
+      moves: [for (final p in g.plies) p.uci],
+      positions: [
+        for (final p in g.plies.take(6)) at(const Eval.cp(20), p.uci),
+        at(const Eval.mate(1, whiteMates: true), 'h5f7'),
+        at(const Eval.cp(-900), 'f6h5'),
+        at(const Eval.cp(-900), 'g1f3'),
+      ],
     ),
   );
 }
@@ -273,6 +300,49 @@ void main() {
       expect(h.focus.active, isNull);
       // A habit set aside is not suggested again; the rows still offer it.
       expect(find.textContaining('Pick a habit below'), findsOneWidget);
+    });
+
+    testWidgets('missed tactics show six, then all, with the move before', (
+      tester,
+    ) async {
+      await open(tester, games: [for (var i = 0; i < 9; i++) missedMate(i)]);
+      final cards = find.byType(PositionCard);
+      expect(cards, findsNWidgets(6));
+      // One row: every card at the same height.
+      expect({
+        for (var i = 0; i < 6; i++) tester.getTopLeft(cards.at(i)).dy,
+      }, hasLength(1));
+      // The opponent's 3... Nf6 is marked, not the mate that was there.
+      final (from, to) = tester.widget<PositionCard>(cards.first).lastMove!;
+      expect((from.name, to.name), ('g8', 'f6'));
+      await tester.ensureVisible(find.text('View all (9)'));
+      await tester.tap(find.text('View all (9)'));
+      await tester.pumpAndSettle();
+      expect(cards, findsNWidgets(9));
+      await tester.ensureVisible(find.text('Show fewer'));
+      await tester.tap(find.text('Show fewer'));
+      await tester.pumpAndSettle();
+      expect(cards, findsNWidgets(6));
+    });
+
+    testWidgets('a hovered missed tactic can be practised on its own', (
+      tester,
+    ) async {
+      await open(tester, games: [for (var i = 0; i < 2; i++) missedMate(i)]);
+      final card = find.byType(PositionCard).first;
+      await tester.ensureVisible(card);
+      await tester.pumpAndSettle();
+      expect(find.text('Practice'), findsNothing);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(card));
+      await tester.pump();
+      expect(find.text('Review'), findsOneWidget);
+      await tester.tap(find.text('Practice'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HabitDrillScreen), findsOneWidget);
+      expect(find.textContaining('Position 1 of 1'), findsOneWidget);
     });
 
     testWidgets('Drill all missed tactics is in the section header', (

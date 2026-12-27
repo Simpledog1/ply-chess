@@ -1,9 +1,10 @@
-import 'package:dartchess/dartchess.dart' show Position;
+import 'package:dartchess/dartchess.dart' show Position, Square;
 import 'package:flutter/material.dart';
 
 import '../analysis/habit_copy.dart';
 import '../analysis/insights.dart';
 import '../chess/chess_game.dart';
+import '../storage/game_store.dart' show SavedPosition;
 import '../theme/ply_theme.dart';
 import '../training/remediation.dart';
 import '../training/training_controller.dart';
@@ -60,13 +61,25 @@ class OpeningsSection extends StatelessWidget {
   }
 }
 
-/// Thumbnails of the tactics that were missed, with one button to drill them.
-class MissedTacticsSection extends StatelessWidget {
+/// Thumbnails of the tactics that were missed, with one button to drill them:
+/// the latest few, and the rest on request.
+class MissedTacticsSection extends StatefulWidget {
   const MissedTacticsSection({super.key, required this.ins});
   final Insights ins;
 
   @override
+  State<MissedTacticsSection> createState() => _MissedTacticsSectionState();
+}
+
+class _MissedTacticsSectionState extends State<MissedTacticsSection> {
+  /// One row on a wide window.
+  static const _few = 6;
+  bool _all = false;
+
+  @override
   Widget build(BuildContext context) {
+    final ins = widget.ins;
+    final missed = ins.missedTactics;
     final s = Services.of(context);
     final muted = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: PlyPalette.of(context).muted);
@@ -75,7 +88,7 @@ class MissedTacticsSection extends StatelessWidget {
       trailing: TextButton(
         onPressed: ins.missedTactics.isEmpty
             ? null
-            : () => InsightsActions.drillTactics(context, ins),
+            : () => InsightsActions.drillTactics(context, missed),
         child: const Text('Drill all missed tactics'),
       ),
       children: [
@@ -85,9 +98,11 @@ class MissedTacticsSection extends StatelessWidget {
           spacing: Space.sm,
           runSpacing: Space.sm,
           children: [
-            for (final m in ins.missedTactics.take(20))
+            for (final m in _all ? missed : missed.take(_few))
               PositionCard(
                 position: m.game.game.positionAt(m.review.ply),
+                lastMove: m.game.game.lastMoveAt(m.review.ply),
+                onPractice: () => InsightsActions.drillTactics(context, [m]),
                 badge: ClassBadge(m.review.cls, size: 18),
                 title: 'Move ${m.game.game.positionAt(m.review.ply).fullmoves}',
                 subtitle: m.game.title,
@@ -95,9 +110,27 @@ class MissedTacticsSection extends StatelessWidget {
               ),
           ],
         ),
+        if (missed.length > _few)
+          TextButton.icon(
+            onPressed: () => setState(() => _all = !_all),
+            icon: Icon(_all ? Icons.expand_less : Icons.expand_more, size: 18),
+            label: Text(_all ? 'Show fewer' : 'View all (${missed.length})'),
+          ),
       ],
     );
   }
+}
+
+/// The move before a pinned position, while its game is still saved as it was.
+(Square, Square)? _lastMove(Services s, SavedPosition pos) {
+  final g = pos.gameId == null ? null : s.store.byId(pos.gameId!)?.game;
+  final ply = pos.ply;
+  return g != null &&
+          ply != null &&
+          ply <= g.length &&
+          g.positionAt(ply).fen == pos.fen
+      ? g.lastMoveAt(ply)
+      : null;
 }
 
 /// Positions the player pinned, kept at the bottom.
@@ -133,6 +166,7 @@ class PinnedSection extends StatelessWidget {
             for (final pos in s.store.positions.reversed)
               PositionCard(
                 position: fromFen(pos.fen),
+                lastMove: _lastMove(s, pos),
                 title: pos.note.isEmpty ? 'Position' : pos.note,
                 subtitle: fromFen(pos.fen)?.turn == null
                     ? pos.fen

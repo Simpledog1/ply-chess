@@ -54,6 +54,12 @@ class ChessGame {
   Position positionAt(int ply) => ply == 0 ? initial : plies[ply - 1].after;
   Position get last => positionAt(length);
 
+  /// The squares of the move that led to [positionAt] [ply], if any.
+  (Square, Square)? lastMoveAt(int ply) {
+    final m = ply == 0 ? null : Move.parse(plies[ply - 1].uci);
+    return m is NormalMove ? (m.from, m.to) : null;
+  }
+
   /// UCI moves from the start position up to (not including) [ply].
   List<String> ucisBefore(int ply) => [for (final p in plies.take(ply)) p.uci];
 

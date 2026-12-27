@@ -7,9 +7,11 @@ import '../analysis/habit_copy.dart';
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
 import '../analysis/review.dart';
+import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/focus_store.dart';
 import '../training/remediation.dart';
+import 'habit_drill_screen.dart' show openHabitDrill;
 import 'insights_actions.dart';
 import 'insights_charts.dart';
 import 'insights_parts.dart';
@@ -127,7 +129,6 @@ class HabitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
-    final scale = math.max(math.max(stat.rate, stat.compRate) * 1.25, 0.05);
     final numbers = tabular(theme.textTheme.bodySmall);
     return Material(
       color: open ? p.raised : Colors.transparent,
@@ -161,14 +162,23 @@ class HabitRow extends StatelessWidget {
                     ),
                     if (c.maxWidth >= 640) ...[
                       SizedBox(
-                        width: 120,
-                        child: FlatBar(
-                          fraction: stat.rate / scale,
-                          marker: stat.compRate / scale,
+                        width: 200,
+                        child: PlyComparisonBar(
+                          fraction: stat.rate,
+                          marker: stat.compRate,
                           color: classColor(MoveClass.mistake),
                         ),
                       ),
-                      const SizedBox(width: Space.md),
+                      SizedBox(
+                        width: 72,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: PlyDeltaBadge(
+                            from: stat.compRate,
+                            to: stat.rate,
+                          ),
+                        ),
+                      ),
                     ],
                     SizedBox(
                       width: 96,
@@ -245,6 +255,11 @@ class _Expanded extends StatelessWidget {
                 for (final pos in snaps)
                   PositionCard(
                     position: Chess.fromSetup(Setup.parseFen(pos.fen)),
+                    lastMove: s.store
+                        .byId(pos.gameId)
+                        ?.game
+                        .lastMoveAt(pos.ply),
+                    onPractice: () => openHabitDrill(context, [pos]),
                     title:
                         '${Setup.parseFen(pos.fen).fullmoves}'
                         '${pos.side == Side.white ? '.' : '…'} ${pos.playedSan}',
@@ -399,7 +414,10 @@ class _GatheringListState extends State<GatheringList> {
           ),
           SizedBox(
             width: 96,
-            child: FlatBar(fraction: g.fraction, color: chartColor(context)),
+            child: PlyComparisonBar(
+              fraction: g.fraction,
+              color: chartColor(context),
+            ),
           ),
           SizedBox(
             width: 150,

@@ -52,6 +52,16 @@ class SavedGame {
     return 'Game ${addedAt.toLocal().toString().substring(0, 16)}';
   }
 
+  /// The other player's name; null when it or the user's side is unknown.
+  String? get opponent {
+    final name = switch (myColor) {
+      Side.white => headers['Black'],
+      Side.black => headers['White'],
+      null => null,
+    };
+    return name == '?' ? null : name;
+  }
+
   /// Game date from the PGN `Date`/`UTCDate` header, else when it was added.
   DateTime get date {
     final d = headers['UTCDate'] ?? headers['Date'];

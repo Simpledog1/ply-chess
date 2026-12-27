@@ -76,10 +76,10 @@ abstract final class InsightsActions {
     openCustomCollection(context, initial: criteria, onCreated: s.openTraining);
   }
 
-  /// Drills the player's missed tactics.
-  static void drillTactics(BuildContext context, Insights ins) {
+  /// Drills [missed] tactics: all of the player's, or one.
+  static void drillTactics(BuildContext context, List<MyMove> missed) {
     final list = missedTacticPositions([
-      for (final m in ins.missedTactics) (m.game, m.review.ply),
+      for (final m in missed) (m.game, m.review.ply),
     ]);
     if (list.isEmpty) {
       _say(context, 'No missed tactic has a better move saved to drill.');

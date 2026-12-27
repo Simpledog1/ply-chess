@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../analysis/habit_copy.dart';
 import '../analysis/insights.dart';
 import '../analysis/review.dart';
+import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/puzzle.dart' show themeName;
 import '../training/recommender.dart' show weakThemes;
@@ -57,26 +58,22 @@ class OverviewCards extends StatelessWidget {
     final played = w + d + l;
     final accuracy = ins.averageAccuracy;
 
-    Widget legend(String label, int count, Color color) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: Space.sm),
-          Expanded(child: Text(label, style: muted)),
-          Text('$count', style: tabular(theme.textTheme.titleMedium)),
-        ],
-      ),
-    );
-
+    const errorKinds = {
+      MoveClass.inaccuracy: 'Inaccuracies',
+      MoveClass.mistake: 'Mistakes',
+      MoveClass.blunder: 'Blunders',
+    };
     Widget errors(MoveClass c, String label) => Expanded(
       child: Column(
         children: [
-          ClassBadge(c, size: 28),
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: classColor(c).withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
+            child: ClassBadge(c, size: 26),
+          ),
           const SizedBox(height: Space.sm),
           Text(
             (ins.count(c) / n).toStringAsFixed(1),
@@ -98,13 +95,10 @@ class OverviewCards extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Ring(
-              parts: [(accuracy ?? 0, chartColor(context))],
-              total: 100,
-              center: Text(
-                accuracy == null ? '–' : '${accuracy.toStringAsFixed(1)}%',
-                style: tabular(theme.textTheme.titleLarge),
-              ),
+            PlyRadialGauge(
+              value: (accuracy ?? 0) / 100,
+              color: chartColor(context),
+              child: PlyFigure(accuracy?.toStringAsFixed(1)),
             ),
             const SizedBox(width: Space.lg),
             Text('$n reviewed\n${n == 1 ? 'game' : 'games'}', style: muted),
@@ -124,39 +118,16 @@ class OverviewCards extends StatelessWidget {
       title: 'Results',
       about: 'Score counts a win as 1 and a draw as ½.',
       children: [
-        Row(
-          children: [
-            Ring(
-              parts: [
-                (w.toDouble(), classColor(MoveClass.best)),
-                (d.toDouble(), p.muted),
-                (l.toDouble(), classColor(MoveClass.blunder)),
-              ],
-              total: played.toDouble(),
-              center: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    played == 0
-                        ? '–'
-                        : '${((w + d / 2) / played * 100).round()}%',
-                    style: tabular(theme.textTheme.titleLarge),
-                  ),
-                  Text('score', style: muted),
-                ],
-              ),
-            ),
-            const SizedBox(width: Space.xl),
-            Expanded(
-              child: Column(
-                children: [
-                  legend('Wins', w, classColor(MoveClass.best)),
-                  legend('Draws', d, p.muted),
-                  legend('Losses', l, classColor(MoveClass.blunder)),
-                ],
-              ),
-            ),
+        PlyDonutChart(
+          segments: [
+            (label: 'Wins', value: w, color: classColor(MoveClass.best)),
+            (label: 'Draws', value: d, color: p.muted),
+            (label: 'Losses', value: l, color: classColor(MoveClass.blunder)),
           ],
+          figure: played == 0
+              ? null
+              : '${((w + d / 2) / played * 100).round()}',
+          caption: 'score',
         ),
       ],
     );
@@ -167,11 +138,15 @@ class OverviewCards extends StatelessWidget {
         const SizedBox(height: Space.xs),
         Row(
           children: [
-            errors(MoveClass.inaccuracy, 'Inaccuracies'),
-            errors(MoveClass.mistake, 'Mistakes'),
-            errors(MoveClass.blunder, 'Blunders'),
+            for (final MapEntry(key: c, value: label) in errorKinds.entries)
+              errors(c, label),
           ],
         ),
+        const SizedBox(height: Space.md),
+        PlyShareBar([
+          for (final MapEntry(key: c, value: label) in errorKinds.entries)
+            (label: label, value: ins.count(c), color: classColor(c)),
+        ]),
       ],
     );
 
@@ -237,6 +212,22 @@ class TrendSection extends StatelessWidget {
   }
 }
 
+/// The phases played best and worst, or nulls when too few moves or too small
+/// a gap make that a guess.
+(Phase?, Phase?) phaseExtremes(
+  Map<Phase, double?> accuracy,
+  Map<Phase, int> moves,
+) {
+  final known = [
+    for (final ph in Phase.values)
+      if (accuracy[ph] != null && (moves[ph] ?? 0) >= minSampleMoves) ph,
+  ]..sort((a, b) => accuracy[b]!.compareTo(accuracy[a]!));
+  if (known.length < 2 || accuracy[known.first]! - accuracy[known.last]! < 1) {
+    return (null, null);
+  }
+  return (known.first, known.last);
+}
+
 /// Accuracy in the opening, middlegame and endgame.
 class PhasesSection extends StatelessWidget {
   const PhasesSection({super.key, required this.ins});
@@ -248,11 +239,13 @@ class PhasesSection extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: PlyPalette.of(context).muted,
     );
+    final (best, worst) = phaseExtremes(ins.phaseAccuracy, ins.phaseMoves);
     return InsightsSection(
       title: 'Accuracy by phase',
       about:
           'Phases are estimated: opening = first 10 moves, endgame = at most '
-          '6 pieces besides kings and pawns.',
+          '6 pieces besides kings and pawns. Strongest and weakest are named '
+          'from $minSampleMoves moves in each, at least a point apart.',
       children: [
         const SizedBox(height: Space.sm),
         Row(
@@ -261,17 +254,17 @@ class PhasesSection extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    Ring(
-                      parts: [
-                        (ins.phaseAccuracy[ph] ?? 0, chartColor(context)),
-                      ],
-                      total: 100,
+                    PlyRadialGauge(
+                      value: (ins.phaseAccuracy[ph] ?? 0) / 100,
+                      color: ph == best
+                          ? classColor(MoveClass.best)
+                          : ph == worst
+                          ? classColor(MoveClass.mistake)
+                          : chartColor(context),
                       size: 92,
-                      center: Text(
-                        ins.phaseAccuracy[ph] == null
-                            ? '–'
-                            : '${ins.phaseAccuracy[ph]!.toStringAsFixed(1)}%',
-                        style: tabular(theme.textTheme.titleMedium),
+                      child: PlyFigure(
+                        ins.phaseAccuracy[ph]?.toStringAsFixed(1),
+                        style: theme.textTheme.titleMedium,
                       ),
                     ),
                     const SizedBox(height: Space.sm),
@@ -280,6 +273,21 @@ class PhasesSection extends StatelessWidget {
                       style: theme.textTheme.titleSmall,
                     ),
                     Text('${ins.phaseMoves[ph]} moves', style: tabular(muted)),
+                    if (best != null)
+                      Text(
+                        ph == best
+                            ? 'Strongest'
+                            : ph == worst
+                            ? 'Weakest'
+                            : '',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: classInk(
+                            context,
+                            ph == best ? MoveClass.best : MoveClass.mistake,
+                          ),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -287,59 +295,6 @@ class PhasesSection extends StatelessWidget {
         ),
         const SizedBox(height: Space.sm),
       ],
-    );
-  }
-}
-
-/// A labelled horizontal bar.
-class PlyBar extends StatelessWidget {
-  const PlyBar({
-    super.key,
-    required this.label,
-    required this.fraction,
-    required this.value,
-    required this.note,
-    required this.color,
-    this.marker,
-  });
-
-  final String label;
-  final double fraction;
-  final String value;
-  final String note;
-  final Color color;
-
-  /// Optional reference line (0–1), e.g. the general rate.
-  final double? marker;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final p = PlyPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(label)),
-              Text(value, style: theme.textTheme.labelLarge),
-              if (note.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Text(
-                  note,
-                  style: tabular(
-                    theme.textTheme.bodySmall?.copyWith(color: p.muted),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 4),
-          FlatBar(fraction: fraction, marker: marker, color: color),
-        ],
-      ),
     );
   }
 }
@@ -424,8 +379,6 @@ class WeaknessTile extends StatelessWidget {
       Evidence.insufficient => theme.colorScheme.outline,
     };
     final rate = pct(w.rate), base = pct(w.baselineRate);
-    // Bars share one scale: twice the general rate fills the bar.
-    final scale = w.baselineRate <= 0 ? 1.0 : w.baselineRate * 2;
     final small = tabular(theme.textTheme.bodySmall?.copyWith(color: p.muted));
     final t = Services.of(context).training;
     final puzzles = puzzlesForWeakness(w.title, t.stats.firstExposures);
@@ -469,12 +422,11 @@ class WeaknessTile extends StatelessWidget {
           else ...[
             Tooltip(
               message: w.description,
-              child: PlyBar(
+              child: PlyComparisonBar(
                 label: w.title,
-                fraction: w.rate / scale,
-                marker: w.baselineRate / scale,
+                fraction: w.rate,
+                marker: w.baselineRate,
                 value: ev.label,
-                note: '',
                 color: color,
               ),
             ),
@@ -545,7 +497,7 @@ class PuzzleThemesSection extends StatelessWidget {
         if (themes.isEmpty)
           Text('No theme has $min puzzles yet.', style: muted),
         for (final s in themes.take(_shown)) ...[
-          PlyBar(
+          PlyComparisonBar(
             label: themeName(s.theme),
             fraction: s.firstTryRate,
             marker: (all.firstTryRate ?? 0) / 100,
@@ -592,42 +544,49 @@ class LearningSection extends StatelessWidget {
       children: [
         if (lessons.isEmpty) Text('None yet.', style: muted),
         for (final e in lessons)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: ins.isRecurring(e.key)
-                        ? classColor(MoveClass.mistake).withValues(alpha: 0.18)
-                        : p.raised,
-                    shape: BoxShape.circle,
+          HoverRegion(
+            builder: (context, hovered) => Container(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+              decoration: BoxDecoration(
+                color: hovered ? p.text.withValues(alpha: 0.05) : null,
+                borderRadius: BorderRadius.circular(controlRadius),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: ins.isRecurring(e.key)
+                          ? classColor(MoveClass.mistake)
+                                .withValues(alpha: 0.18)
+                          : p.raised,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${e.value.$1}×',
+                      style: tabular(theme.textTheme.labelLarge),
+                    ),
                   ),
-                  child: Text(
-                    '${e.value.$1}×',
-                    style: tabular(theme.textTheme.labelLarge),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: PlyComparisonBar(
+                      label: e.key.label,
+                      fraction: ins.reviewedGames == 0
+                          ? 0
+                          : e.value.$2 / ins.reviewedGames,
+                      value: ins.isRecurring(e.key) ? 'Recurring' : '',
+                      note:
+                          '${e.value.$2} of ${ins.reviewedGames} '
+                          '${ins.reviewedGames == 1 ? 'game' : 'games'}',
+                      color: ins.isRecurring(e.key)
+                          ? classColor(MoveClass.mistake)
+                          : chartColor(context),
+                    ),
                   ),
-                ),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: PlyBar(
-                    label: e.key.label,
-                    fraction: ins.reviewedGames == 0
-                        ? 0
-                        : e.value.$2 / ins.reviewedGames,
-                    value: ins.isRecurring(e.key) ? 'Recurring' : '',
-                    note:
-                        '${e.value.$2} of ${ins.reviewedGames} '
-                        '${ins.reviewedGames == 1 ? 'game' : 'games'}',
-                    color: ins.isRecurring(e.key)
-                        ? classColor(MoveClass.mistake)
-                        : chartColor(context),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
       ],
