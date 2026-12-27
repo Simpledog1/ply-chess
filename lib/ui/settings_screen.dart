@@ -1,11 +1,14 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart' show Chess, Side;
 import 'package:flutter/material.dart';
 
+import '../analysis/habit_copy.dart' show plural;
 import '../analysis/review.dart';
 import '../online/game_watcher.dart';
 import '../storage/settings.dart';
+import 'analysis_panels.dart' show showAnalysisSettings;
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
 import 'services.dart';
@@ -15,6 +18,8 @@ const appVersion = '1.9.0';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  static const _maxWidth = 860.0;
 
   @override
   Widget build(BuildContext context) {
@@ -28,211 +33,231 @@ class SettingsScreen extends StatelessWidget {
         final cores = Platform.numberOfProcessors;
         Widget header(String text) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-          child: Text(
-            text,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
-          ),
+          child: Text(text, style: theme.textTheme.titleMedium),
         );
         return Scaffold(
-          appBar: AppBar(title: const Text('Settings')),
-          body: ListView(
-            children: [
-              header('Appearance'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text('System'),
-                    ),
-                    ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-                  ],
-                  selected: {st.themeMode},
-                  onSelectionChanged: (v) =>
-                      st.update((x) => x.themeMode = v.first),
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, c) => ListView(
+                // Padding, not a narrower list: the wheel works beside it too.
+                padding: EdgeInsets.symmetric(
+                  horizontal: math.max(0, (c.maxWidth - _maxWidth) / 2),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final b in BoardStyle.values)
-                      _BoardSwatch(
-                        b,
-                        selected: st.boardStyle == b,
-                        onTap: () => st.update((x) => x.boardStyle = b),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Text(
+                      'Settings',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                  ],
-                ),
-              ),
-              SwitchListTile(
-                title: const Text('Board coordinates'),
-                value: st.showCoordinates,
-                onChanged: (v) => st.update((x) => x.showCoordinates = v),
-              ),
-              SwitchListTile(
-                title: const Text('Say why a piece can\'t move'),
-                subtitle: const Text(
-                  'Shown when it is the other side\'s turn.',
-                ),
-                value: st.moveHints,
-                onChanged: (v) => st.update((x) => x.moveHints = v),
-              ),
-              SwitchListTile(
-                title: const Text('Demonstrate why wrong moves fail'),
-                subtitle: const Text(
-                  'In every trainer, play out on the board how a wrong move '
-                  'is punished. When off, a Why? button does it on request.',
-                ),
-                value: st.demonstrateWrong,
-                onChanged: (v) => st.update((x) => x.demonstrateWrong = v),
-              ),
-              header('Sound'),
-              const SoundSettings(),
-              header('Profiles & privacy'),
-              const HistoryStatus(),
-              SwitchListTile(
-                title: const Text('Show history banner on Games'),
-                value: st.showHistoryNotice,
-                onChanged: (v) => st.update((x) => x.showHistoryNotice = v),
-              ),
-              if (s.watcher case final watcher?) _WatchSection(watcher),
-              const _ProfilesSection(),
-              header('You'),
-              ListTile(
-                title: const Text('Your usernames'),
-                subtitle: Text(
-                  st.usernames.isEmpty
-                      ? 'Extra names to detect your side in pasted PGNs '
-                            '(profile names are used automatically)'
-                      : st.usernames.join(', '),
-                ),
-                trailing: const Icon(Icons.edit_outlined),
-                onTap: () => _editUsernames(context),
-              ),
-              header('Engine'),
-              _Stepper(
-                title: 'Threads',
-                value: st.threads,
-                min: 1,
-                max: cores.clamp(1, 8),
-                onChanged: (v) async {
-                  await st.update((x) => x.threads = v);
-                  await s.engine.configure(threads: v, hashMb: st.hashMb);
-                },
-              ),
-              ListTile(
-                title: const Text('Hash memory'),
-                trailing: DropdownButton<int>(
-                  value: st.hashMb,
-                  items: [
-                    for (final m in const [16, 32, 64, 128, 256])
-                      DropdownMenuItem(value: m, child: Text('$m MB')),
-                  ],
-                  onChanged: (v) async {
-                    if (v == null) return;
-                    await st.update((x) => x.hashMb = v);
-                    await s.engine.configure(threads: st.threads, hashMb: v);
-                  },
-                ),
-              ),
-              const ListTile(
-                title: Text('Depth, lines, time limit and arrows'),
-                subtitle: Text('Analyze tab → gear icon (Analysis Settings)'),
-              ),
-              const _EngineCheck(),
-              header('Move classification'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'A move is judged by how many percentage points it drops the mover\'s winning chances '
-                  '(Stockfish evaluation converted with the Lichess formula). Defaults match Lichess.',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-              _ThresholdSlider(
-                'Inaccuracy from',
-                t.inaccuracy,
-                2,
-                15,
-                (v) => st.update(
-                  (x) => x.thresholds = Thresholds(
-                    inaccuracy: v,
-                    mistake: t.mistake < v ? v : t.mistake,
-                    blunder: t.blunder < v ? v : t.blunder,
+                    ),
                   ),
-                ),
-              ),
-              _ThresholdSlider(
-                'Mistake from',
-                t.mistake,
-                5,
-                25,
-                (v) => st.update(
-                  (x) => x.thresholds = Thresholds(
-                    inaccuracy: t.inaccuracy > v ? v : t.inaccuracy,
-                    mistake: v,
-                    blunder: t.blunder < v ? v : t.blunder,
+                  header('Appearance'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SegmentedButton<ThemeMode>(
+                      segments: const [
+                        ButtonSegment(
+                          value: ThemeMode.system,
+                          label: Text('System'),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.light,
+                          label: Text('Light'),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.dark,
+                          label: Text('Dark'),
+                        ),
+                      ],
+                      selected: {st.themeMode},
+                      onSelectionChanged: (v) =>
+                          st.update((x) => x.themeMode = v.first),
+                    ),
                   ),
-                ),
-              ),
-              _ThresholdSlider(
-                'Blunder from',
-                t.blunder,
-                8,
-                40,
-                (v) => st.update(
-                  (x) => x.thresholds = Thresholds(
-                    inaccuracy: t.inaccuracy > v ? v : t.inaccuracy,
-                    mistake: t.mistake > v ? v : t.mistake,
-                    blunder: v,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        for (final b in BoardStyle.values)
+                          _BoardSwatch(
+                            b,
+                            selected: st.boardStyle == b,
+                            onTap: () => st.update((x) => x.boardStyle = b),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: TextButton(
-                    onPressed: () =>
-                        st.update((x) => x.thresholds = const Thresholds()),
-                    child: const Text('Reset to defaults (5 / 10 / 15)'),
+                  SwitchListTile(
+                    title: const Text('Board coordinates'),
+                    value: st.showCoordinates,
+                    onChanged: (v) => st.update((x) => x.showCoordinates = v),
                   ),
-                ),
+                  SwitchListTile(
+                    title: const Text('Say why a piece can\'t move'),
+                    subtitle: const Text(
+                      'Shown when it is the other side\'s turn.',
+                    ),
+                    value: st.moveHints,
+                    onChanged: (v) => st.update((x) => x.moveHints = v),
+                  ),
+                  SwitchListTile(
+                    title: const Text('Demonstrate why wrong moves fail'),
+                    subtitle: const Text(
+                      'In every trainer, play out on the board how a wrong move '
+                      'is punished. When off, a Why? button does it on request.',
+                    ),
+                    value: st.demonstrateWrong,
+                    onChanged: (v) => st.update((x) => x.demonstrateWrong = v),
+                  ),
+                  header('Sound'),
+                  const SoundSettings(),
+                  header('Profiles & privacy'),
+                  const HistoryStatus(),
+                  SwitchListTile(
+                    title: const Text('Show history banner on Games'),
+                    value: st.showHistoryNotice,
+                    onChanged: (v) => st.update((x) => x.showHistoryNotice = v),
+                  ),
+                  if (s.watcher case final watcher?) _WatchSection(watcher),
+                  ListTile(
+                    title: const Text('Your usernames'),
+                    subtitle: Text(
+                      st.usernames.isEmpty
+                          ? 'Other names you play under, so Ply knows your side in '
+                                'pasted games'
+                          : st.usernames.join(', '),
+                    ),
+                    trailing: const Icon(Icons.edit_outlined),
+                    onTap: () => _editUsernames(context),
+                  ),
+                  const _ProfilesSection(),
+                  header('Engine'),
+                  _Stepper(
+                    title: 'Threads',
+                    value: st.threads,
+                    min: 1,
+                    max: cores.clamp(1, 8),
+                    onChanged: (v) async {
+                      await st.update((x) => x.threads = v);
+                      await s.engine.configure(threads: v, hashMb: st.hashMb);
+                    },
+                  ),
+                  ListTile(
+                    title: const Text('Hash memory'),
+                    trailing: DropdownButton<int>(
+                      value: st.hashMb,
+                      items: [
+                        for (final m in const [16, 32, 64, 128, 256])
+                          DropdownMenuItem(value: m, child: Text('$m MB')),
+                      ],
+                      onChanged: (v) async {
+                        if (v == null) return;
+                        await st.update((x) => x.hashMb = v);
+                        await s.engine.configure(
+                          threads: st.threads,
+                          hashMb: v,
+                        );
+                      },
+                    ),
+                  ),
+                  ListTile(
+                    title: const Text('Depth, lines, time limit and arrows'),
+                    subtitle: const Text('Also behind the gear in Analyze'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showAnalysisSettings(context),
+                  ),
+                  const _EngineCheck(),
+                  header('Move classification'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      'How far a move must drop the winning chances to count. The '
+                      'defaults and the formula are the ones Lichess uses.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                  _ThresholdSlider(
+                    'Inaccuracy from',
+                    t.inaccuracy,
+                    2,
+                    15,
+                    (v) => st.update(
+                      (x) => x.thresholds = Thresholds(
+                        inaccuracy: v,
+                        mistake: t.mistake < v ? v : t.mistake,
+                        blunder: t.blunder < v ? v : t.blunder,
+                      ),
+                    ),
+                  ),
+                  _ThresholdSlider(
+                    'Mistake from',
+                    t.mistake,
+                    5,
+                    25,
+                    (v) => st.update(
+                      (x) => x.thresholds = Thresholds(
+                        inaccuracy: t.inaccuracy > v ? v : t.inaccuracy,
+                        mistake: v,
+                        blunder: t.blunder < v ? v : t.blunder,
+                      ),
+                    ),
+                  ),
+                  _ThresholdSlider(
+                    'Blunder from',
+                    t.blunder,
+                    8,
+                    40,
+                    (v) => st.update(
+                      (x) => x.thresholds = Thresholds(
+                        inaccuracy: t.inaccuracy > v ? v : t.inaccuracy,
+                        mistake: t.mistake > v ? v : t.mistake,
+                        blunder: v,
+                      ),
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: TextButton(
+                        onPressed: () =>
+                            st.update((x) => x.thresholds = const Thresholds()),
+                        child: const Text('Reset to defaults (5 / 10 / 15)'),
+                      ),
+                    ),
+                  ),
+                  header('About'),
+                  ListTile(
+                    title: const Text('Ply $appVersion'),
+                    subtitle: const Text(
+                      'Works offline. Your games stay on this PC.',
+                    ),
+                  ),
+                  ListTile(
+                    title: const Text('Licenses and credits'),
+                    subtitle: const Text(
+                      'Stockfish (GPLv3), Cburnett pieces (GPLv2+), dartchess (GPLv3) and others',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showLicensePage(
+                      context: context,
+                      applicationName: 'Ply',
+                      applicationVersion: appVersion,
+                      applicationLegalese:
+                          'Copyright (c) 2026 Simpledog1. Ply is free software under the GNU General '
+                          'Public License version 3 or later and comes with no warranty. It also bundles '
+                          'Stockfish, dartchess and the Cburnett pieces under their own GPL licenses. '
+                          'Source: github.com/Simpledog1/ply-chess',
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
               ),
-              header('About'),
-              ListTile(
-                title: const Text('Ply $appVersion'),
-                subtitle: const Text(
-                  'Personal chess analysis. Works offline; your games stay on this device.',
-                ),
-                isThreeLine: true,
-              ),
-              ListTile(
-                title: const Text('Licenses and credits'),
-                subtitle: const Text(
-                  'Stockfish (GPLv3), Cburnett pieces (GPLv2+), dartchess (GPLv3) and others',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showLicensePage(
-                  context: context,
-                  applicationName: 'Ply',
-                  applicationVersion: appVersion,
-                  applicationLegalese:
-                      'Copyright (c) 2026 Simpledog1. Ply is free software under the GNU General '
-                      'Public License version 3 or later and comes with no warranty. It also bundles '
-                      'Stockfish, dartchess and the Cburnett pieces under their own GPL licenses. '
-                      'Source: github.com/Simpledog1/ply-chess',
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
         );
       },
@@ -384,7 +409,7 @@ class _EngineCheckState extends State<_EngineCheck> {
   Widget build(BuildContext context) => ListTile(
     title: const Text('Check engine'),
     subtitle: Text(
-      _result ?? 'Start Stockfish and search the starting position to depth 18',
+      _result ?? 'Runs a short Stockfish search and shows its speed',
     ),
     trailing: _running
         ? const SizedBox(
@@ -397,7 +422,6 @@ class _EngineCheckState extends State<_EngineCheck> {
   );
 }
 
-/// Remembered profiles with their saved data, and delete buttons.
 /// A small preview of a board style.
 class _BoardSwatch extends StatelessWidget {
   const _BoardSwatch(this.style, {required this.selected, required this.onTap});
@@ -470,8 +494,8 @@ class _WatchSection extends StatelessWidget {
               SwitchListTile(
                 title: Text('Import new games of ${profileLabel(p.key)}'),
                 subtitle: const Text(
-                  'Finished games are saved on this PC and analyzed when Ply '
-                  'opens or gets the focus',
+                  'Saves and analyses finished games whenever you open or '
+                  'return to Ply',
                 ),
                 value: watcher.watches(p),
                 onChanged: (v) async {
@@ -489,8 +513,8 @@ class _WatchSection extends StatelessWidget {
                   !watching
                       ? 'Turn on an account above first'
                       : 'Closing the window keeps Ply running by the clock. It '
-                            'looks for finished games about once a minute and '
-                            'tells you when one is analyzed.'
+                            'checks about once a minute and tells you when a '
+                            'game is analysed.'
                             '${watcher.problem != null
                                 ? '\nLast check: ${watcher.problem}'
                                 : at != null
@@ -509,6 +533,7 @@ class _WatchSection extends StatelessWidget {
   }
 }
 
+/// Remembered profiles with their saved data, and delete buttons.
 class _ProfilesSection extends StatelessWidget {
   const _ProfilesSection();
 
@@ -560,7 +585,7 @@ class _ProfilesSection extends StatelessWidget {
                 ),
                 title: Text(profileLabel(p.key)),
                 subtitle: Text(
-                  '${counts[p.key] ?? 0} saved game(s) · last used '
+                  '${plural(counts[p.key] ?? 0, 'saved game')} · last used '
                   '${p.lastUsed.toLocal().toString().substring(0, 16)}',
                 ),
                 trailing: IconButton(
@@ -571,8 +596,8 @@ class _ProfilesSection extends StatelessWidget {
                       context,
                       'Delete ${profileLabel(p.key)}?',
                       'Forgets this username and deletes its '
-                          '${counts[p.key] ?? 0} saved game(s) and analysis '
-                          'from this PC. Nothing on ${p.site.label} changes.',
+                          '${plural(counts[p.key] ?? 0, 'saved game')} and '
+                          'analysis from this PC. Nothing on ${p.site.label} changes.',
                     )) {
                       return;
                     }
@@ -600,8 +625,8 @@ class _ProfilesSection extends StatelessWidget {
             ListTile(
               title: const Text('Delete all local history'),
               subtitle: Text(
-                '${s.store.games.length} saved game(s), '
-                '${s.store.positions.length} pinned position(s)',
+                '${plural(s.store.games.length, 'saved game')}, '
+                '${plural(s.store.positions.length, 'pinned position')}',
               ),
               trailing: const Icon(Icons.delete_forever_outlined),
               enabled: s.store.games.isNotEmpty || s.store.positions.isNotEmpty,
@@ -624,8 +649,8 @@ class _ProfilesSection extends StatelessWidget {
                 builder: (context, _) => ListTile(
                   title: const Text('Delete cached player pictures'),
                   subtitle: Text(
-                    '${profiles.size} public profile(s) of players in games '
-                    'you opened, kept so they show offline.',
+                    '${plural(profiles.size, 'player')} from games you opened, '
+                    'kept so they show offline',
                   ),
                   trailing: const Icon(Icons.delete_forever_outlined),
                   enabled: profiles.size > 0,
@@ -640,9 +665,9 @@ class _ProfilesSection extends StatelessWidget {
             ListTile(
               title: const Text('Delete puzzle training data'),
               subtitle: Text(
-                'Training level, ${s.training.store.collections.length} '
-                'collection(s) and all puzzle attempts '
-                '(training.json). Downloaded puzzles are kept.',
+                'Your level, '
+                '${plural(s.training.store.collections.length, 'collection')} '
+                'and every attempt. Downloaded puzzles are kept.',
               ),
               trailing: const Icon(Icons.delete_forever_outlined),
               enabled:
@@ -666,12 +691,11 @@ class _ProfilesSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
                 'Data folder: ${st.dir.path}\n'
-                'A username only tells Ply whose public games to load; it '
-                'does not prove the account is yours. Ply never asks for '
-                'passwords or tokens. It sends only usernames to Lichess or '
-                'Chess.com (yours, and those of the two players in a game '
-                'from that site, to show their profiles), and is not '
-                'affiliated with either.',
+                'Ply sends only usernames to Lichess or Chess.com: yours, to '
+                'load public games, and those of both players in a game from '
+                'that site, to show their profiles. It never asks for '
+                'passwords or tokens, a username does not prove the account '
+                'is yours, and Ply is not affiliated with either site.',
                 style: muted,
               ),
             ),

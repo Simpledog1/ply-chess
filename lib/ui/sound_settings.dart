@@ -73,7 +73,7 @@ class SoundSettings extends StatelessWidget {
                 children: [
                   for (final t in SoundTheme.values)
                     Container(
-                      width: 250,
+                      width: 264,
                       decoration: p.cardBox(
                         accent: st.soundTheme == t
                             ? theme.colorScheme.primary
@@ -91,11 +91,16 @@ class SoundSettings extends StatelessWidget {
                                   style: theme.textTheme.titleSmall,
                                 ),
                               ),
+                              // As tall as Use, so the cards line up.
                               st.soundTheme == t
-                                  ? Icon(
-                                      Icons.check_circle,
-                                      size: 20,
-                                      color: theme.colorScheme.primary,
+                                  ? SizedBox.square(
+                                      dimension: 40,
+                                      child: Icon(
+                                        Icons.check_circle,
+                                        size: 20,
+                                        color: theme.colorScheme.primary,
+                                        semanticLabel: 'In use',
+                                      ),
                                     )
                                   : TextButton(
                                       onPressed: () =>
@@ -119,6 +124,11 @@ class SoundSettings extends StatelessWidget {
                                 ('Solved', Sfx.solved),
                               ])
                                 TextButton(
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Space.sm,
+                                    ),
+                                  ),
                                   onPressed: on
                                       ? () => s.sound?.preview(t, sfx)
                                       : null,
