@@ -38,7 +38,12 @@ const navSections = <NavItem>[
     selected: Icons.insights,
     label: 'Insights',
   ),
-  (tab: gamesTab, icon: Icons.history, selected: Icons.history, label: 'Games'),
+  (
+    tab: gamesTab,
+    icon: Icons.view_list_outlined,
+    selected: Icons.view_list,
+    label: 'Games',
+  ),
 ];
 
 /// The menu of extras; it has no page of its own.
