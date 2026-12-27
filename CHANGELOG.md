@@ -3,6 +3,21 @@
 ## Unreleased
 
 ### Changed
+- **New look for the numbers:** Today, Train, Insights, Games and Analyze share
+  one set of charts, with a green accent for the main button and the open
+  section, and a fine border around every card, in dark and light mode.
+  Animations are off when Windows asks for that.
+- **Today** uses two columns in a wide window, with your training on the right.
+- Every rate bar now runs from 0 to 100%, so 16% fills 16% of it. A line marks
+  your rate in other moves and a badge shows the change in points.
+- **Accuracy over time** names the game under the pointer, and the latest value
+  no longer covers the chart. Drag along **Winning chances** in Analyze to move
+  through the game.
+- **Missed tactics** in Insights shows six positions, with **View all** for the
+  rest. Point at one to review it or practise just that position; the
+  opponent's last move is marked.
+- The puzzles of a cycle show their result, number and time when you point at
+  them, and saved games show your accuracy as a small bar.
 - **Think first** in habit drills now lasts 10 seconds instead of 5, also
   covers time-trouble positions, and shows a progress bar. Choose Off, 5, 10
   or 15 seconds at the top of the drill; Ply remembers it. You can draw arrows
