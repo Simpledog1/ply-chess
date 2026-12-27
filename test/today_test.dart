@@ -384,6 +384,15 @@ void main() {
       });
     }
 
+    testWidgets('Settings opens the analysis settings', (tester) async {
+      final app = await open(tester, size: const Size(1400, 2700));
+      app.s.go(settingsTab);
+      await rest(tester);
+      await tester.tap(find.text('Depth, lines, time limit and arrows'));
+      await rest(tester);
+      expect(find.text('Number of Lines'), findsOneWidget);
+    });
+
     testWidgets('a narrow window has the same sections along the bottom', (
       tester,
     ) async {
