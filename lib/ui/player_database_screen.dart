@@ -238,7 +238,7 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
           ),
         ),
         if (waiting)
-          Text('Finish the review on the Analyse screen first.', style: muted)
+          Text('Finish the review in Analyze first.', style: muted)
         else if (bulk.message != null)
           Text(
             bulk.message!,

@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../analysis/habit_copy.dart' show plural;
 import '../chess/chess_game.dart';
 import '../storage/game_store.dart';
 import 'services.dart';
@@ -188,14 +189,15 @@ Future<void> importPgnText(
     ];
     await s.store.addAll(saved);
     if (!context.mounted) return;
-    snack(
-      context,
-      'Saved ${saved.length} game${saved.length == 1 ? '' : 's'} to Games',
-    );
+    snack(context, 'Saved ${plural(saved.length, 'game')} to Games');
     if (!saveSingle) s.open(saved.first);
   }
   if (r.errors.isNotEmpty && context.mounted) {
-    await _showErrors(context, '${r.errors.length} game(s) skipped', r.errors);
+    await _showErrors(
+      context,
+      '${plural(r.errors.length, 'game')} skipped',
+      r.errors,
+    );
   }
 }
 

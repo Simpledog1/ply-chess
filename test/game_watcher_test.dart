@@ -317,7 +317,7 @@ void main() {
         SavedGame(id: 'a', pgn: pgn, addedAt: now, myColor: me);
     final one = g('[White "Ann"]\n[Black "Me_1"]\n\n1. e4 1-0', Side.black);
     expect(reviewNote([one], habits: 0, accuracy: 81.6), (
-      'Game vs. Ann analyzed',
+      'Game vs. Ann analysed',
       '82% accuracy. Ready to review.',
     ));
     expect(
@@ -325,7 +325,7 @@ void main() {
       '60% accuracy. 1 recurring habit spotted.',
     );
     expect(reviewNote([one, one], habits: 2, accuracy: null), (
-      '2 new games analyzed',
+      '2 new games analysed',
       'Latest vs. Ann: 2 recurring habits spotted.',
     ));
   });

@@ -66,9 +66,9 @@ Future<int> recurringHabitsIn(
   };
   final acc = accuracy == null ? '' : '${accuracy.round()}% accuracy. ';
   return games.length == 1
-      ? ('Game vs. ${opponent ?? 'unknown'} analyzed', '$acc$next')
+      ? ('Game vs. ${opponent ?? 'unknown'} analysed', '$acc$next')
       : (
-          '${games.length} new games analyzed',
+          '${games.length} new games analysed',
           'Latest vs. ${opponent ?? 'unknown'}: $acc$next',
         );
 }

@@ -154,7 +154,7 @@ void main() {
       );
     });
 
-    testWidgets('is disabled while the Analyse screen is reviewing', (
+    testWidgets('is disabled while Analyze is reviewing', (
       tester,
     ) async {
       final (spy, analysis) = await open(tester);
@@ -162,7 +162,7 @@ void main() {
       analysis.notifyListeners();
       await tester.pump();
       expect(
-        find.text('Finish the review on the Analyse screen first.'),
+        find.text('Finish the review in Analyze first.'),
         findsOneWidget,
       );
       await tester.tap(find.text('Review my games'), warnIfMissed: false);
