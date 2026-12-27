@@ -49,8 +49,6 @@ class AttemptSummary {
   Duration? get medianTime => _solvedMs.isEmpty
       ? null
       : Duration(milliseconds: _solvedMs[_solvedMs.length ~/ 2]);
-
-  double get wrongMovesPerPuzzle => attempted == 0 ? 0 : wrongMoves / attempted;
 }
 
 /// Performance on one tactical theme.

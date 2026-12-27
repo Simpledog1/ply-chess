@@ -745,9 +745,6 @@ class AnalysisController extends ChangeNotifier {
     engine.stop();
   }
 
-  double get reviewProgress =>
-      review == null ? 0 : review!.analysedCount / review!.positions.length;
-
   // --- threats ----------------------------------------------------------------
 
   Threat? _threat;

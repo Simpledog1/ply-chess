@@ -684,7 +684,7 @@ class _PanelState extends State<_Panel> {
 
 /// Saves the current game to local history, offering to turn history on
 /// first (it is off by default).
-Future<void> saveToHistory(BuildContext context) async {
+Future<void> saveToGames(BuildContext context) async {
   final s = Services.of(context);
   if (!s.settings.saveHistory) {
     final ok = await showDialog<bool>(
@@ -743,7 +743,7 @@ class _IconRow extends StatelessWidget {
         ),
         IconButton(
           tooltip: a.savedId == null ? 'Save to Games' : 'Save changes',
-          onPressed: () => saveToHistory(context),
+          onPressed: () => saveToGames(context),
           icon: Badge(
             isLabelVisible: a.dirty && a.savedId != null,
             smallSize: 7,
@@ -807,7 +807,7 @@ class _MoreMenu extends StatelessWidget {
           case 'share':
             showShareGame(context);
           case 'save':
-            await saveToHistory(context);
+            await saveToGames(context);
           case 'settings':
             showAnalysisSettings(context);
           case 'details':

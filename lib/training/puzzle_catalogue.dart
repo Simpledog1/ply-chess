@@ -189,14 +189,6 @@ class PuzzleCatalogue extends ChangeNotifier {
     return report;
   }
 
-  /// Removes every downloaded or imported puzzle (the starter pack stays).
-  Future<void> clearUser() async {
-    await _save({}, []);
-    _user.clear();
-    imports.clear();
-    notifyListeners();
-  }
-
   Future<void> _queue = Future.value();
 
   /// Saves run one at a time (overlapping writes would race on the temp

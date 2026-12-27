@@ -571,16 +571,3 @@ List<MoveReview> criticalMoments(List<MoveReview?> moves, {int limit = 5}) {
   ]..sort((a, b) => b.loss.compareTo(a.loss));
   return errs.take(limit).toList();
 }
-
-/// Missed mates, missed wins and missed tactics, most costly first.
-List<MoveReview> missedOpportunities(List<MoveReview?> moves, {int limit = 5}) {
-  final out = [
-    for (final m in moves)
-      if (m != null &&
-          (m.tags.contains(MoveTag.missedMate) ||
-              m.tags.contains(MoveTag.missedWin) ||
-              m.tags.contains(MoveTag.tacticalMiss)))
-        m,
-  ]..sort((a, b) => b.loss.compareTo(a.loss));
-  return out.take(limit).toList();
-}

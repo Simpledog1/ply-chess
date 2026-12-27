@@ -61,9 +61,8 @@ class _HoverRegionState extends State<HoverRegion> {
 
 /// A number in equal-width digits with a smaller, muted unit; a dash for null.
 class PlyFigure extends StatelessWidget {
-  const PlyFigure(this.value, {super.key, this.unit = '%', this.style});
+  const PlyFigure(this.value, {super.key, this.style});
   final String? value;
-  final String unit;
   final TextStyle? style;
 
   @override
@@ -77,7 +76,7 @@ class PlyFigure extends StatelessWidget {
         children: [
           if (value != null)
             TextSpan(
-              text: unit,
+              text: '%',
               style: TextStyle(
                 fontSize: base.fontSize! * 0.72,
                 color: PlyPalette.of(context).muted,

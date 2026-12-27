@@ -193,9 +193,6 @@ class PuzzleSolver {
     if (finished) return;
     _restart();
   }
-
-  /// The full solution in SAN with move numbers, from the shown position.
-  String solutionText() => formatSolution(puzzle);
 }
 
 /// The solution in SAN with move numbers, e.g. `23. Qxf7+ Kh8 24. Qf8#`.

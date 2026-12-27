@@ -34,8 +34,6 @@ class Puzzle {
   final String? gameUrl;
   final DateTime? importedAt;
 
-  String get sourceId => id.substring(id.indexOf(':') + 1);
-
   /// Number of moves the player has to find.
   int get playerMoves => moves.length ~/ 2;
 

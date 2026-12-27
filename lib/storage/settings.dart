@@ -134,7 +134,7 @@ class Settings extends ChangeNotifier {
   /// analysis then live only in memory until the app closes.
   bool saveHistory = false;
 
-  /// Show the banner on History that says whether games are being saved.
+  /// Show the banner on Games that says whether games are being saved.
   bool showHistoryNotice = true;
 
   /// The games reviewed before bulk review fed Your blunders have been

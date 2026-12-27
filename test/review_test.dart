@@ -84,7 +84,6 @@ void main() {
     expect(rv[6]!.tags, contains(MoveTag.missedMate));
     expect(rv[6]!.tags, contains(MoveTag.missedWin));
     expect(rv[6]!.tags, contains(MoveTag.tacticalMiss));
-    expect(missedOpportunities(rv).first.ply, 6);
   });
 
   test('only legal move is forced', () {
