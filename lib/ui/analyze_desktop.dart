@@ -329,18 +329,25 @@ class _ReportView extends StatelessWidget {
         const _GameTitle(),
         const SizedBox(height: Space.sm),
         if (has) ...[
+          Tooltip(
+            message:
+                'Dots mark inaccuracies, mistakes and blunders. Click or drag '
+                'to move the board.',
+            child: Text(
+              'Winning chances for White',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: PlyPalette.of(context).muted),
+            ),
+          ),
+          const SizedBox(height: Space.xs),
           SizedBox(
-            height: 88,
-            child: Tooltip(
-              message:
-                  'White\'s winning chances over the game. Dots mark '
-                  'inaccuracies, mistakes and blunders; click to jump there.',
-              child: EvalGraph(
-                review: r,
-                moves: a.moveReviews,
-                current: a.onWhatIf ? a.branch : a.ply,
-                onTap: a.goToGame,
-              ),
+            height: 96,
+            child: EvalGraph(
+              review: r,
+              moves: a.moveReviews,
+              current: a.onWhatIf ? a.branch : a.ply,
+              onTap: a.goToGame,
+              onScrub: (p) => a.goToGame(p, quiet: true),
             ),
           ),
           const SizedBox(height: Space.md),

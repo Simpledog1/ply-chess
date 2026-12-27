@@ -514,6 +514,7 @@ class _GameReviewState extends State<_GameReview> {
               moves: moves,
               current: a.onWhatIf ? a.branch : a.ply,
               onTap: a.goToGame,
+              onScrub: (p) => a.goToGame(p, quiet: true),
             ),
           ),
         ],

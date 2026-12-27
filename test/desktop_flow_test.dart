@@ -219,6 +219,19 @@ void main() {
     await tester.pump();
     expect(analysis.ply, 7);
 
+    // Dragging along it moves the board with the pointer.
+    final drag = await tester.startGesture(
+      graph.centerRight - const Offset(8, 0),
+    );
+    await drag.moveBy(const Offset(-30, 0));
+    await drag.moveTo(graph.center);
+    await tester.pump();
+    expect(analysis.ply, inInclusiveRange(3, 4));
+    await drag.moveTo(graph.centerLeft);
+    await tester.pump();
+    expect(analysis.ply, 0);
+    await drag.up();
+
     // Hovering shows the move at that point and how the evaluation changed.
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);

@@ -233,13 +233,13 @@ class AnalysisController extends ChangeNotifier {
     _go(p);
   }
 
-  void _go(int p) {
+  void _go(int p, {bool quiet = false}) {
     p = p.clamp(0, line.length);
     if (p == ply && preview == null) return;
     final moved = p != ply;
     final back = p < ply;
     ply = p;
-    if (moved) _stepSound(back: back);
+    if (moved && !quiet) _stepSound(back: back);
     checkError = null;
     _clearPreview();
     notifyListeners();
@@ -262,13 +262,14 @@ class AnalysisController extends ChangeNotifier {
   }
 
   /// Jumps to position [p] of the game itself, leaving any what-if line.
-  void goToGame(int p) {
-    if (variation == null) return goTo(p);
+  /// [quiet] leaves out the move's sound (dragging along the graph).
+  void goToGame(int p, {bool quiet = false}) {
     _stopAutoplay();
     _followReview = false;
+    if (variation == null) return _go(p, quiet: quiet);
     variation = null;
     ply = p.clamp(0, game.length);
-    _stepSound();
+    if (!quiet) _stepSound();
     checkError = null;
     _clearPreview();
     notifyListeners();
