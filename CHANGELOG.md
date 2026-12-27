@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 — A daily plan, and a clearer look
 
 ### Changed
 - **New look for the numbers:** Today, Train, Insights, Games and Analyze share
@@ -69,13 +69,13 @@
   opening to practise.
 - **Your new games come in by themselves:** Ply looks for games you have
   finished on Chess.com or Lichess when it opens and when you come back to it,
-  saves them, analyzes them and adds your mistakes to Your blunders. It never
+  saves them, analyses them and adds your mistakes to Your blunders. It never
   asks for a game that is still being played. The account you set Insights up
   with is used, or the one with the most reviewed games; choose others in
   Settings → Profiles & privacy.
 - **Minimize to tray and watch for games** (Windows, on once an account is
   used): closing the window keeps Ply by the clock, where it checks about once
-  a minute and shows a silent notification when a game is analyzed. Click it to
+  a minute and shows a silent notification when a game is analysed. Click it to
   open the review. The analysis uses one low-priority thread. Right-click the
   icon to quit.
 - **Puzzle themes in Insights:** your first-try rate for each theme, from your
