@@ -5,6 +5,7 @@ import '../analysis/review.dart';
 import '../online/online_games.dart';
 import '../online/profiles.dart';
 import '../storage/game_store.dart';
+import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import 'board/chess_board.dart';
 import 'import_export.dart';
@@ -333,6 +334,49 @@ class _Empty extends StatelessWidget {
   }
 }
 
+/// Your accuracy in a game: a small bar and the figure.
+class _AccuracyPill extends StatelessWidget {
+  const _AccuracyPill(this.accuracy);
+  final double accuracy;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    return Tooltip(
+      message: 'Your accuracy',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: p.panel,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.line),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 40,
+              child: PlyComparisonBar(
+                fraction: accuracy / 100,
+                color: chartColor(context),
+              ),
+            ),
+            const SizedBox(width: Space.sm),
+            SizedBox(
+              width: 34,
+              child: Text(
+                '${accuracy.toStringAsFixed(0)}%',
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _GameTile extends StatelessWidget {
   const _GameTile(this.g);
   final SavedGame g;
@@ -340,7 +384,6 @@ class _GameTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Services.of(context);
-    final theme = Theme.of(context);
     final r = g.review;
     final reviewed = r != null && r.matches(g.game);
     double? acc;
@@ -374,10 +417,7 @@ class _GameTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (acc != null)
-            Text(
-              '${acc.toStringAsFixed(0)}%',
-              style: theme.textTheme.labelLarge,
-            )
+            _AccuracyPill(acc)
           else if (r != null && !r.complete)
             const Tooltip(
               message: 'Partial review',
