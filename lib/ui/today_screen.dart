@@ -184,9 +184,9 @@ class _LatestGame extends StatelessWidget {
     // The board shows the first key moment, or how the game ended.
     final ply = moments.isEmpty ? game.game.length : moments.first.ply;
     final (result, color) = switch (game.myResult) {
-      'win' => ('Won', classColor(MoveClass.best)),
-      'loss' => ('Lost', classColor(MoveClass.blunder)),
-      'draw' => ('Draw', classColor(MoveClass.forced)),
+      'win' => ('Won', classColor(context, MoveClass.best)),
+      'loss' => ('Lost', classColor(context, MoveClass.blunder)),
+      'draw' => ('Draw', classColor(context, MoveClass.forced)),
       _ => (game.game.result, null),
     };
     final d = game.date;
@@ -251,7 +251,7 @@ class _LatestGame extends StatelessWidget {
                           showsHabit(a.habits, focus.habit, focus.key))
                         _Badge(
                           'Focus habit: ${focus.habit.label}',
-                          classColor(MoveClass.mistake),
+                          classColor(context, MoveClass.mistake),
                         ),
                     ],
                   ),
@@ -281,7 +281,7 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground) = badgeColors(context, color);
+    final (background, foreground) = badgeColors(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 2),
       decoration: BoxDecoration(
@@ -526,7 +526,7 @@ class _Task extends StatelessWidget {
               Icon(
                 done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 20,
-                color: done ? classColor(MoveClass.best) : p.muted,
+                color: done ? classColor(context, MoveClass.best) : p.muted,
                 semanticLabel: done ? 'Done' : 'To do',
               ),
               const SizedBox(width: Space.md),

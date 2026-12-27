@@ -572,13 +572,15 @@ class _Title extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
     decoration: BoxDecoration(
-      color: const Color(0xFF8E2F2F),
+      color: Theme.of(context).colorScheme.error,
       borderRadius: BorderRadius.circular(4),
     ),
     child: Text(
       title,
-      style: Theme.of(context).textTheme.labelSmall
-          ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: Theme.of(context).colorScheme.onError,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }

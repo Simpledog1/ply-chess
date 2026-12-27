@@ -123,7 +123,7 @@ class NavRail extends StatelessWidget {
         }
 
         return Material(
-          color: p.panel,
+          color: p.sidebar,
           child: SizedBox(
             width: navRailWidth,
             child: Padding(
@@ -213,7 +213,7 @@ class _HoverMenuState extends State<_HoverMenu> {
       alignmentOffset: const Offset(8, 0),
       style: MenuStyle(
         alignment: AlignmentDirectional.topEnd,
-        backgroundColor: WidgetStatePropertyAll(p.raised),
+        backgroundColor: WidgetStatePropertyAll(p.menu),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
       ),
       menuChildren: [

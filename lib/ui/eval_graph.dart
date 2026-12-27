@@ -65,7 +65,7 @@ class EvalGraph extends StatelessWidget {
             if (m != null &&
                 m.cls.isError &&
                 review.positions[m.ply + 1] != null)
-              (m.ply + 1, classColor(m.cls)),
+              (m.ply + 1, classColor(context, m.cls)),
         ],
         current: current,
         onSelect: onTap,
@@ -79,7 +79,7 @@ class EvalGraph extends StatelessWidget {
               Row(
                 children: [
                   if (m != null && m.cls.isError) ...[
-                    LegendDot(classColor(m.cls)),
+                    LegendDot(classColor(context, m.cls)),
                     const SizedBox(width: 6),
                   ],
                   Flexible(

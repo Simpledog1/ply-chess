@@ -48,16 +48,14 @@ class ResultSquare extends StatelessWidget {
                 // Whichever ink stands out more on the fill.
                 color:
                     contrastRatio(Colors.white, fill) >
-                        contrastRatio(_darkInk, fill)
+                        contrastRatio(darkInk, fill)
                     ? Colors.white
-                    : _darkInk,
+                    : darkInk,
               ),
       ),
     );
   }
 }
-
-const _darkInk = Color(0xFF161512);
 
 /// A small clickable chip, for a move or line that can be previewed.
 class PlyChip extends StatelessWidget {
@@ -78,7 +76,7 @@ class PlyChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
     final muted = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: p.muted);
+        ?.copyWith(color: p.mutedOn(p.raised));
     return Tooltip(
       message: tooltip,
       child: Material(
@@ -97,7 +95,11 @@ class PlyChip extends StatelessWidget {
               children: [
                 Text('$label ', style: muted),
                 child,
-                Icon(Icons.play_arrow_rounded, size: 14, color: p.muted),
+                Icon(
+                  Icons.play_arrow_rounded,
+                  size: 14,
+                  color: p.mutedOn(p.raised),
+                ),
               ],
             ),
           ),
@@ -220,7 +222,7 @@ class _TabTrack<T> extends StatelessWidget {
                     child: Text(
                       label,
                       style: style?.copyWith(
-                        color: value == selected ? p.text : p.muted,
+                        color: value == selected ? p.text : p.mutedOn(p.raised),
                       ),
                     ),
                   ),

@@ -82,7 +82,7 @@ class _LoadCardState extends State<LoadCard> {
                       child: DropdownButton<LoadSource>(
                         value: source,
                         isExpanded: true,
-                        dropdownColor: p.raised,
+                        dropdownColor: p.menu,
                         items: [
                           for (final v in LoadSource.values)
                             DropdownMenuItem(

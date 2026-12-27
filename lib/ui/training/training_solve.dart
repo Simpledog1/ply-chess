@@ -92,7 +92,7 @@ class _PuzzleBoard extends StatelessWidget {
       hintFrom: hint?.from != null && hint?.move == null ? hint!.from : null,
       arrow: _squares(s.solutionArrow ?? hint?.move),
       arrowColor: s.solutionArrow != null
-          ? classColorGood.withValues(alpha: 0.85)
+          ? feedbackGreen.withValues(alpha: 0.85)
           : null,
       onMove: s.over || s.busy || sol.replyPending ? null : t.play,
       demo: s.demo,
@@ -115,7 +115,7 @@ class _DemoBar extends StatelessWidget {
     final p = PlyPalette.of(context);
     final d = s.demo?.demo;
     final good = d?.good ?? false;
-    final color = good ? classColorGood : feedbackRed;
+    final color = good ? p.green : p.red;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: p.cardBox(accent: color),
@@ -447,9 +447,9 @@ class _Feedback extends StatelessWidget {
         s.feedback == MoveFeedback.correct || s.feedback == MoveFeedback.solved;
     final bad = s.feedback == MoveFeedback.wrong;
     final color = good
-        ? classColorGood
+        ? PlyPalette.of(context).green
         : bad
-        ? const Color(0xFFD0514B)
+        ? PlyPalette.of(context).red
         : PlyPalette.of(context).muted;
     return Container(
       padding: const EdgeInsets.all(10),

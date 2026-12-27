@@ -7,16 +7,15 @@ import '../analysis/review.dart' show MoveClass;
 import 'ply_theme.dart';
 import 'widgets.dart' show ResultSquare;
 
-/// The chart colour: the board's slate blue, so it never reads as a move
-/// rating.
-Color chartColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? BoardColors.light
-    : BoardColors.dark;
+/// The chart colour: Catppuccin's blue, which no move rating uses.
+Color chartColor(BuildContext context) => PlyPalette.of(context).blue;
 
-/// The empty part of rings and bars; see-through, so it shows on any surface.
-Color _trackColor(BuildContext context) =>
-    PlyPalette.of(context).text.withValues(alpha: 0.1);
+/// The empty part of rings and bars: Surface0 on a panel, but see-through, so
+/// it also shows on cards of that colour.
+Color _trackColor(BuildContext context) => PlyPalette.of(context).text
+    .withValues(
+      alpha: Theme.of(context).brightness == Brightness.dark ? 0.11 : 0.28,
+    );
 
 /// How long charts take to draw themselves; nothing with animations off.
 Duration chartMotion(BuildContext context) =>

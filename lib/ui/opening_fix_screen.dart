@@ -284,7 +284,9 @@ class _OpeningFixScreenState extends State<OpeningFixScreen> {
         for (var i = 0; i < OpeningFix.runsToLearn; i++)
           ResultSquare(
             tooltip: 'Run ${i + 1}: ${i < _runs ? 'clean' : 'to come'}',
-            outcome: i < _runs ? (feedbackGreen, Icons.check) : null,
+            outcome: i < _runs
+                ? (PlyPalette.of(context).green, Icons.check)
+                : null,
           ),
       ],
     ),
@@ -339,7 +341,12 @@ class _OpeningFixScreenState extends State<OpeningFixScreen> {
           move('You play', san, a.playedWin),
           if (!a.agrees) ...[
             const SizedBox(width: 8),
-            move('Stronger', a.bestSan, a.bestWin, accent: feedbackGreen),
+            move(
+              'Stronger',
+              a.bestSan,
+              a.bestWin,
+              accent: PlyPalette.of(context).green,
+            ),
           ],
         ],
       ),

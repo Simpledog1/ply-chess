@@ -62,7 +62,7 @@ class FocusHero extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(Space.lg),
       decoration: p.panelBox(
-        accent: accent ? classColor(MoveClass.mistake) : null,
+        accent: accent ? classColor(context, MoveClass.mistake) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

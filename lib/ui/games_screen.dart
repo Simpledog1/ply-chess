@@ -243,9 +243,13 @@ class _ResultAvatar extends StatelessWidget {
     if (site != null) s.profiles?.request(site, name!);
     final profile = site == null ? null : s.profiles?.lookup(site, name!);
     final (label, icon, color) = switch (game.myResult) {
-      'win' => ('Won', Icons.check, classColor(MoveClass.best)),
-      'loss' => ('Lost', Icons.close, classColor(MoveClass.blunder)),
-      'draw' => ('Draw', Icons.drag_handle, classColor(MoveClass.forced)),
+      'win' => ('Won', Icons.check, classColor(context, MoveClass.best)),
+      'loss' => ('Lost', Icons.close, classColor(context, MoveClass.blunder)),
+      'draw' => (
+        'Draw',
+        Icons.drag_handle,
+        classColor(context, MoveClass.forced),
+      ),
       _ => (null, null, null),
     };
     final picture = PlayerAvatar(
@@ -266,15 +270,11 @@ class _ResultAvatar extends StatelessWidget {
               width: 18,
               height: 18,
               decoration: BoxDecoration(
-                color: badgeColors(context, color!).$1,
+                color: badgeColors(color!).$1,
                 shape: BoxShape.circle,
                 border: Border.all(color: p.background, width: 2),
               ),
-              child: Icon(
-                icon,
-                size: 11,
-                color: badgeColors(context, color).$2,
-              ),
+              child: Icon(icon, size: 11, color: badgeColors(color).$2),
             ),
           ),
         ],

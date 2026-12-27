@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- **Catppuccin colours:** dark mode is now Catppuccin Mocha and light mode
+  Catppuccin Latte, with Mauve for main buttons, the chosen section, focused
+  inputs and the current puzzle. Charts and move ratings use the same palette.
+  Your board colours are unchanged; **Mauve** is a new choice in Settings.
 - **A bigger Library:** 38 lessons (was 8) on six shelves: core tactics,
   discoveries and lines, pulling pieces, timing and quiet play, checkmate
   patterns, and pawns, kings and defence. Lessons are now a list; beside it,

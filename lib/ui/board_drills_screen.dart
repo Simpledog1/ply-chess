@@ -279,7 +279,7 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
               _message!,
               style: theme.textTheme.titleSmall?.copyWith(
                 color: _good
-                    ? classColor(MoveClass.best)
+                    ? classColor(context, MoveClass.best)
                     : theme.colorScheme.error,
               ),
             ),

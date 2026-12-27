@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 
+import '../analysis/review.dart' show MoveClass;
 import '../chess/chess_game.dart';
 import '../theme/ply_theme.dart';
 import '../theme/widgets.dart';
@@ -641,17 +642,23 @@ class _DrillStrip extends StatelessWidget {
   Widget build(BuildContext context) => Wrap(
     spacing: 4,
     runSpacing: 4,
-    children: [for (var i = 0; i < d.items.length; i++) _square(i)],
+    children: [for (var i = 0; i < d.items.length; i++) _square(context, i)],
   );
 
-  Widget _square(int i) {
+  Widget _square(BuildContext context, int i) {
     final current = i == d.index && !d.finished;
     final (outcome, word) = switch (d.outcomes[i]) {
-      DrillMark.right => ((feedbackGreen, Icons.check), 'right first time'),
-      DrillMark.helped => ((feedbackAmber, Icons.check), 'solved with help'),
-      DrillMark.missed => ((feedbackRed, Icons.close), 'missed'),
+      DrillMark.right => (
+        (PlyPalette.of(context).green, Icons.check),
+        'right first time',
+      ),
+      DrillMark.helped => (
+        (PlyPalette.of(context).yellow, Icons.check),
+        'solved with help',
+      ),
+      DrillMark.missed => ((PlyPalette.of(context).red, Icons.close), 'missed'),
       DrillMark.skipped => (
-        (const Color(0xFF888D93), Icons.skip_next),
+        (classColor(context, MoveClass.forced), Icons.skip_next),
         'skipped',
       ),
       DrillMark.todo => (null, current ? 'now' : 'to come'),
@@ -764,7 +771,7 @@ class _FeedbackCard extends StatelessWidget {
                   if (mine != null && s._san(mine).isNotEmpty)
                     _MoveChip(
                       'Your move ${s._san(mine)}',
-                      color: d.passed ? feedbackGreen : feedbackRed,
+                      color: d.passed ? p.green : p.red,
                       onPreview: (on) => s.update(
                         () => s._preview = on
                             ? (mine, d.passed ? feedbackGreen : feedbackRed)
@@ -774,7 +781,7 @@ class _FeedbackCard extends StatelessWidget {
                   if (revealed && (!d.passed || d.item.bestUci != mine))
                     _MoveChip(
                       'Best ${d.item.bestSan}',
-                      color: feedbackGreen,
+                      color: p.green,
                       onPreview: (on) => s.update(
                         () => s._preview = on
                             ? (d.item.bestUci, feedbackGreen)

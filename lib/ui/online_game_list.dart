@@ -182,8 +182,8 @@ class _GameTile extends StatelessWidget {
         ? 'W'
         : 'L';
     final color = switch (res) {
-      'W' => classColor(MoveClass.best),
-      'L' => classColor(MoveClass.blunder),
+      'W' => classColor(context, MoveClass.best),
+      'L' => classColor(context, MoveClass.blunder),
       _ => p.muted,
     };
     final elo = h['${opp}Elo'];
@@ -213,7 +213,10 @@ class _GameTile extends StatelessWidget {
                 ),
                 child: Text(
                   res,
-                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: inkOf(context, color),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),

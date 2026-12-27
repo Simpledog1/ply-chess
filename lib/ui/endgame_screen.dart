@@ -383,7 +383,7 @@ class _EndgameScreenState extends State<EndgameScreen> {
         g.reason!,
         style: theme.textTheme.titleSmall?.copyWith(
           color: g.result == EndgameResult.success
-              ? classColor(MoveClass.best)
+              ? classColor(context, MoveClass.best)
               : theme.colorScheme.error,
         ),
       );

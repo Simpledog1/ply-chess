@@ -24,7 +24,8 @@ enum BoardStyle {
   slate('Slate', Color(0xFF9DB1BE), Color(0xFF5E7889)),
   forest('Forest', Color(0xFFD7DFC9), Color(0xFF55806A)),
   walnut('Walnut', Color(0xFFEBD3AE), Color(0xFFAC7B54)),
-  graphite('Graphite', Color(0xFFC9C7C2), Color(0xFF75726C));
+  graphite('Graphite', Color(0xFFC9C7C2), Color(0xFF75726C)),
+  mauve('Mauve', Color(0xFFDDD3EE), Color(0xFF8F78B5));
 
   const BoardStyle(this.label, this.light, this.dark);
   final String label;

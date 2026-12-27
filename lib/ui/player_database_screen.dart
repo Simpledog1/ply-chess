@@ -330,9 +330,9 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
 
   Widget _gameTile(PlayerGame g) {
     final (label, color) = switch (g.outcome) {
-      Outcome.win => ('Won', classColor(MoveClass.best)),
+      Outcome.win => ('Won', classColor(context, MoveClass.best)),
       Outcome.draw => ('Draw', PlyPalette.of(context).muted),
-      Outcome.loss => ('Lost', classColor(MoveClass.blunder)),
+      Outcome.loss => ('Lost', classColor(context, MoveClass.blunder)),
     };
     return ListTile(
       dense: true,
@@ -340,7 +340,10 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
         width: 40,
         child: Text(
           label,
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: inkOf(context, color),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       title: Text(
@@ -423,9 +426,12 @@ class _ScoreRow extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        part(score.wins, classColor(MoveClass.best)),
+                        part(score.wins, classColor(context, MoveClass.best)),
                         part(score.draws, p.muted),
-                        part(score.losses, classColor(MoveClass.blunder)),
+                        part(
+                          score.losses,
+                          classColor(context, MoveClass.blunder),
+                        ),
                       ],
                     ),
                   ),

@@ -14,7 +14,7 @@ class _CycleResults extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Card(
-          accent: classColorGood,
+          accent: PlyPalette.of(context).green,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -77,7 +77,7 @@ class _CollectionResults extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Card(
-          accent: classColorGood,
+          accent: PlyPalette.of(context).green,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

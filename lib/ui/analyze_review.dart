@@ -693,7 +693,7 @@ class _MomentRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Material(
-        color: selected ? p.raised : Colors.transparent,
+        color: selected ? p.card : Colors.transparent,
         borderRadius: BorderRadius.circular(controlRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(controlRadius),

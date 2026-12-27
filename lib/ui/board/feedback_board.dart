@@ -10,9 +10,11 @@ import '../../training/training_controller.dart' show MoveFeedback;
 import 'board_shape.dart';
 import 'chess_board.dart';
 
-const feedbackRed = Color(0xFFD0514B);
-const feedbackAmber = Color(0xFFD9AE3A);
-const feedbackGreen = Color(0xFF7FA650);
+/// Marks on the board. The squares are the same in light and dark mode, so
+/// these are too: Catppuccin Latte's, which stand out on every board colour.
+const feedbackRed = Color(0xFFD20F39);
+const feedbackAmber = Color(0xFFDF8E1D);
+const feedbackGreen = Color(0xFF40A02B);
 
 /// A round marker for a square.
 Widget feedbackMark(IconData icon, Color color, {Color? iconColor}) =>

@@ -131,7 +131,7 @@ class HabitRow extends StatelessWidget {
     final p = PlyPalette.of(context);
     final numbers = tabular(theme.textTheme.bodySmall);
     return Material(
-      color: open ? p.raised : Colors.transparent,
+      color: open ? p.card : Colors.transparent,
       borderRadius: BorderRadius.circular(controlRadius),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,7 +166,7 @@ class HabitRow extends StatelessWidget {
                         child: PlyComparisonBar(
                           fraction: stat.rate,
                           marker: stat.compRate,
-                          color: classColor(MoveClass.mistake),
+                          color: classColor(context, MoveClass.mistake),
                         ),
                       ),
                       SizedBox(

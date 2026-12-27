@@ -72,7 +72,7 @@ class OverviewCards extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
-              color: classColor(c).withValues(alpha: 0.16),
+              color: classColor(context, c).withValues(alpha: 0.16),
               shape: BoxShape.circle,
             ),
             child: ClassBadge(c, size: 26),
@@ -123,9 +123,17 @@ class OverviewCards extends StatelessWidget {
       children: [
         PlyDonutChart(
           segments: [
-            (label: 'Wins', value: w, color: classColor(MoveClass.best)),
+            (
+              label: 'Wins',
+              value: w,
+              color: classColor(context, MoveClass.best),
+            ),
             (label: 'Draws', value: d, color: p.muted),
-            (label: 'Losses', value: l, color: classColor(MoveClass.blunder)),
+            (
+              label: 'Losses',
+              value: l,
+              color: classColor(context, MoveClass.blunder),
+            ),
           ],
           figure: played == 0
               ? null
@@ -148,7 +156,7 @@ class OverviewCards extends StatelessWidget {
         const SizedBox(height: Space.md),
         PlyShareBar([
           for (final MapEntry(key: c, value: label) in errorKinds.entries)
-            (label: label, value: ins.count(c), color: classColor(c)),
+            (label: label, value: ins.count(c), color: classColor(context, c)),
         ]),
       ],
     );
@@ -262,9 +270,9 @@ class PhasesSection extends StatelessWidget {
                       PlyRadialGauge(
                         value: (ins.phaseAccuracy[ph] ?? 0) / 100,
                         color: ph == best
-                            ? classColor(MoveClass.best)
+                            ? classColor(context, MoveClass.best)
                             : ph == worst
-                            ? classColor(MoveClass.mistake)
+                            ? classColor(context, MoveClass.mistake)
                             : chartColor(context),
                         size: 92,
                         child: PlyFigure(
@@ -387,9 +395,9 @@ class WeaknessTile extends StatelessWidget {
     final p = PlyPalette.of(context);
     final ev = w.evidence(games);
     final color = switch (ev) {
-      Evidence.recurring => classColor(MoveClass.mistake),
+      Evidence.recurring => classColor(context, MoveClass.mistake),
       Evidence.normal => p.muted,
-      Evidence.none => classColor(MoveClass.best),
+      Evidence.none => classColor(context, MoveClass.best),
       Evidence.insufficient => theme.colorScheme.outline,
     };
     final rate = pct(w.rate), base = pct(w.baselineRate);
@@ -517,7 +525,7 @@ class PuzzleThemesSection extends StatelessWidget {
             value: weak.contains(s.theme) ? 'Weak' : '',
             note: '${s.firstTry} of ${s.attempts} · ${pct(s.firstTryRate)}',
             color: weak.contains(s.theme)
-                ? classColor(MoveClass.mistake)
+                ? classColor(context, MoveClass.mistake)
                 : chartColor(context),
           ),
           if (weak.contains(s.theme))
@@ -574,8 +582,10 @@ class LearningSection extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: ins.isRecurring(e.key)
-                          ? classColor(MoveClass.mistake)
-                                .withValues(alpha: 0.18)
+                          ? classColor(
+                              context,
+                              MoveClass.mistake,
+                            ).withValues(alpha: 0.18)
                           : p.raised,
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -596,7 +606,7 @@ class LearningSection extends StatelessWidget {
                           '${e.value.$2} of ${ins.reviewedGames} '
                           '${ins.reviewedGames == 1 ? 'game' : 'games'}',
                       color: ins.isRecurring(e.key)
-                          ? classColor(MoveClass.mistake)
+                          ? classColor(context, MoveClass.mistake)
                           : chartColor(context),
                     ),
                   ),

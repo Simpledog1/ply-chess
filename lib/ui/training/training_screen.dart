@@ -1070,7 +1070,7 @@ class _Dashboard extends StatelessWidget {
         children: [
           PlyRadialGauge(
             value: (value ?? 0) / 100,
-            color: classColor(MoveClass.best),
+            color: classColor(context, MoveClass.best),
             size: 88,
             child: PlyFigure(
               value?.round().toString(),
@@ -1170,10 +1170,13 @@ class _Dashboard extends StatelessWidget {
                     'Cycle ${cycle.number} puzzles',
                     style: theme.textTheme.titleSmall,
                   ),
-                  legend(classColorGood, 'First try'),
-                  legend(classColor(MoveClass.inaccuracy), 'With help'),
-                  legend(classColor(MoveClass.blunder), 'Missed'),
-                  legend(classColor(MoveClass.forced), 'Skipped'),
+                  legend(PlyPalette.of(context).green, 'First try'),
+                  legend(
+                    classColor(context, MoveClass.inaccuracy),
+                    'With help',
+                  ),
+                  legend(classColor(context, MoveClass.blunder), 'Missed'),
+                  legend(classColor(context, MoveClass.forced), 'Skipped'),
                 ],
               ),
               const SizedBox(height: Space.md),
@@ -1223,8 +1226,6 @@ class MasteryRulesNote {
       'Solved first try, without hints, within ${rules.maxSeconds} s in the '
       'last ${rules.cycles} cycles. A rough guide, not a measure of skill.';
 }
-
-const classColorGood = Color(0xFF7FA650);
 
 Future<void> _confirmAbandon(BuildContext context, TrainingCollection c) async {
   final ok = await showDialog<bool>(
@@ -1278,7 +1279,7 @@ class _History extends StatelessWidget {
                         : AttemptSummary(c.cycles.last.attempts).firstTryRate ??
                               0) /
                     100,
-                color: classColor(MoveClass.best),
+                color: classColor(context, MoveClass.best),
                 size: 36,
               ),
               title: Text(
