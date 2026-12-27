@@ -380,22 +380,16 @@ class _FocusCard extends StatelessWidget {
           runSpacing: Space.xs,
           children: [
             if (active == null && store != null)
-              FilledButton(
+              OutlinedButton(
                 onPressed: () => store.start(stat, ins.reviewedGames),
                 child: const Text('Pin this habit'),
               ),
-            if (active == null && store != null)
-              OutlinedButton(
-                onPressed: () => _drill(context, stat),
-                child: const Text(_drillLabel),
-              )
-            else
-              FilledButton(
-                onPressed: stat.events.isEmpty
-                    ? null
-                    : () => _drill(context, stat),
-                child: const Text(_drillLabel),
-              ),
+            OutlinedButton(
+              onPressed: stat.events.isEmpty
+                  ? null
+                  : () => _drill(context, stat),
+              child: const Text(_drillLabel),
+            ),
           ],
         ),
       ],
@@ -493,7 +487,7 @@ class _TrainingQueue extends StatelessWidget {
             detail:
                 'Your first moves out of theory went wrong in ${leak.games} '
                 'of your last ${math.min(openingLeakGames, ins!.reviewedGames)} games.',
-            action: 'Practice',
+            action: 'Practise',
             onTap: () => s.openTraining(
               TrainingPage.openings,
               InsightsActions.openingFocusOf(leak),
@@ -555,7 +549,7 @@ class _Task extends StatelessWidget {
               ),
               const SizedBox(width: Space.lg),
               if (!done)
-                FilledButton(onPressed: onTap, child: Text(action))
+                OutlinedButton(onPressed: onTap, child: Text(action))
               // Done for today, but more is allowed.
               else if (onTap != null)
                 TextButton(onPressed: onTap, child: Text(action)),
