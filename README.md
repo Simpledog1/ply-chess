@@ -67,9 +67,9 @@ unchanged.
 
 ![The training overview with three cycles and a map of puzzles](docs/screenshots/training_dashboard.png)
 
-**Chess Library.** Pick a topic, read the idea, then solve it on the board.
+**Library.** Pick a topic, read the idea, then solve it on the board.
 
-![Lesson cards in the Chess Library](docs/screenshots/library.png)
+![Lesson cards in the Library](docs/screenshots/library.png)
 ![A lesson about forks next to a practice position](docs/screenshots/library_lesson.png)
 
 **Custom collections.** Besides the 50, 100 and 200 puzzle sets Ply builds for

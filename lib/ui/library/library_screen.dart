@@ -17,6 +17,7 @@ import '../board/chess_board.dart';
 import '../board/feedback_board.dart';
 import '../import_export.dart' show snack;
 import '../services.dart';
+import '../../theme/ply_data_viz.dart' show chartColor;
 import '../../theme/ply_theme.dart';
 
 part 'lesson_reader.dart';
@@ -51,7 +52,7 @@ Future<void> showStudies(BuildContext context, List<Study> studies) =>
       ),
     );
 
-/// The Chess Library: lesson cards.
+/// The Library: lesson cards.
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
 
@@ -107,7 +108,7 @@ class _Shelf extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
                 Text(
-                  'Chess Library',
+                  'Library',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -159,7 +160,10 @@ class _LessonCard extends StatelessWidget {
       width: 256,
       child: Material(
         color: p.panel,
-        borderRadius: BorderRadius.circular(panelRadius),
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: p.line),
+          borderRadius: BorderRadius.circular(panelRadius),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -201,6 +205,7 @@ class _LessonCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     LinearProgressIndicator(
                       value: examples.isEmpty ? 0 : solved / examples.length,
+                      color: chartColor(context),
                     ),
                   ],
                 ),

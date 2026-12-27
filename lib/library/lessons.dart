@@ -173,7 +173,7 @@ const libraryLessons = [
     id: 'discovered',
     title: 'Discovered attack',
     level: 'Intermediate',
-    summary: 'Move one piece, unleash another.',
+    summary: 'Move one piece to open a line for another.',
     theme: 'discoveredAttack',
     minRating: 1000,
     maxRating: 1700,

@@ -1,4 +1,4 @@
-// The Chess Library: practice positions, PGN studies and the lesson screen.
+// The Library: practice positions, PGN studies and the lesson screen.
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;
@@ -96,7 +96,7 @@ void main() {
     await tester.tap(find.text('Library'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(); // the menu runs its action after closing
-    expect(find.text('Chess Library'), findsOneWidget);
+    expect(find.text('Library'), findsOneWidget);
     await tester.tap(find.text('The fork'));
     await tester.pump();
     expect(find.text('Your turn'), findsOneWidget);
