@@ -366,6 +366,24 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     });
 
+    for (final size in const [Size(1400, 700), Size(420, 700)]) {
+      testWidgets('Import stays above the games at ${size.width}', (
+        tester,
+      ) async {
+        final app = await open(tester, games: tenGames, size: size);
+        app.s.go(gamesTab);
+        await rest(tester);
+        final button = tester.getRect(find.text('Import'));
+        for (final tile in find.byType(ListTile).evaluate()) {
+          final row = tester.getRect(find.byWidget(tile.widget));
+          expect(row.overlaps(button), isFalse);
+        }
+        await tester.tap(find.text('Import'));
+        await rest(tester);
+        expect(find.byType(BottomSheet), findsOneWidget);
+      });
+    }
+
     testWidgets('a narrow window has the same sections along the bottom', (
       tester,
     ) async {

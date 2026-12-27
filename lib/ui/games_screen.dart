@@ -93,29 +93,25 @@ class _GamesScreenState extends State<GamesScreen> {
                       PopupMenuItem(value: open, child: Text(label)),
                   ],
                 ),
-              const SizedBox(width: 8),
+              const SizedBox(width: Space.sm),
+              // Without local history an imported game just opens on the board.
+              FilledButton.icon(
+                onPressed: () => showImportSheet(context, saveSingle: true),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Import'),
+              ),
+              const SizedBox(width: Space.lg),
             ],
-          ),
-          // Without local history an imported game just opens on the board.
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => showImportSheet(context, saveSingle: true),
-            icon: const Icon(Icons.add),
-            label: const Text('Import'),
           ),
           body: all.isEmpty
               ? Column(
                   children: [
                     const HistoryStatus(dismissible: true),
-                    Expanded(
-                      child: _Empty(
-                        history: s.settings.saveHistory,
-                        onImport: () =>
-                            showImportSheet(context, saveSingle: true),
-                      ),
-                    ),
+                    Expanded(child: _Empty(history: s.settings.saveHistory)),
                   ],
                 )
               : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const HistoryStatus(dismissible: true),
                     if (s.store.loadError != null)
@@ -124,7 +120,7 @@ class _GamesScreenState extends State<GamesScreen> {
                         actions: const [SizedBox()],
                       ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                       child: TextField(
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.search),
@@ -138,7 +134,7 @@ class _GamesScreenState extends State<GamesScreen> {
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
+                        horizontal: 16,
                         vertical: 6,
                       ),
                       child: Row(
@@ -197,7 +193,7 @@ class _GamesScreenState extends State<GamesScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
-                          'Result and colour filters only match games where your colour is known.',
+                          'Games without your colour are left out.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -209,10 +205,13 @@ class _GamesScreenState extends State<GamesScreen> {
                               child: Text('No games match these filters'),
                             )
                           : ListView.separated(
-                              padding: const EdgeInsets.only(bottom: 88),
+                              padding: const EdgeInsets.only(bottom: Space.lg),
                               itemCount: shown.length,
-                              separatorBuilder: (_, _) =>
-                                  const Divider(height: 1, indent: 16),
+                              separatorBuilder: (_, _) => const Divider(
+                                height: 1,
+                                indent: 16,
+                                endIndent: 16,
+                              ),
                               itemBuilder: (context, i) => _GameTile(shown[i]),
                             ),
                     ),
@@ -285,8 +284,7 @@ class _ResultAvatar extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.onImport, required this.history});
-  final VoidCallback onImport;
+  const _Empty({required this.history});
   final bool history;
 
   @override
@@ -310,23 +308,15 @@ class _Empty extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               history
-                  ? 'Games you analyse are saved here automatically. You can '
-                        'also import PGN files.'
-                  : 'Local history is off, so nothing is kept after Ply '
-                        'closes. Turn it on to keep reviewed games and build '
+                  ? 'Games you analyse are saved here. You can also import PGN '
+                        'files.'
+                  : 'Turn on local history to keep reviewed games and build '
                         'Insights over time.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 16),
-            if (history)
-              FilledButton.icon(
-                onPressed: onImport,
-                icon: const Icon(Icons.add),
-                label: const Text('Import games'),
-              ),
           ],
         ),
       ),
@@ -642,13 +632,9 @@ class HistoryStatus extends StatelessWidget {
     }
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: (on ? theme.colorScheme.primary : theme.colorScheme.outline)
-            .withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: PlyPalette.of(context).cardBox(),
       child: Row(
         children: [
           Icon(on ? Icons.save_outlined : Icons.memory, size: 18),
@@ -656,9 +642,9 @@ class HistoryStatus extends StatelessWidget {
           Expanded(
             child: Text(
               on
-                  ? 'Local history is ON: analysed games are saved on this PC.'
-                  : 'Local history is OFF: games and analysis are kept in '
-                        'memory only.',
+                  ? 'Local history is on. Analysed games are saved on this PC.'
+                  : 'Local history is off. Games and analysis are lost when '
+                        'Ply closes.',
               style: theme.textTheme.bodySmall,
             ),
           ),
