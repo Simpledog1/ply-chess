@@ -8,6 +8,10 @@
   section, and a fine border around every card, in dark and light mode.
   Animations are off when Windows asks for that.
 - **Today** uses two columns in a wide window, with your training on the right.
+- **Import** in Games is at the top of the page, so it no longer covers the
+  accuracy of a game at the bottom of the list.
+- **Settings** keeps to a readable width, and opens the engine's depth, lines
+  and time limit directly. Labels and notes across the app are shorter.
 - Every rate bar now runs from 0 to 100%, so 16% fills 16% of it. A line marks
   your rate in other moves and a badge shows the change in points.
 - **Accuracy over time** names the game under the pointer, and the latest value
