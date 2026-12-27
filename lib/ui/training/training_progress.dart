@@ -1,6 +1,6 @@
 part of 'training_screen.dart';
 
-/// How a finished puzzle went, as a colour, icon and word.
+/// How a finished puzzle went, as a colour, icon and words.
 (Color, IconData, String) _outcome(Attempt a) => a.firstTryCorrect
     ? (classColorGood, Icons.check, 'solved first try')
     : a.solved
@@ -15,23 +15,19 @@ class _ResultSquare extends StatelessWidget {
     required this.number,
     this.attempt,
     this.current = false,
-    this.size = 22,
   });
 
   final int number;
   final Attempt? attempt;
   final bool current;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
     final o = attempt == null ? null : _outcome(attempt!);
     return ResultSquare(
-      tooltip:
-          'Puzzle $number: ${o?.$3 ?? (current ? 'current' : 'to come')}',
+      tooltip: 'Puzzle $number: ${o?.$3 ?? (current ? 'current' : 'to come')}',
       outcome: o == null ? null : (o.$1, o.$2),
       current: current,
-      size: size,
     );
   }
 }
@@ -102,11 +98,11 @@ class _CyclePath extends StatelessWidget {
           decoration: p.cardBox(accent: color),
           child: Row(
             children: [
-              Ring(
-                parts: [if (started) (sum.firstTryRate ?? 0, classColorGood)],
-                total: 100,
+              PlyRadialGauge(
+                value: started ? (sum.firstTryRate ?? 0) / 100 : 0,
+                color: classColorGood,
                 size: 44,
-                center: Icon(
+                child: Icon(
                   done
                       ? Icons.check
                       : current
@@ -146,9 +142,11 @@ class _CyclePath extends StatelessWidget {
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [for (var n = 1; n <= c.plannedCycles; n++) stage(n)],
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (var n = 1; n <= c.plannedCycles; n++) stage(n)],
+      ),
     );
   }
 }
@@ -159,19 +157,31 @@ class _CycleMap extends StatelessWidget {
   final TrainingCycle cycle;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 4,
-    runSpacing: 4,
-    children: [
+  Widget build(BuildContext context) => PlyPuzzleMatrix(
+    current: cycle.attempts.length,
+    tiles: [
       for (var i = 0; i < cycle.order.length; i++)
-        _ResultSquare(
-          number: i + 1,
-          attempt: i < cycle.attempts.length ? cycle.attempts[i] : null,
-          current: i == cycle.attempts.length,
-          size: 18,
-        ),
+        if (i < cycle.attempts.length)
+          _tile(i + 1, cycle.attempts[i])
+        else
+          (
+            tooltip:
+                'Puzzle ${i + 1}: '
+                '${i == cycle.attempts.length ? 'current' : 'to come'}',
+            outcome: null,
+          ),
     ],
   );
+
+  static PlyPuzzleTile _tile(int number, Attempt a) {
+    final (color, icon, words) = _outcome(a);
+    final time = _time(Duration(milliseconds: a.elapsedMs));
+    return (
+      tooltip: 'Puzzle $number: $words · $time',
+      // The usual result stays plain, so the others stand out by shape too.
+      outcome: (color, a.firstTryCorrect ? null : icon),
+    );
+  }
 }
 
 /// First-try solves in a row up to now, across the collection.

@@ -20,9 +20,9 @@ import '../../training/training_store.dart';
 import '../board/feedback_board.dart';
 import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
-import '../insights_charts.dart';
 import '../opening_trainer_screen.dart';
 import '../services.dart';
+import '../../theme/ply_data_viz.dart';
 import '../../theme/ply_theme.dart';
 import '../../theme/widgets.dart';
 
@@ -319,7 +319,10 @@ class _Card extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Space.md),
       child: Material(
         color: p.panel,
-        borderRadius: BorderRadius.circular(panelRadius),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(panelRadius),
+          side: BorderSide(color: p.line),
+        ),
         clipBehavior: Clip.antiAlias,
         child: Container(
           width: double.infinity,
@@ -851,11 +854,11 @@ class _Dashboard extends StatelessWidget {
     final progress = _Card(
       child: Row(
         children: [
-          Ring(
-            parts: [(cycle.done.toDouble(), chartColor(context))],
-            total: c.size.toDouble(),
+          PlyRadialGauge(
+            value: cycle.done / c.size,
+            color: chartColor(context),
             size: 112,
-            center: Column(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('${cycle.done}', style: theme.textTheme.headlineSmall),
@@ -909,11 +912,14 @@ class _Dashboard extends StatelessWidget {
       message: tooltip,
       child: Column(
         children: [
-          Ring(
-            parts: [(value ?? 0, classColor(MoveClass.best))],
-            total: 100,
+          PlyRadialGauge(
+            value: (value ?? 0) / 100,
+            color: classColor(MoveClass.best),
             size: 88,
-            center: Text(_pct(value), style: theme.textTheme.titleMedium),
+            child: PlyFigure(
+              value?.round().toString(),
+              style: theme.textTheme.titleMedium,
+            ),
           ),
           const SizedBox(height: Space.sm),
           Text(label, style: muted),
@@ -983,11 +989,7 @@ class _Dashboard extends StatelessWidget {
     Widget legend(Color color, String label) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
+        LegendDot(color),
         const SizedBox(width: Space.xs),
         Text(label, style: muted),
       ],
@@ -1137,19 +1139,15 @@ class _History extends StatelessWidget {
           for (final c in list)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Ring(
-                parts: [
-                  (
-                    c.cycles.isEmpty
+              leading: PlyRadialGauge(
+                value:
+                    (c.cycles.isEmpty
                         ? 0
                         : AttemptSummary(c.cycles.last.attempts).firstTryRate ??
-                              0,
-                    classColor(MoveClass.best),
-                  ),
-                ],
-                total: 100,
+                              0) /
+                    100,
+                color: classColor(MoveClass.best),
                 size: 36,
-                center: const SizedBox.shrink(),
               ),
               title: Text(
                 'Collection ${c.number} · ${c.size} puzzles · '
