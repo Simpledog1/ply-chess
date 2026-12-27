@@ -19,7 +19,8 @@ implementation as it is, for maintainers.
 | `lib/training/recommender.dart` | Rating estimate, calibration, weak themes, collections, cycle order |
 | `lib/training/training_controller.dart` | Glue for the screens; downloads and CSV import |
 | `lib/ui/training/` | Screens: set-up, calibration, planning, dashboard, solving, results, dialogs |
-| `assets/puzzles/lichess_starter.csv` | Bundled starter pack (8,323 puzzles) |
+| `assets/puzzles/lichess_starter.csv` | Bundled starter pack (8,323 puzzles); mixed sets, calibration and the Library draw from it |
+| `assets/puzzles/lichess_genres.csv` | Bundled genre pack (30,447 more), so every theme has at least 1,000; used by themed sets, and by mixed sets only when the starter pack cannot fill them |
 | `tool/build_puzzle_pack.js` | Rebuilds the starter pack from the Lichess database |
 
 The chess rules (legality, FEN, SAN, castling, en passant, promotion) come
@@ -205,11 +206,14 @@ runs the same three cycles.
 pin, skewer, discoveredAttack, discoveredCheck, hangingPiece, mate, doubleCheck),
 Defence (defensiveMove, trappedPiece), Converting advantages (advantage,
 crushing), Opening, Quiet middlegames (quietMove, middlegame), Endgame.
-`criteriaForWeakness` asks for 50 puzzles from 200 below to 100 above the
-puzzle rating, rounded to 50 (`criteriaForThemes` is the same rule for any
-set of themes). A Library lesson's **Train this idea** button uses it for
-the lesson's theme, through the same checks as Insights' **Train this**: a
-calibrated profile and no collection already running.
+`criteriaForThemes` asks for 50 puzzles from 200 below to 100 above the puzzle
+rating, rounded to 50, for any set of themes. Insights' **Train this** and a
+Library lesson's **Train this idea** both use it through `trainThemes`, which
+needs a calibrated profile; other open collections carry on beside the new one.
+When the new-collection screen has themes chosen and that range holds too few,
+`buildWidenedCollection` grows it by 100 a side, up to 500, keeping every
+closer puzzle. The Custom collection screen never widens a range the player
+typed.
 
 ## Leeches
 
@@ -270,23 +274,25 @@ and a random sample of up to 20,000 valid puzzles is kept.
   Then update the export date and SHA-256 in `THIRD_PARTY_NOTICES.md`. The
   selection is deterministic for a given export, but a plain build no longer
   reproduces the pack shipped in 1.4.0 (it spreads puzzles by the app's motif
-  priority, so it picks different puzzles and ids): to grow the shipped pack
-  use `--extend` below, never a plain rebuild. `test/puzzle_test.dart`
+  priority, so it picks different puzzles and ids): to add puzzles,
+  grow the genre pack below, never do a plain rebuild. `test/puzzle_test.dart`
   checks that every bundled puzzle validates.
-- **Top up themes without changing the pack**: add `--extend <the current
-  pack>` (write to a new file, then replace the pack). Every existing row is
-  kept first and unchanged, so puzzle ids saved in training data stay valid;
-  puzzles are added only for themes with fewer than `MIN_PER_THEME` (150 for
-  the main motifs and mating patterns, 100 for promotion, en passant,
-  castling, advanced pawn and exposed king, 20 for under-promotion), at
-  most 4,500 in all and up to 12 per rating band per theme. A theme that the
-  usual filters cannot fill is filled from looser ones (deviation ≤ 120,
-  popularity ≥ 50, 100 plays). The shipped pack was topped up this way from
-  the 2026-12-01 export: 385 puzzles added to the 7,938 of 1.4.0 (every
-  original row and id unchanged), and only `equality` needed the looser
-  limits. The builder's `MOTIF_PRIORITY` copies
-  `motifPriority` in `lib/training/puzzle.dart`; `test/pack_coverage_test.dart`
-  fails if they differ.
+- **Rebuild the genre pack** (leaves the starter pack, and so the puzzle ids
+  saved in training data, untouched):
+  ```
+  node tool/build_puzzle_pack.js lichess_db_puzzle.csv.zst assets/puzzles/lichess_genres.csv --extend assets/puzzles/lichess_starter.csv
+  ```
+  `--per-theme <number>` sets the target (default 1000). Puzzles are added for
+  every theme tag below it, rarest first and spread over the rating bands. A
+  theme that the usual filters cannot fill is filled from looser ones
+  (deviation ≤ 120, popularity ≥ 50, 100 plays). `master`, `masterVsMaster`
+  and `superGM` are not topped up: they say who played the game. The builder
+  prints the genres that are still short. A rebuild from a newer export picks
+  different extra puzzles; training data keeps its own copy of every puzzle in
+  a collection, so nothing saved breaks. Its `MOTIF_PRIORITY` copies
+  `motifPriority` in `lib/training/puzzle.dart`;
+  `test/pack_coverage_test.dart` fails if they differ, and checks the number
+  of puzzles per genre.
 - **Library lesson positions** are fixed by id (`LibraryLesson.pinned`;
   `test/fixtures/lesson_examples.json` records them), so a rebuilt or bigger
   pack never changes a lesson or the positions the player has solved.

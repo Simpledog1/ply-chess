@@ -69,7 +69,7 @@ unchanged.
 
 **Library.** Pick a topic, read the idea, then solve it on the board.
 
-![Lesson cards in the Library](docs/screenshots/library.png)
+![The list of lessons in the Library, with a preview](docs/screenshots/library.png)
 ![A lesson about forks next to a practice position](docs/screenshots/library_lesson.png)
 
 **Custom collections.** Besides the 50, 100 and 200 puzzle sets Ply builds for
@@ -136,7 +136,8 @@ that patterns become second nature.
   Insights, become puzzles too, and come back at growing intervals until you
   get them right. **Today** asks for at most 12 a day, recent and costly ones
   first, however many are waiting.
-- About 7,900 puzzles are included, and you can download more.
+- About 38,800 puzzles are included, at least 1,000 for every theme, and you
+  can download more.
 
 ### Your new games, ready to review
 Ply looks for games you have just finished on Chess.com or Lichess, analyzes
@@ -171,10 +172,11 @@ drills.
   notes.
 
 ### Track your habits
-Turn on **local history** to keep reviewed games, search them, and let
-**Insights** point out mistakes that keep coming back. History is off until
-you switch it on; **Review my games** and the Insights set-up switch it on for
-you because they save the games they review.
+Games you analyse are kept in **Games** on your PC, where you can search them
+and reopen them with their analysis, and **Insights** points out mistakes that
+keep coming back. You can turn saving off in Games or in Settings; **Review my
+games** and the Insights set-up turn it on again because they save the games
+they review.
 
 - **Habit drills:** a short drill on positions from your own games where a
   habit happened. A move passes if it is Stockfish's choice, or close to it and
@@ -286,8 +288,8 @@ internet. Loading games, new player profiles and downloading more puzzles need
 it.
 
 **Where are my games kept?** On your PC, in `%APPDATA%\Simpledog1\Ply` (paste
-that into File Explorer's address bar). Games are kept only if you turn on
-history. Settings, training progress, your saved blunders and cached player
+that into File Explorer's address bar). Games are kept unless you turn
+history off. Settings, training progress, your saved blunders and cached player
 profiles are kept either way. Settings → Profiles & privacy can delete history, cached player
 pictures and training data.
 

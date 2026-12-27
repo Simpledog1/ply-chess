@@ -1,7 +1,11 @@
 # Ply: critique, lightweight version and mobile plan
 
 Written 2026-12-20 from the code on `p0-training-foundations`, including the
-uncommitted work. **Nothing here has been started.** No feature has been removed.
+uncommitted work. No feature has been removed.
+
+**Decided 2026-12-27:** the full app (1.10) stays the product. The slimmed-down
+version is kept on the branch `analyze-app`; its bigger puzzle pack, saved games
+by default and returning mistakes were brought over. Phone work has not started.
 
 ## 1. Is the direction wrong?
 
