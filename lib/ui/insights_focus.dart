@@ -214,6 +214,8 @@ class RateBars extends StatelessWidget {
       Theme.of(context).textTheme.bodySmall
           ?.copyWith(color: PlyPalette.of(context).muted),
     );
+    // The columns grow with the text size.
+    final scale = MediaQuery.textScalerOf(context).scale;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -223,7 +225,7 @@ class RateBars extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: labelWidth,
+                  width: scale(labelWidth),
                   child: Text(label, style: muted),
                 ),
                 Expanded(
@@ -234,7 +236,7 @@ class RateBars extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 44,
+                  width: scale(44),
                   child: Text(
                     pct(rate),
                     textAlign: TextAlign.end,
@@ -243,7 +245,7 @@ class RateBars extends StatelessWidget {
                 ),
                 if (rows.length > 1)
                   SizedBox(
-                    width: 62,
+                    width: scale(62),
                     child: i == rows.length - 1
                         ? Align(
                             alignment: Alignment.centerRight,
