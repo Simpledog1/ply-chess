@@ -7,10 +7,10 @@ import '../analysis/review.dart';
 /// Windows at least this wide get the three-column desktop layout.
 const desktopWidth = 1000.0;
 
-/// The neutral accent for buttons and controls: the logo's grey on dark,
-/// charcoal on light.
-const accentDark = Color(0xFFAAAAAA);
-const accentLight = Color(0xFF4A4843);
+/// The accent for main buttons, switches and the chosen tab: a muted emerald,
+/// bluer than the green of a good move.
+const accentDark = Color(0xFF3FA37C);
+const accentLight = Color(0xFF1B6F52);
 
 /// Spacing scale.
 abstract final class Space {
@@ -65,7 +65,7 @@ class PlyPalette extends ThemeExtension<PlyPalette> {
   Color get edge =>
       background.computeLuminance() > 0.5 ? const Color(0x59000000) : line;
 
-  /// A side panel or page section: flat, no border.
+  /// A side panel or page section: flat, with a hairline edge.
   BoxDecoration panelBox({Color? accent}) => _box(panel, accent);
 
   /// A block raised inside a panel.
@@ -76,8 +76,8 @@ class PlyPalette extends ThemeExtension<PlyPalette> {
     color: color,
     borderRadius: BorderRadius.circular(panelRadius),
     border: accent == null
-        ? null
-        : Border(left: BorderSide(color: accent, width: 3)),
+        ? Border.all(color: line)
+        : AccentBorder(line, accent),
   );
 
   static PlyPalette of(BuildContext context) {
@@ -102,6 +102,50 @@ class PlyPalette extends ThemeExtension<PlyPalette> {
       muted: mix(muted, other.muted),
     );
   }
+}
+
+/// A hairline all round with a thin [accent] bar down the left edge. (A plain
+/// [Border] cannot have two colours and round corners.)
+class AccentBorder extends Border {
+  AccentBorder(Color line, this.accent)
+    : super.fromBorderSide(BorderSide(color: line));
+  final Color accent;
+
+  static const _bar = 3.0;
+
+  @override
+  EdgeInsetsGeometry get dimensions => const EdgeInsets.fromLTRB(_bar, 1, 1, 1);
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    TextDirection? textDirection,
+    BoxShape shape = BoxShape.rectangle,
+    BorderRadius? borderRadius,
+  }) {
+    super.paint(
+      canvas,
+      rect,
+      textDirection: textDirection,
+      shape: shape,
+      borderRadius: borderRadius,
+    );
+    canvas.save();
+    canvas.clipRRect((borderRadius ?? BorderRadius.zero).toRRect(rect));
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left, rect.top, _bar, rect.height),
+      Paint()..color = accent,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other && other is AccentBorder && other.accent == accent;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, accent);
 }
 
 /// The chosen board colours, read by [ChessBoard].
@@ -204,12 +248,14 @@ ThemeData plyTheme(
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         shape: control,
+        foregroundColor: p.text,
         side: BorderSide(color: p.edge),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(shape: control),
+      // Quiet: only the main action of a card wears the accent.
+      style: TextButton.styleFrom(shape: control, foregroundColor: p.muted),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(shape: control, iconSize: 20),
@@ -264,11 +310,16 @@ ThemeData plyTheme(
       elevation: 0,
       color: p.panel,
       margin: EdgeInsets.zero,
-      shape: surface,
+      shape: surface.copyWith(side: BorderSide(color: p.line)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: p.panel,
       indicatorColor: p.raised,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? accent : p.muted,
+        ),
+      ),
     ),
     dialogTheme: DialogThemeData(backgroundColor: p.panel, shape: surface),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.panel),

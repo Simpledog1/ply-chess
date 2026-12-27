@@ -258,6 +258,7 @@ class _RailButton extends StatelessWidget {
     final p = PlyPalette.of(context);
     final theme = Theme.of(context);
     final color = selected ? p.text : p.muted;
+    final accent = theme.colorScheme.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Semantics(
@@ -266,18 +267,24 @@ class _RailButton extends StatelessWidget {
         child: Material(
           color: selected ? p.raised : Colors.transparent,
           borderRadius: BorderRadius.circular(controlRadius),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             borderRadius: BorderRadius.circular(controlRadius),
             onTap: onTap,
-            child: SizedBox(
+            child: Container(
               width: double.infinity,
+              foregroundDecoration: selected
+                  ? BoxDecoration(
+                      border: Border(left: BorderSide(color: accent, width: 3)),
+                    )
+                  : null,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Column(
                   children: [
                     Icon(
                       selected ? item.selected : item.icon,
-                      color: color,
+                      color: selected ? accent : color,
                       size: 22,
                     ),
                     const SizedBox(height: 2),

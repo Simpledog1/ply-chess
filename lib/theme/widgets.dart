@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'ply_theme.dart';
 
 /// One square of a run of exercises (puzzles, drill positions): the outcome's
-/// colour and icon, empty while still to come, outlined when current.
+/// colour and icon, recessed while still to come, ringed when current.
 class ResultSquare extends StatelessWidget {
   const ResultSquare({
     super.key,
@@ -14,38 +14,50 @@ class ResultSquare extends StatelessWidget {
   });
 
   final String tooltip;
-  final (Color, IconData)? outcome;
+  final (Color, IconData?)? outcome;
   final bool current;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
+    final accent = Theme.of(context).colorScheme.primary;
     final o = outcome;
+    final fill = o == null
+        ? (current ? accent.withValues(alpha: 0.18) : p.background)
+        : Color.lerp(p.panel, o.$1, 0.8)!;
+    final icon = o?.$2;
     return Tooltip(
       message: tooltip,
+      waitDuration: const Duration(milliseconds: 100),
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: o == null ? p.background : badgeColors(context, o.$1).$1,
+          color: fill,
           borderRadius: BorderRadius.circular(controlRadius),
-          border: Border.all(
-            color: current ? Theme.of(context).colorScheme.primary : p.line,
-            width: current ? 2 : 1,
-          ),
+          border: current
+              ? Border.all(color: accent, width: 2)
+              : Border.all(color: p.line),
         ),
-        child: o == null
+        child: icon == null
             ? null
             : Icon(
-                o.$2,
+                icon,
                 size: size * 0.68,
-                color: badgeColors(context, o.$1).$2,
+                // Whichever ink stands out more on the fill.
+                color:
+                    contrastRatio(Colors.white, fill) >
+                        contrastRatio(_darkInk, fill)
+                    ? Colors.white
+                    : _darkInk,
               ),
       ),
     );
   }
 }
+
+const _darkInk = Color(0xFF161512);
 
 /// A small clickable chip, for a move or line that can be previewed.
 class PlyChip extends StatelessWidget {
@@ -140,7 +152,7 @@ class PlyTabs<T> extends StatelessWidget {
                         bottom: BorderSide(
                           width: 2,
                           color: value == selected
-                              ? p.text
+                              ? Theme.of(context).colorScheme.primary
                               : Colors.transparent,
                         ),
                       ),

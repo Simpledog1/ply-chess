@@ -445,7 +445,7 @@ class _Feedback extends StatelessWidget {
         ? classColorGood
         : bad
         ? const Color(0xFFD0514B)
-        : theme.colorScheme.primary;
+        : PlyPalette.of(context).muted;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: PlyPalette.of(context).cardBox(accent: color),
