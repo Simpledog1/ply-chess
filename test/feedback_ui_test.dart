@@ -202,7 +202,10 @@ void main() {
       await d.play(mv('g2g3'));
       await tester.pump();
       expect(fb(tester).demo!.playing, isTrue);
-      expect(find.text('That was your move in the game.'), findsOneWidget);
+      expect(
+        find.textContaining('what you played in the game'),
+        findsOneWidget,
+      );
       expect(find.text('Replay refutation'), findsOneWidget);
       // The better move stays secret until the player gives up.
       expect(find.text('Show best move'), findsNothing);

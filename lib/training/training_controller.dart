@@ -11,6 +11,7 @@ import '../audio/sounds.dart';
 import '../chess/move_speed.dart';
 import '../online/online_games.dart';
 import 'blunder_store.dart';
+import 'game_context.dart';
 import 'custom_collection.dart';
 import 'leech.dart';
 import 'puzzle.dart';
@@ -74,13 +75,29 @@ class PuzzleSession {
   /// The last wrong move (position before it, the move, its UCI), for "Why?".
   (Position, Move, String, String?)? lastWrong;
 
+  /// The player's game this position is from (own blunders only), whether
+  /// their move is drawn on the board, and how many half-moves the board is
+  /// back from the puzzle.
+  GameContext? game;
+  bool showGameMove = false;
+  int peek = 0;
+
+  /// The demo is about the game move, after the puzzle is over: nothing
+  /// follows it.
+  bool gameDemo = false;
+
+  /// The wrong move just made is the one from the game.
+  bool repeated = false;
+
   /// The recorded attempt once the puzzle is over.
   Attempt? result;
 
   Puzzle get puzzle => solver.puzzle;
   bool get over => result != null;
-  Position get boardPosition => shownPosition ?? solver.position;
-  String? get boardMove => shownMove ?? solver.lastMove;
+  Position get boardPosition =>
+      shownPosition ?? (peek > 0 ? game!.steps[peek].$1 : solver.position);
+  String? get boardMove =>
+      shownMove ?? (peek > 0 ? game!.steps[peek].$2 : solver.lastMove);
 }
 
 enum MoveFeedback {
@@ -132,6 +149,7 @@ class TrainingController extends ChangeNotifier {
     this.stepDelay = const Duration(milliseconds: 700),
     this.sound,
     this.blunders,
+    this.contextOf,
     this.refute,
     this.cancelSearch,
     this.demonstrate = _always,
@@ -197,6 +215,9 @@ class TrainingController extends ChangeNotifier {
 
   /// Positions from the player's own games; absent in some tests.
   final BlunderStore? blunders;
+
+  /// Finds the game a blunder comes from; null in most tests.
+  final GameContext? Function(Blunder b)? contextOf;
 
   /// Silent when null (tests).
   final SoundService? sound;
@@ -436,7 +457,65 @@ class TrainingController extends ChangeNotifier {
     if (_runAt >= _run.length) return false;
     final b = _run[_runAt++];
     _open(SessionKind.blunder, b.puzzle, _runAt, _run.length);
+    session!.game = contextOf?.call(b);
     return true;
+  }
+
+  /// Draws the move from the game on the board, or takes it off.
+  void toggleGameMove() {
+    final s = session;
+    if (s?.game == null || s!.over) return;
+    s.showGameMove = !s.showGameMove;
+    notifyListeners();
+  }
+
+  /// Shows the board [halfMoves] before the puzzle; 0 is the puzzle again.
+  void peek(int halfMoves) {
+    final s = session, g = s?.game;
+    if (s == null || g == null || s.over || s.busy) return;
+    s.peek = halfMoves.clamp(0, g.canGoBack);
+    s.hint = null;
+    s.feedback = MoveFeedback.none;
+    notifyListeners();
+  }
+
+  /// After the puzzle: plays how the move from the game is punished.
+  Future<void> whyGameMove() async {
+    final s = session, g = s?.game;
+    if (s == null || g == null || !s.over || s.busy) return;
+    final before = g.steps.first.$1;
+    final played = Move.parse(g.playedUci)!;
+    _dropDemo(s);
+    final token = ++s.demoToken;
+    s
+      ..busy = true
+      ..searching = true
+      ..gameDemo = true
+      ..feedbackId += 1
+      ..feedback = MoveFeedback.wrong
+      ..message = 'Looking at ${g.playedSan}…'
+      ..shownPosition = before.play(played)
+      ..shownMove = g.playedUci;
+    notifyListeners();
+    final d = await findRefutation(
+      before: before,
+      played: played,
+      knownPv: g.replyPv,
+      fetch: refute,
+      cancel: cancelSearch,
+    );
+    if (!identical(session, s) || s.demoToken != token) return;
+    s.searching = false;
+    if (d == null) {
+      s
+        ..gameDemo = false
+        ..message = 'No line to show right now. Try again in a moment.';
+      _takeBack(s);
+    } else {
+      s.message = '${g.playedSan}: ${d.why.text}';
+      _play(s, d, token);
+    }
+    notifyListeners();
   }
 
   // --- quick fix -------------------------------------------------------------
@@ -520,7 +599,9 @@ class TrainingController extends ChangeNotifier {
   /// followed by the solution (Reveal). Input is ignored meanwhile.
   MoveVerdict play(Move move) {
     final s = session;
-    if (s == null || s.over || s.busy) return MoveVerdict.ignored;
+    if (s == null || s.over || s.busy || s.peek > 0) {
+      return MoveVerdict.ignored;
+    }
     final before = s.solver.position;
     final i = s.solver.index;
     final expectedUci = i < s.puzzle.moves.length ? s.puzzle.moves[i] : null;
@@ -552,7 +633,9 @@ class TrainingController extends ChangeNotifier {
         _finish(s);
       case MoveVerdict.wrong:
         _showWrong(s, before, move, expectedUci);
-        s.message = 'Incorrect move. Try again.';
+        s.message = s.repeated
+            ? repeatedGameMove
+            : 'Incorrect move. Try again.';
         if (refute != null && demonstrate()) {
           _demonstrate(s);
         } else {
@@ -560,7 +643,9 @@ class TrainingController extends ChangeNotifier {
         }
       case MoveVerdict.revealed:
         _showWrong(s, before, move, expectedUci);
-        s.message = 'Incorrect move. Here is the solution.';
+        s.message = s.repeated
+            ? 'That\'s what you played in the game. Here is the solution.'
+            : 'Incorrect move. Here is the solution.';
         _finish(s);
         if (refute != null && demonstrate()) {
           _demonstrate(s);
@@ -585,6 +670,10 @@ class TrainingController extends ChangeNotifier {
     s.shownPosition = before.play(move);
     s.shownMove = s.solver.tried.last;
     s.lastWrong = (before, move, s.solver.tried.last, expectedUci);
+    s.repeated =
+        s.kind == SessionKind.blunder &&
+        s.solver.index == 1 &&
+        before.makeSan(move).$2 == blunders?.byId(s.puzzle.id)?.played;
     s.busy = true;
     _sound(Sfx.wrong, after: pieceSound(before, move));
   }
@@ -638,6 +727,8 @@ class TrainingController extends ChangeNotifier {
         } else {
           s.message = s.over
               ? '${d.why.text} Here is the solution.'
+              : s.repeated
+              ? '$repeatedGameMove ${d.why.text}'
               : d.why.text;
           _play(s, d, token);
         }
@@ -654,7 +745,7 @@ class TrainingController extends ChangeNotifier {
     s.demo!.addListener(() {
       final p = s.demo;
       if (p == null || s.demoToken != token || !identical(session, s)) return;
-      if (s.over && p.done && !held) {
+      if (s.over && !s.gameDemo && p.done && !held) {
         held = true;
         _later(s, holdBeforeSolution, () {
           _dropDemo(s);
@@ -690,7 +781,10 @@ class TrainingController extends ChangeNotifier {
     if (s == null || (s.demo == null && !s.searching)) return;
     _dropDemo(s);
     _reply?.cancel();
-    if (s.over) {
+    if (s.gameDemo) {
+      s.gameDemo = false;
+      _takeBack(s);
+    } else if (s.over) {
       _replaySolution(s, 0);
     } else {
       _takeBack(s);
@@ -751,6 +845,7 @@ class TrainingController extends ChangeNotifier {
     if (s == null || s.over || s.busy || !(profile?.hintsEnabled ?? true)) {
       return;
     }
+    s.peek = 0;
     s.hint = s.solver.hint();
     s.message = s.hint!.text;
     _sound(Sfx.hint);
@@ -762,6 +857,7 @@ class TrainingController extends ChangeNotifier {
     if (s == null || s.over || s.busy) return;
     _reply?.cancel();
     _dropDemo(s);
+    s.peek = 0;
     s.solver.reset();
     s.hint = null;
     s.feedback = MoveFeedback.none;
@@ -792,6 +888,7 @@ class TrainingController extends ChangeNotifier {
   }
 
   void _finish(PuzzleSession s, {bool skipped = false}) {
+    s.peek = 0;
     s.clock.stop();
     final sol = s.solver;
     final a = Attempt(

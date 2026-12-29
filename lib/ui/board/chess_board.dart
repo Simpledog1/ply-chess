@@ -46,10 +46,18 @@ class PieceImage extends StatelessWidget {
 }
 
 class BoardArrow {
-  const BoardArrow(this.from, this.to, [this.color = BoardColors.arrow]);
+  const BoardArrow(
+    this.from,
+    this.to, [
+    this.color = BoardColors.arrow,
+    this.dashed = false,
+  ]);
   final Square from;
   final Square to;
   final Color color;
+
+  /// A thin broken line, for a move that is only a reminder.
+  final bool dashed;
 }
 
 /// An interactive chessboard. Tap a piece then a destination, or drag it.
@@ -385,13 +393,14 @@ class _ChessBoardState extends State<ChessBoard>
           }
           final lines = [
             for (final a in widget.arrows)
-              (_origin(a.from, sq), _origin(a.to, sq), a.color),
+              (_origin(a.from, sq), _origin(a.to, sq), a.color, a.dashed),
             for (final s in drawn)
               if (!s.circle)
                 (
                   _origin(s.from, sq),
                   _origin(s.to, sq),
                   s.color.withValues(alpha: 0.85),
+                  false,
                 ),
           ];
           if (lines.isNotEmpty) {
@@ -733,13 +742,13 @@ class _CirclePainter extends CustomPainter {
 
 class _ArrowPainter extends CustomPainter {
   _ArrowPainter(this.arrows, this.sq);
-  final List<(Offset, Offset, Color)> arrows;
+  final List<(Offset, Offset, Color, bool dashed)> arrows;
   final double sq;
 
   @override
   void paint(Canvas canvas, Size size) {
     final half = Offset(sq / 2, sq / 2);
-    for (final (a, b, color) in arrows) {
+    for (final (a, b, color, dashed) in arrows) {
       final from = a + half, to = b + half;
       final dir = to - from;
       final len = dir.distance;
@@ -749,9 +758,17 @@ class _ArrowPainter extends CustomPainter {
       final end = to - u * head;
       final paint = Paint()
         ..color = color
-        ..strokeWidth = sq * 0.16
+        ..strokeWidth = sq * (dashed ? 0.1 : 0.16)
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(from + u * sq * 0.2, end, paint);
+      if (dashed) {
+        final stop = len - head;
+        for (var at = sq * 0.2; at < stop; at += sq * 0.32) {
+          final to = math.min(at + sq * 0.14, stop);
+          canvas.drawLine(from + u * at, from + u * to, paint);
+        }
+      } else {
+        canvas.drawLine(from + u * sq * 0.2, end, paint);
+      }
       final n = Offset(-u.dy, u.dx);
       canvas.drawPath(
         Path()

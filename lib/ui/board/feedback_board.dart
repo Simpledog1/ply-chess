@@ -48,6 +48,7 @@ class FeedbackBoard extends StatefulWidget {
     this.hintFrom,
     this.arrow,
     this.arrowColor,
+    this.gameMove,
     this.onMove,
     this.demo,
     this.onDemoCancel,
@@ -74,6 +75,9 @@ class FeedbackBoard extends StatefulWidget {
   final Square? hintFrom;
   final (Square, Square)? arrow;
   final Color? arrowColor;
+
+  /// The move the player made in their game, as a dashed arrow.
+  final (Square, Square)? gameMove;
 
   /// Null makes the board read-only.
   final void Function(NormalMove move)? onMove;
@@ -186,6 +190,8 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
               widget.arrow!.$2,
               widget.arrowColor ?? BoardColors.arrow,
             ),
+          if (widget.gameMove case final g? when !active)
+            BoardArrow(g.$1, g.$2, feedbackAmber.withValues(alpha: 0.9), true),
         ];
         final lastMove = active ? frame!.lastMove : (mark ?? widget.lastMove);
         final board = LayoutBuilder(

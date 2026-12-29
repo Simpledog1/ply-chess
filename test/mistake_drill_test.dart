@@ -176,7 +176,7 @@ void main() {
     await analysed(tester, '1. e4 e5 2. f3');
     await start(tester);
     await tapMove(tester, 'f2', 'f3');
-    expect(find.text('That was your move in the game.'), findsOneWidget);
+    expect(find.textContaining('what you played in the game'), findsOneWidget);
     expectAnswerHidden();
 
     await tester.tap(find.text('Try again'));

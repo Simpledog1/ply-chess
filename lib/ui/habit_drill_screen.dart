@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 
-import '../analysis/review.dart' show MoveClass;
+import '../analysis/review.dart' show MoveClass, Thresholds;
 import '../chess/chess_game.dart';
 import '../theme/ply_theme.dart';
 import '../theme/widgets.dart';
+import '../training/game_context.dart';
 import '../training/habit_drill.dart';
 import '../training/refutation.dart';
 import '../training/remediation.dart';
@@ -15,6 +16,7 @@ import 'analysis_controller.dart';
 import 'board/feedback_board.dart';
 import 'analyze_screen.dart' show PuzzleAnalysisScreen;
 import 'services.dart';
+import 'training/game_context_card.dart';
 
 /// Opens a drill on [items] (positions from the player's own games). The
 /// engine grades quiet answers when it is free; during a bulk review or when
@@ -65,6 +67,7 @@ Future<void> openHabitDrill(
         title: review ? 'Learn from your mistakes' : 'Habit drill',
         showCoordinates: s.settings.showCoordinates,
         demonstrate: s.settings.demonstrateWrong,
+        contextOf: (p) => habitContext(p, s.store.games, s.settings.thresholds),
         onAnalyse: (item) => _analyse(ctx, s, item),
         onThinkSeconds: (n) =>
             unawaited(s.settings.update((x) => x.thinkSeconds = n)),
@@ -116,6 +119,7 @@ class HabitDrillScreen extends StatefulWidget {
     this.drill, {
     this.showCoordinates = true,
     this.demonstrate = true,
+    this.contextOf,
     this.onAnalyse,
     this.onThinkSeconds,
     this.title = 'Habit drill',
@@ -129,6 +133,9 @@ class HabitDrillScreen extends StatefulWidget {
   /// Play a wrong move's punishment by itself; when false a "Why?" button
   /// plays it on request.
   final bool demonstrate;
+
+  /// Finds the game of a position; null: only what the position itself says.
+  final GameContext? Function(HabitPosition item)? contextOf;
 
   /// Opens a position on an analysis board (hidden when null).
   final void Function(HabitPosition item)? onAnalyse;
@@ -156,7 +163,43 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
   (String, Color)? _preview;
   bool _details = false;
 
+  /// The game of the position on the board, looked up once per position.
+  GameContext? _game;
+  int _gameOf = -1;
+  bool _showGameMove = false;
+
+  /// Half-moves the board is back from the position to solve.
+  int _peek = 0;
+  bool _lookingUp = false, _noLine = false;
+
   HabitDrill get d => widget.drill;
+
+  GameContext? get game {
+    if (_gameOf != d.index) {
+      _gameOf = d.index;
+      _peek = 0;
+      _showGameMove = _noLine = false;
+      _game =
+          widget.contextOf?.call(d.item) ??
+          habitContext(d.item, const [], const Thresholds());
+    }
+    return _game;
+  }
+
+  /// Plays why the game move failed, once the position is over.
+  Future<void> _whyGameMove() async {
+    final here = d.index;
+    setState(() => _lookingUp = true);
+    final demo = await d.gameMoveDemo();
+    if (!mounted) return;
+    setState(() {
+      _lookingUp = false;
+      _noLine = demo == null;
+    });
+    if (demo != null && d.index == here && d.state == DrillState.answered) {
+      _start(demo);
+    }
+  }
 
   /// For the panel widgets, which live outside this State.
   void update(VoidCallback f) => setState(f);
@@ -258,22 +301,35 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
         final hint = d.hintMove;
         final preview = _preview;
         final shown = _squares(d.shownUci);
+        final g = game;
+        final open =
+            d.shown == null &&
+            (d.state == DrillState.asking || d.state == DrillState.locked);
+        if (!open) _peek = 0;
+        final back = g != null && _peek > 0 ? g.steps[_peek] : null;
         final board = FeedbackBoard(
-          position: d.boardPosition,
+          position: back?.$1 ?? d.boardPosition,
           orientation: d.side,
           showCoordinates: widget.showCoordinates,
-          feedback: d.feedback,
+          feedback: back == null ? d.feedback : MoveFeedback.none,
           feedbackId: d.feedbackId,
-          lastMove: shown,
-          markMove: d.feedback == MoveFeedback.none ? null : shown,
-          hintFrom: d.hintFrom,
-          arrow: preview != null
+          lastMove: back != null ? _squares(back.$2) : shown,
+          markMove: d.feedback == MoveFeedback.none || back != null
+              ? null
+              : shown,
+          hintFrom: back == null ? d.hintFrom : null,
+          gameMove: _showGameMove && open && back == null
+              ? _squares(g?.playedUci)
+              : null,
+          arrow: back != null
+              ? null
+              : preview != null
               ? _squares(preview.$1)
               : hint is NormalMove
               ? (hint.from, hint.to)
               : null,
           arrowColor: preview?.$2 ?? feedbackGreen.withValues(alpha: 0.85),
-          onMove: d.state == DrillState.asking ? d.play : null,
+          onMove: d.state == DrillState.asking && back == null ? d.play : null,
           demo: _player,
           onDemoCancel: _onCancel,
         );
@@ -392,6 +448,26 @@ class _Panel extends StatelessWidget {
           const SizedBox(height: 8),
           _DrillStrip(d),
           const SizedBox(height: 12),
+          if (s.game case final game?) ...[
+            GameContextCard(
+              game,
+              over:
+                  answered && (d.passed || d.feedback == MoveFeedback.solution),
+              showMove: s._showGameMove,
+              onShowMove: (on) => s.update(() => s._showGameMove = on),
+              peek: s._peek,
+              onPeek: answered || d.checking || d.feedback == MoveFeedback.retry
+                  ? null
+                  : (n) => s.update(() => s._peek = n),
+              onWhy: s._lookingUp ? null : s._whyGameMove,
+            ),
+            if (s._noLine)
+              Text(
+                'No line to show right now. Try again in a moment.',
+                style: muted,
+              ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             height: 24,
             child: Row(

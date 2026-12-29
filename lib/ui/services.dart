@@ -76,6 +76,7 @@ Future<void> Function(SavedGame, {bool write}) blunderCollector({
     mistakesOf(a.reviews, me),
     review,
     playedAt: g.date,
+    gameId: g.id,
     write: write,
   );
 };

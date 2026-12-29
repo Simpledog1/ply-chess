@@ -33,6 +33,7 @@ import 'training/blunder_store.dart';
 import 'library/learning_store.dart';
 import 'training/endgame_progress.dart';
 import 'training/focus_store.dart';
+import 'training/game_context.dart';
 import 'training/puzzle_catalogue.dart';
 import 'training/training_controller.dart';
 import 'training/training_store.dart';
@@ -153,6 +154,7 @@ Future<void> main() async {
       browser: GamesBrowser(settings: settings),
       training: TrainingController(
         blunders: blunders,
+        contextOf: (b) => blunderContext(b, store.games, settings.thresholds),
         catalogue: catalogue,
         store: trainingStore,
         sound: sound,

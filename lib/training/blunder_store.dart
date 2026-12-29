@@ -25,6 +25,8 @@ class Blunder {
     this.loss,
     this.playedAt,
     this.triedAt,
+    this.gameId,
+    this.ply,
   });
 
   final Puzzle puzzle;
@@ -50,6 +52,11 @@ class Blunder {
   final double? loss;
   final DateTime? playedAt;
 
+  /// The saved game it comes from and the index of the move there; null for
+  /// positions saved before these were kept.
+  final String? gameId;
+  final int? ply;
+
   /// When it was last practised, for the daily queue.
   DateTime? triedAt;
 
@@ -63,6 +70,8 @@ class Blunder {
     'loss': ?loss,
     'played_at': ?playedAt?.toIso8601String(),
     'tried_at': ?triedAt?.toIso8601String(),
+    'g': ?gameId,
+    'ply': ?ply,
   };
 
   factory Blunder.fromJson(Map<String, dynamic> j) => Blunder(
@@ -77,6 +86,8 @@ class Blunder {
     loss: (j['loss'] as num?)?.toDouble(),
     playedAt: DateTime.tryParse(j['played_at'] as String? ?? ''),
     triedAt: DateTime.tryParse(j['tried_at'] as String? ?? ''),
+    gameId: j['g'] as String?,
+    ply: j['ply'] as int?,
   );
 }
 
@@ -200,6 +211,7 @@ class BlunderStore extends ChangeNotifier {
     Iterable<MoveReview> mistakes,
     GameReview review, {
     DateTime? playedAt,
+    String? gameId,
     bool write = true,
   }) async {
     var added = false;
@@ -227,6 +239,8 @@ class BlunderStore extends ChangeNotifier {
         due: _now(),
         loss: m.loss,
         playedAt: playedAt,
+        gameId: gameId,
+        ply: gameId == null ? null : m.ply,
       );
       added = true;
     }

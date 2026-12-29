@@ -9,6 +9,7 @@ import '../audio/sounds.dart';
 import '../chess/chess_game.dart';
 import '../engine/uci.dart';
 import 'blunder_store.dart';
+import 'game_context.dart';
 import 'move_explainer.dart';
 import 'refutation.dart';
 import 'remediation.dart';
@@ -245,7 +246,7 @@ class HabitDrill extends ChangeNotifier {
       return _fail(
         move,
         uci,
-        'That was your move in the game.',
+        repeatedGameMove,
         item.replyPv,
         'That is the move from your game. ${item.comparison}',
       );
@@ -412,6 +413,17 @@ class HabitDrill extends ChangeNotifier {
     reason = d.why.text;
     notifyListeners();
   }
+
+  /// How the game move is punished: from the stored review, else a search.
+  /// Null when there is no line to show.
+  Future<Demo?> gameMoveDemo() => findRefutation(
+    before: position,
+    played: Move.parse(item.playedUci)!,
+    knownPv: item.replyPv,
+    fetch: fetch,
+    habit: item.habit,
+    cancel: cancelSearch,
+  );
 
   /// Shows the engine's answer: the position counts as missed.
   void giveUp() {

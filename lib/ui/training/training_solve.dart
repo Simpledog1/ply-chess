@@ -94,7 +94,12 @@ class _PuzzleBoard extends StatelessWidget {
       arrowColor: s.solutionArrow != null
           ? feedbackGreen.withValues(alpha: 0.85)
           : null,
-      onMove: s.over || s.busy || sol.replyPending ? null : t.play,
+      gameMove: s.showGameMove && !s.over && !s.busy && s.peek == 0
+          ? _squares(s.game?.playedUci)
+          : null,
+      onMove: s.over || s.busy || s.peek > 0 || sol.replyPending
+          ? null
+          : t.play,
       demo: s.demo,
       onDemoCancel: t.rewind,
     );
@@ -138,7 +143,9 @@ class _DemoBar extends StatelessWidget {
               if (s.over)
                 FilledButton(
                   onPressed: t.rewind,
-                  child: const Text('See the solution'),
+                  child: Text(
+                    s.gameDemo ? 'Back to the position' : 'See the solution',
+                  ),
                 )
               else
                 FilledButton(
@@ -239,6 +246,18 @@ class _SolvePanel extends StatelessWidget {
                   total: s.total,
                 ),
               const SizedBox(height: 12),
+              if (s.game case final game?) ...[
+                GameContextCard(
+                  game,
+                  over: s.over,
+                  showMove: s.showGameMove,
+                  onShowMove: (_) => t.toggleGameMove(),
+                  peek: s.peek,
+                  onPeek: s.busy ? null : t.peek,
+                  onWhy: s.busy ? null : () => unawaited(t.whyGameMove()),
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 children: [
                   Icon(
