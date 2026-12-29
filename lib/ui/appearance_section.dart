@@ -213,13 +213,18 @@ class _BoardAndPiecesState extends State<BoardAndPieces> {
               ]),
             label('Pieces'),
             row([
-              _LookCard(
-                name: 'Cburnett',
-                kind: 'pieces',
-                selected: pieces == null,
-                onTap: () => st.update((x) => x.pieceSet = null),
-                child: const _TwoPieces(null),
-              ),
+              for (final p in PieceStyle.values)
+                _LookCard(
+                  name: p.label,
+                  kind: 'pieces',
+                  selected: pieces == null && st.pieceStyle == p,
+                  onTap: () => st.update(
+                    (x) => x
+                      ..pieceStyle = p
+                      ..pieceSet = null,
+                  ),
+                  child: _TwoPieces(null, p),
+                ),
               for (final p in looks?.pieceSets ?? const <PieceSet>[])
                 _LookCard(
                   name: p.name,
@@ -393,8 +398,9 @@ class _Squares extends StatelessWidget {
 
 /// Two pieces of a set on the board in use.
 class _TwoPieces extends StatelessWidget {
-  const _TwoPieces(this.set);
+  const _TwoPieces(this.set, [this.style = PieceStyle.cburnett]);
   final PieceSet? set;
+  final PieceStyle style;
 
   @override
   Widget build(BuildContext context) {
@@ -409,7 +415,7 @@ class _TwoPieces extends StatelessWidget {
       ),
     );
     return Theme(
-      data: withBoardLook(theme, board, set),
+      data: withBoardLook(theme, board, set, style),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -435,13 +441,15 @@ class _PreviewBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final inUse = theme.extension<PieceTheme>();
     return Theme(
       data: withBoardLook(
         theme,
         board?.theme ??
             theme.extension<BoardTheme>() ??
             const BoardTheme(BoardColors.light, BoardColors.dark),
-        pieces ?? theme.extension<PieceTheme>()?.set,
+        pieces ?? inUse?.set,
+        inUse?.style ?? PieceStyle.cburnett,
       ),
       child: IgnorePointer(
         child: ChessBoard(

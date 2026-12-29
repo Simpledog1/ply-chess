@@ -163,6 +163,27 @@ void main() {
     expect(look<BoardTheme>(t).dark, BoardStyle.walnut.dark);
   });
 
+  testWidgets('the built-in pieces can be chosen, not deleted', (t) async {
+    final s = await open(t);
+    for (final style in PieceStyle.values.reversed) {
+      await t.tap(find.bySemanticsLabel(RegExp('Tinted pieces')));
+      await real(t);
+      await t.tap(find.bySemanticsLabel(RegExp('${style.label} pieces')));
+      await real(t);
+      expect((s.settings.pieceStyle, s.settings.pieceSet), (style, null));
+      expect(look<PieceTheme>(t).style, style);
+      expect(look<PieceTheme>(t).set, isNull);
+      expect(find.byTooltip('Options for ${style.label}'), findsNothing);
+    }
+    await real(
+      t,
+      () => s.settings.update((x) => x.pieceStyle = PieceStyle.shogun),
+    );
+    final again = Settings(dir);
+    await t.runAsync(again.load);
+    expect(again.pieceStyle, PieceStyle.shogun);
+  });
+
   testWidgets('a choice that is gone falls back', (t) async {
     final s = await open(t, own: false);
     await real(

@@ -504,19 +504,11 @@ class _PlayerTab extends StatelessWidget {
                 height: 17,
                 child: Row(
                   children: [
-                    // Captured pieces as flat silhouettes, so both colours
-                    // show without a box behind them.
                     for (final e in edge.extra.entries)
                       for (var i = 0; i < e.value; i++)
-                        ColorFiltered(
-                          colorFilter: ColorFilter.mode(
-                            p.muted,
-                            BlendMode.srcIn,
-                          ),
-                          child: PieceImage(
-                            Piece(color: side.opposite, role: e.key),
-                            size: 15,
-                          ),
+                        CapturedPiece(
+                          Piece(color: side.opposite, role: e.key),
+                          tint: p.muted,
                         ),
                     if (edge.points > 0)
                       Padding(

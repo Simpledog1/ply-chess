@@ -33,6 +33,17 @@ enum BoardStyle {
   final Color dark;
 }
 
+/// The built-in piece sets; each has its twelve files in
+/// `assets/pieces/<name>/`.
+enum PieceStyle {
+  cburnett('Cburnett'),
+  voxel('Voxel'),
+  shogun('Shogun');
+
+  const PieceStyle(this.label);
+  final String label;
+}
+
 /// Where the "Load game from" box loads from.
 enum LoadSource {
   pgn('PGN'),
@@ -89,10 +100,11 @@ class Settings extends ChangeNotifier {
 
   ThemeMode themeMode = ThemeMode.dark;
   BoardStyle boardStyle = BoardStyle.slate;
+  PieceStyle pieceStyle = PieceStyle.cburnett;
 
   /// The player's own board theme and piece set in use, by their id in
-  /// CustomLooks. Null, or one that is gone, means [boardStyle] and the
-  /// built-in pieces.
+  /// CustomLooks. Null, or one that is gone, means [boardStyle] and
+  /// [pieceStyle].
   String? customBoard, pieceSet;
 
   // Sound. [effectVolume] scales game and puzzle sounds under the master.
@@ -195,6 +207,7 @@ class Settings extends ChangeNotifier {
           values.where((v) => v.name == j[k]).firstOrNull ?? fallback;
       themeMode = byName(ThemeMode.values, 'themeMode', themeMode);
       boardStyle = byName(BoardStyle.values, 'boardStyle', boardStyle);
+      pieceStyle = byName(PieceStyle.values, 'pieceStyle', pieceStyle);
       customBoard = pick<String?>('customBoard', null);
       pieceSet = pick<String?>('pieceSet', null);
       libraryDone = {
@@ -333,6 +346,7 @@ class Settings extends ChangeNotifier {
         'thinkSeconds': thinkSeconds,
         'moveSpeed': moveSpeed.name,
         'boardStyle': boardStyle.name,
+        'pieceStyle': pieceStyle.name,
         if (customBoard != null) 'customBoard': customBoard,
         if (pieceSet != null) 'pieceSet': pieceSet,
         'soundOn': soundOn,

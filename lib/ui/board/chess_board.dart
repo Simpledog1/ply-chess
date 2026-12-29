@@ -12,34 +12,49 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../storage/piece_set_import.dart' show PieceSet;
+import '../../storage/settings.dart' show PieceStyle;
 import '../../theme/ply_theme.dart';
 import 'board_shape.dart';
 
-String pieceAsset(Piece p) =>
-    'assets/pieces/cburnett/${p.color == Side.white ? 'w' : 'b'}${p.role.uppercaseLetter}.svg';
+/// Such as wK for the white king.
+String _codeOf(Piece p) =>
+    '${p.color == Side.white ? 'w' : 'b'}${p.role.uppercaseLetter}';
 
-/// Loads all twelve piece SVGs into flutter_svg's cache so the first board
-/// frame doesn't flicker.
+String pieceAsset(Piece p, [PieceStyle style = PieceStyle.cburnett]) =>
+    'assets/pieces/${style.name}/${_codeOf(p)}.svg';
+
+/// Loads every built-in piece into flutter_svg's cache, so that neither the
+/// first board frame nor a change of pieces flickers.
 Future<void> precachePieces() async {
-  for (final side in Side.values) {
-    for (final role in Role.values) {
-      final loader = SvgAssetLoader(pieceAsset(Piece(color: side, role: role)));
-      await svg.cache.putIfAbsent(
-        loader.cacheKey(null),
-        () => loader.loadBytes(null),
-      );
+  for (final style in PieceStyle.values) {
+    for (final side in Side.values) {
+      for (final role in Role.values) {
+        final loader = SvgAssetLoader(
+          pieceAsset(Piece(color: side, role: role), style),
+        );
+        try {
+          await svg.cache.putIfAbsent(
+            loader.cacheKey(null),
+            () => loader.loadBytes(null),
+          );
+        } catch (_) {
+          // PieceImage draws another one in its place.
+        }
+      }
     }
   }
 }
 
-/// The chosen piece set, read by [PieceImage]; without one the built-in
-/// pieces are drawn.
+/// The pieces in use, read by [PieceImage]: the player's own [set], or
+/// without one the built-in [style].
 class PieceTheme extends ThemeExtension<PieceTheme> {
-  const PieceTheme(this.set);
+  const PieceTheme(this.set, [this.style = PieceStyle.cburnett]);
   final PieceSet? set;
+  final PieceStyle style;
 
   @override
-  PieceTheme copyWith({PieceSet? set}) => PieceTheme(set ?? this.set);
+  PieceTheme copyWith({PieceSet? set, PieceStyle? style}) =>
+      PieceTheme(set ?? this.set, style ?? this.style);
 
   @override
   PieceTheme lerp(PieceTheme? other, double t) =>
@@ -47,16 +62,22 @@ class PieceTheme extends ThemeExtension<PieceTheme> {
 }
 
 /// [theme] with these board colours and pieces.
-ThemeData withBoardLook(ThemeData theme, BoardTheme board, PieceSet? pieces) =>
-    theme.copyWith(
-      extensions: [
-        for (final e in theme.extensions.values)
-          if (e is! BoardTheme && e is! PieceTheme) e,
-        board,
-        PieceTheme(pieces),
-      ],
-    );
+ThemeData withBoardLook(
+  ThemeData theme,
+  BoardTheme board,
+  PieceSet? pieces, [
+  PieceStyle style = PieceStyle.cburnett,
+]) => theme.copyWith(
+  extensions: [
+    for (final e in theme.extensions.values)
+      if (e is! BoardTheme && e is! PieceTheme) e,
+    board,
+    PieceTheme(pieces, style),
+  ],
+);
 
+/// One piece as the [PieceTheme] draws it. What can't be loaded is drawn with
+/// the Cburnett piece.
 class PieceImage extends StatelessWidget {
   const PieceImage(this.piece, {super.key, this.size});
   final Piece piece;
@@ -65,15 +86,20 @@ class PieceImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = '${piece.color.name} ${piece.role.name}';
-    Widget builtIn() => SvgPicture.asset(
-      pieceAsset(piece),
-      width: size,
-      height: size,
-      semanticsLabel: label,
-    );
-    final code =
-        '${piece.color == Side.white ? 'w' : 'b'}${piece.role.uppercaseLetter}';
-    final art = Theme.of(context).extension<PieceTheme>()?.set?.art[code];
+    Widget builtIn([PieceStyle style = PieceStyle.cburnett]) =>
+        SvgPicture.asset(
+          pieceAsset(piece, style),
+          width: size,
+          height: size,
+          semanticsLabel: label,
+          errorBuilder: style == PieceStyle.cburnett
+              ? null
+              : (_, _, _) => builtIn(),
+        );
+    final theme = Theme.of(context).extension<PieceTheme>();
+    if (theme == null) return builtIn();
+    if (theme.set == null) return builtIn(theme.style);
+    final art = theme.set!.art[_codeOf(piece)];
     if (art == null) return builtIn();
     if (art.isSvg) {
       return SvgPicture.memory(
@@ -100,6 +126,28 @@ class PieceImage extends StatelessWidget {
       semanticLabel: label,
       errorBuilder: (_, _, _) => builtIn(),
     );
+  }
+}
+
+/// A small captured piece beside a player's name. The Cburnett ones are flat
+/// silhouettes, so both colours show without a box behind them; other sets
+/// are told apart by their colours and keep them.
+class CapturedPiece extends StatelessWidget {
+  const CapturedPiece(this.piece, {super.key, required this.tint});
+  final Piece piece;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).extension<PieceTheme>();
+    final image = PieceImage(piece, size: 15);
+    return theme == null ||
+            theme.set == null && theme.style == PieceStyle.cburnett
+        ? ColorFiltered(
+            colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
+            child: image,
+          )
+        : image;
   }
 }
 

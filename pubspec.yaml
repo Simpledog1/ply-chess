@@ -59,6 +59,8 @@ dev_dependencies:
 flutter:
   assets:
     - assets/pieces/cburnett/
+    - assets/pieces/voxel/
+    - assets/pieces/shogun/
     - assets/licenses/
     - assets/openings/
     - assets/puzzles/

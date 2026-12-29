@@ -243,6 +243,7 @@ class _PlyAppState extends State<PlyApp> {
       s.looks?.board(settings.customBoard)?.theme ??
           BoardTheme(settings.boardStyle.light, settings.boardStyle.dark),
       s.looks?.pieceSet(settings.pieceSet),
+      settings.pieceStyle,
     );
     return ListenableBuilder(
       listenable: Listenable.merge([settings, ?s.looks]),

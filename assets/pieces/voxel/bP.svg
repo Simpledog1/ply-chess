@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="s" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="44" gradientTransform="matrix(1 0 0 0.5 53 78.1)"><stop offset="0" stop-color="#181525" stop-opacity="0.5"/><stop offset="0.66" stop-color="#181525" stop-opacity="0.34"/><stop offset="1" stop-color="#181525" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="53" cy="78.1" rx="44" ry="22" fill="url(#s)"/>
+<path d="M50 20.5L74.9 34.9L74.9 60.1L68.7 63.7L81.2 70.9L81.2 74.5L50 92.5L18.8 74.5L18.8 70.9L31.3 63.7L25.1 60.1L25.1 34.9Z" fill="#2A2638" stroke="#2A2638" stroke-width="4.2" stroke-linejoin="round"/>
+<path d="M68.7 31.3L68.7 34.9L50 45.7L50 42.1ZM74.9 34.9L74.9 60.1L68.7 63.7L68.7 70.9L50 81.7L50 70.9L53.1 69.1L53.1 65.5L50 67.3L50 49.3Z" fill="#232136" stroke="#232136" stroke-width="0.3" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M31.3 31.3L50 42.1L50 45.7L31.3 34.9ZM25.1 34.9L50 49.3L50 67.3L43.8 63.7L43.8 67.3L50 70.9L50 81.7L31.3 70.9L31.3 63.7L25.1 60.1L25.1 56.5L31.3 60.1L31.3 56.5L34.4 58.3L34.4 61.9L40.6 65.5L40.6 61.9L43.8 63.7L43.8 52.9L40.6 51.1L40.6 61.9L34.4 58.3L34.4 47.5L31.3 45.7L31.3 56.5L25.1 52.9Z" fill="#313244" stroke="#313244" stroke-width="0.3" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M50 20.5L74.9 34.9L50 49.3L25.1 34.9L31.3 31.3L31.3 34.9L50 45.7L68.7 34.9L68.7 31.3L50 42.1L31.3 31.3Z" fill="#494B63" stroke="#494B63" stroke-width="0.3" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M81.2 70.9L81.2 74.5L50 92.5L50 88.9Z" fill="#9A74D0" stroke="#9A74D0" stroke-width="0.3" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M25.1 52.9L31.3 56.5L31.3 60.1L25.1 56.5ZM18.8 70.9L50 88.9L50 92.5L18.8 74.5ZM43.8 63.7L50 67.3L53.1 65.5L53.1 69.1L50 70.9L43.8 67.3Z" fill="#CBA6F7" stroke="#CBA6F7" stroke-width="0.3" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M31.3 63.7L31.3 70.9L50 81.7L68.7 70.9L68.7 63.7L81.2 70.9L50 88.9L18.8 70.9Z" fill="#E4DEF7" stroke="#E4DEF7" stroke-width="0.3" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M31.3 45.7L34.4 47.5L34.4 58.3L40.6 61.9L40.6 65.5L34.4 61.9L34.4 58.3L31.3 56.5ZM40.6 51.1L43.8 52.9L43.8 63.7L40.6 61.9Z" fill="#FBF7FF" stroke="#FBF7FF" stroke-width="0.3" stroke-linejoin="round" fill-rule="evenodd"/>
+<path d="M31.3 63.7L50 74.5M68.7 63.7L50 74.5" fill="none" stroke="#2A2638" stroke-opacity="0.45" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M31.3 31.3L50 42.1M25.1 34.9L50 49.3M68.7 31.3L50 42.1M74.9 34.9L50 49.3" fill="none" stroke="#CBA6F7" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M18.8 70.9L50 88.9M81.2 70.9L50 88.9" fill="none" stroke="#FFFFFF" stroke-width="0.8" stroke-linecap="round"/>
+</svg>

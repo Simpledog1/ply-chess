@@ -18,6 +18,8 @@
   theme (`.json`) or make one with sliders, and import a piece set from a
   folder or a `.zip` with twelve `.svg`, `.png` or `.webp` files. You see each
   on a board before it is saved, and a message names any missing piece.
+- **Two new piece sets, Voxel and Shogun**, beside Cburnett in Settings →
+  Appearance → Pieces: little block figures with pixel faces.
 - **Repertoires:** Train → Openings has a second tab for studies. Paste a
   Lichess study link, a YouTube link whose description has a study or PGN, or a
   PGN with variations (or open a file). kiv plays the opponent's moves across
