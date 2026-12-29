@@ -12,6 +12,7 @@ import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
+import 'package:ply/theme/ply_theme.dart';
 import 'package:ply/training/blunder_store.dart';
 import 'package:ply/training/focus_store.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
@@ -21,6 +22,7 @@ import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
 import 'package:ply/ui/board/chess_board.dart' show precachePieces;
 import 'package:ply/ui/habit_drill_screen.dart';
+import 'package:ply/ui/insights_parts.dart';
 import 'package:ply/ui/nav_rail.dart' show navMore, navSections;
 import 'package:ply/ui/services.dart';
 
@@ -221,18 +223,35 @@ void main() {
       expect(find.text('Latest game'), findsOneWidget);
     });
 
-    testWidgets('two columns when wide, one when narrow', (tester) async {
+    testWidgets('one column at the left of the page, not too wide', (
+      tester,
+    ) async {
       await open(tester, games: tenGames, collection: true);
-      Offset at(String title) => tester.getTopLeft(find.text(title));
       const focus = 'Suggested habit to work on', queue = 'Today\'s training';
-      expect(at(queue).dy, closeTo(at('Latest game').dy, 4));
-      expect(at(queue).dx, greaterThan(at('Latest game').dx + 300));
-      expect(at(focus).dx, at('Latest game').dx);
-      tester.view.physicalSize = const Size(800, 1000);
-      await rest(tester);
-      expect(at(queue).dx, at('Latest game').dx);
-      expect(at(queue).dy, greaterThan(at(focus).dy));
-      expect(tester.takeException(), isNull);
+      Rect card(String title) => tester.getRect(
+        find.ancestor(
+          of: find.text(title),
+          matching: find.byType(InsightsSection),
+        ),
+      );
+      // The rail takes 72 of a wide window; the page is centred in the rest.
+      for (final (width, left, cardWidth) in [
+        (3440.0, 1152.0, 720.0),
+        (1536.0, 200.0, 720.0),
+        (1000.0, 88.0, 720.0),
+        (800.0, 16.0, 768.0), // fills the width
+      ]) {
+        tester.view.physicalSize = Size(width, 1000);
+        await rest(tester);
+        final cards = [card('Latest game'), card(focus), card(queue)];
+        for (final c in cards) {
+          expect(c.left, left, reason: '$width');
+          expect(c.width, cardWidth, reason: '$width');
+        }
+        expect(cards[1].top - cards[0].bottom, Space.md);
+        expect(cards[2].top - cards[1].bottom, Space.md);
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('a game not analysed yet is analysed when opened', (

@@ -25,8 +25,12 @@ import 'services.dart';
 /// Positions in Today's habit drill.
 const todayDrillPositions = 5;
 
-/// Content at least this wide gets two columns.
-const _twoColumns = 900.0;
+/// Content at least this wide keeps its cards in a column no wider than
+/// [_cardWidth], at the left of a centred page; narrower content fills the
+/// width.
+const _wide = 900.0;
+const _cardWidth = 720.0;
+const _pageWidth = 1240.0;
 
 /// The first screen: the last game, the habit to work on and what to train
 /// today.
@@ -54,67 +58,50 @@ class TodayScreen extends StatelessWidget {
         const gap = SizedBox(height: Space.md);
         return Scaffold(
           body: SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1240),
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final wide = box.maxWidth >= _twoColumns;
-                    final games = [
-                      if (game != null)
-                        _LatestGame(game)
-                      else if (s.bulk != null)
-                        const InsightsSetupCard(title: 'Get your games')
-                      else
-                        const _NoGames(),
-                      if (game != null && ins != null) ...[
-                        gap,
-                        _FocusCard(ins),
-                      ],
-                    ];
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Padding rather than a narrower list, so that the wheel
+                // scrolls over the empty side too.
+                final left =
+                    16.0 + math.max(0.0, (box.maxWidth - _pageWidth) / 2);
+                final right = box.maxWidth >= _wide
+                    ? box.maxWidth - _cardWidth - left
+                    : 16.0;
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(left, 16, right, 24),
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Today',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                        Expanded(
+                          child: Text(
+                            'Today',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                            // Wide windows have it in the rail.
-                            if (MediaQuery.sizeOf(context).width < desktopWidth)
-                              IconButton(
-                                tooltip: 'Settings',
-                                onPressed: () => s.go(settingsTab),
-                                icon: const Icon(Icons.settings_outlined),
-                              ),
-                          ],
+                          ),
                         ),
-                        gap,
-                        if (wide)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(flex: 3, child: Column(children: games)),
-                              const SizedBox(width: Space.md),
-                              Expanded(flex: 2, child: _TrainingQueue(ins)),
-                            ],
-                          )
-                        else ...[
-                          ...games,
-                          gap,
-                          _TrainingQueue(ins),
-                        ],
+                        // Wide windows have it in the rail.
+                        if (MediaQuery.sizeOf(context).width < desktopWidth)
+                          IconButton(
+                            tooltip: 'Settings',
+                            onPressed: () => s.go(settingsTab),
+                            icon: const Icon(Icons.settings_outlined),
+                          ),
                       ],
-                    );
-                  },
-                ),
-              ),
+                    ),
+                    gap,
+                    if (game != null)
+                      _LatestGame(game)
+                    else if (s.bulk != null)
+                      const InsightsSetupCard(title: 'Get your games')
+                    else
+                      const _NoGames(),
+                    if (game != null && ins != null) ...[gap, _FocusCard(ins)],
+                    gap,
+                    _TrainingQueue(ins),
+                  ],
+                );
+              },
             ),
           ),
         );
