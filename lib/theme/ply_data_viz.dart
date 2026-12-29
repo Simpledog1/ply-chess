@@ -526,8 +526,11 @@ class _BarPainter extends CustomPainter {
 
 /// One bar split into the shares of [parts], with a small gap between them.
 class PlyShareBar extends StatelessWidget {
-  const PlyShareBar(this.parts, {super.key});
+  const PlyShareBar(this.parts, {super.key, this.of = 'your errors'});
   final List<PlySegment> parts;
+
+  /// What the parts add up to, for the tooltips.
+  final String of;
 
   @override
   Widget build(BuildContext context) {
@@ -547,8 +550,8 @@ class PlyShareBar extends StatelessWidget {
               flex: s.value,
               child: Tooltip(
                 message:
-                    '${s.label}: ${(s.value / total * 100).round()}% of your '
-                    'errors (${s.value})',
+                    '${s.label}: ${(s.value / total * 100).round()}% of $of '
+                    '(${s.value})',
                 child: Container(height: 8, color: s.color),
               ),
             ),

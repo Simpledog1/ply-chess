@@ -35,6 +35,7 @@ import 'training/endgame_progress.dart';
 import 'training/focus_store.dart';
 import 'training/game_context.dart';
 import 'training/puzzle_catalogue.dart';
+import 'training/repertoire_store.dart';
 import 'training/training_controller.dart';
 import 'training/training_store.dart';
 
@@ -59,6 +60,8 @@ Future<void> main() async {
   await learning.load();
   // Lesson progress used to live in settings.json; carry it over once.
   await learning.importLegacy(settings.libraryDone);
+  final repertoires = RepertoireStore(dir);
+  await repertoires.load();
   final focus = FocusStore(dir);
   final catalogue = PuzzleCatalogue(dir);
   unawaited(catalogue.load());
@@ -172,6 +175,7 @@ Future<void> main() async {
       watcher: watcher,
       endgames: endgames,
       learning: learning,
+      repertoires: repertoires,
       focus: focus,
       tab: ValueNotifier(todayTab),
       child: PlyApp(navigator: navigator),

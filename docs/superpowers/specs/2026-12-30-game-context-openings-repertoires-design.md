@@ -40,11 +40,16 @@ deterministic.
   whose description holds a study address or a PGN. Every YouTube failure ends
   in a message and a button that searches Lichess studies.
 - The whole tree is kept: variations, comments, arrows and coloured squares.
-- Moves the author marked `?`, `??` or `?!` are never asked of the player.
+- Moves the author marked `?` or `??` are never asked of the player.
   The opponent's marked moves stay, to practise refuting them.
 - Positions are identified without the move counters, so a transposition or a
   shared start is one item. Progress survives importing a study again.
 - Each position comes back after 1, 3, 7, 21 and 60 days.
+- A sound move the study does not have is no miss: Ply names the study's move
+  and the position keeps its place in the schedule. A playable one asks for
+  another try at no cost. Only a real mistake or giving up is a miss.
+- The author's arrows and comments that give the answer away wait until the
+  player has answered.
 
 ## Approaches considered
 

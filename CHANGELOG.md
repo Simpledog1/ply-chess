@@ -3,6 +3,17 @@
 ## Unreleased
 
 ### Added
+- **Repertoires:** Train → Openings has a second tab for studies. Paste a
+  Lichess study link, a YouTube link whose description has a study or PGN, or a
+  PGN with variations (or open a file). Ply plays the opponent's moves across
+  every branch, asks for yours, and shows the author's comments, arrows and
+  coloured squares. Each position comes back after 1, 3, 7, 21 and 60 days, and
+  one that occurs in several lines is asked once. A good move the study does
+  not have is named as playable and never counts against you.
+- **The game behind each position:** your blunders and habit positions show the
+  opponent, the date and what you played. See that move on the board, step
+  back up to two half-moves, or play why it failed. Repeating the move from the game
+  is pointed out.
 - **Catppuccin colours:** dark mode is now Catppuccin Mocha and light mode
   Catppuccin Latte, with Mauve for main buttons, the chosen section, focused
   inputs and the current puzzle. Charts and move ratings use the same palette.
@@ -35,6 +46,11 @@
   demonstrations, trainer replies and the Analyze play button.
 
 ### Changed
+- **Opening mistakes are real mistakes:** a move is only listed when it is
+  outside the opening book and lost at least 12 points of winning chances.
+  Good moves outside the book are left alone, in Today too. The fix drill plays
+  up to your mistake and accepts any sound move. Games must be analysed first;
+  the trainer offers to do that.
 - **Games are saved by default:** games you analyse stay in Games on this PC,
   with their analysis. If saving was off it is switched on once, unless you had
   also hidden the banner about it. Turn it off in Games or in Settings.

@@ -153,9 +153,14 @@ drills.
 
 ### Openings and endings
 - **Opening trainer:** practise the openings from your own games and see where
-  you leave known theory. **Fix** shows the stronger move for each of those
-  spots and has you repeat the line until you get it right three times. It works
-  offline from the games saved on your PC.
+  you went wrong. A move is only a mistake when it is outside the opening book
+  and really cost you something. **Fix** plays the line up to it and has you
+  find a better move, three times. It works offline from the games saved on
+  your PC.
+- **Repertoires:** import a Lichess study, a PGN with variations, or a YouTube
+  video whose description links to a study, and drill every branch. The
+  author's comments and arrows are shown, and positions come back when they are
+  due. Everything is kept on your PC; only the import goes online.
 - **Endgame drills:** play endings against Stockfish in six groups
   (Checkmates, Pawn, Rook, Minor piece, Queen and Imbalances), more than 100
   positions in all. You either win or hold the draw, and your progress is

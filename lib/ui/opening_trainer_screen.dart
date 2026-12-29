@@ -19,8 +19,10 @@ import '../training/training_controller.dart' show MoveFeedback;
 import 'board/feedback_board.dart';
 import 'insights_setup.dart' show BulkProgress, startBulkReview;
 import 'opening_fix_screen.dart';
+import 'repertoire_panel.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
+import '../theme/widgets.dart' show PlyTabs;
 
 /// Drills the openings from the player's own recent games.
 class OpeningTrainerScreen extends StatefulWidget {
@@ -50,6 +52,9 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
   int _tries = 0;
   DemoPlayer? _player;
   GameStore? _store;
+
+  /// The imported repertoires are on screen, not the player's games.
+  bool _studies = false;
   bool _loading = false;
   String? _error;
 
@@ -343,146 +348,173 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
     final r = _repertoire;
     final last = drill?.lastMove;
     final wrong = drill?.mistake;
+    final games = LayoutBuilder(
+      builder: (context, c) {
+        final wide = c.maxWidth >= 760;
+        final size = max(
+          240.0,
+          min(
+            wide ? c.maxWidth - 412 : c.maxWidth - 32,
+            wide ? c.maxHeight - 32 : c.maxHeight * 0.55,
+          ),
+        );
+        final board = SizedBox.square(
+          dimension: size,
+          child: FeedbackBoard(
+            position: drill?.position ?? Chess.initial,
+            orientation: _side,
+            showCoordinates: services.settings.showCoordinates,
+            lastMove: last is NormalMove ? (last.from, last.to) : null,
+            feedback: wrong == null ? MoveFeedback.none : MoveFeedback.wrong,
+            feedbackId: _tries,
+            markMove: wrong == null ? null : (wrong.$2.from, wrong.$2.to),
+            demo: _player,
+            onDemoCancel: () => setState(() => _player = null),
+            onMove: drill != null && drill.finished == null && !drill.checking
+                ? _move
+                : null,
+          ),
+        );
+        final panel = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SegmentedButton<Side>(
+              segments: const [
+                ButtonSegment(value: Side.white, label: Text('As White')),
+                ButtonSegment(value: Side.black, label: Text('As Black')),
+              ],
+              selected: {_side},
+              onSelectionChanged: (s) {
+                _side = s.first;
+                _games == null && _local == null ? setState(() {}) : _build();
+              },
+            ),
+            const SizedBox(height: 12),
+            if (profile == null && widget.loadGames == null)
+              Text(
+                'Load your Chess.com or Lichess games on the analysis board '
+                'first, so Ply knows which games are yours.',
+                style: muted,
+              )
+            else if (_games == null)
+              FilledButton.icon(
+                onPressed: _loading ? null : _load,
+                icon: const Icon(Icons.download, size: 18),
+                label: Text(
+                  _loading
+                      ? 'Loading your games…'
+                      : 'Load my recent games'
+                            '${profile == null ? '' : ' (${profile.username})'}',
+                ),
+              ),
+            if (_error != null)
+              Text(
+                _error!,
+                style: muted?.copyWith(color: theme.colorScheme.error),
+              ),
+            if (r != null) ...[
+              Text(
+                r.count == 0
+                    ? 'No games with this colour among the recent ones.'
+                    : 'Built from ${r.count} of your games.',
+                style: muted,
+              ),
+              const SizedBox(height: 10),
+              if (r.count > 0)
+                FilledButton.icon(
+                  onPressed: _start,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(drill == null ? 'Drill my openings' : 'New line'),
+                ),
+            ],
+            if (drill != null) ...[
+              const SizedBox(height: 12),
+              if (drill.openingName != null)
+                Text(drill.openingName!, style: theme.textTheme.titleSmall),
+              if (drill.message != null)
+                Text(
+                  drill.message!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: wrong != null ? theme.colorScheme.error : null,
+                  ),
+                ),
+              Text(
+                drill.checking
+                    ? 'Checking your move…'
+                    : drill.finished ?? 'Your move.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (wrong != null)
+                    OutlinedButton.icon(
+                      onPressed: _why,
+                      icon: const Icon(Icons.play_arrow, size: 18),
+                      label: const Text('See why my move fails'),
+                    ),
+                  if (drill.finished == null)
+                    OutlinedButton.icon(
+                      onPressed: () => setState(drill.showMoves),
+                      icon: const Icon(Icons.menu_book_outlined, size: 18),
+                      label: const Text('Show book moves'),
+                    ),
+                ],
+              ),
+            ],
+            if (_book != null) ..._mistakeList(context),
+          ],
+        );
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    board,
+                    const SizedBox(width: 24),
+                    SizedBox(width: 340, child: panel),
+                  ],
+                )
+              : Column(children: [board, const SizedBox(height: 16), panel]),
+        );
+      },
+    );
     return Scaffold(
       appBar: AppBar(title: const Text('Opening trainer')),
-      body: LayoutBuilder(
-        builder: (context, c) {
-          final wide = c.maxWidth >= 760;
-          final size = max(
-            240.0,
-            min(
-              wide ? c.maxWidth - 412 : c.maxWidth - 32,
-              wide ? c.maxHeight - 32 : c.maxHeight * 0.55,
-            ),
-          );
-          final board = SizedBox.square(
-            dimension: size,
-            child: FeedbackBoard(
-              position: drill?.position ?? Chess.initial,
-              orientation: _side,
-              showCoordinates: services.settings.showCoordinates,
-              lastMove: last is NormalMove ? (last.from, last.to) : null,
-              feedback: wrong == null ? MoveFeedback.none : MoveFeedback.wrong,
-              feedbackId: _tries,
-              markMove: wrong == null ? null : (wrong.$2.from, wrong.$2.to),
-              demo: _player,
-              onDemoCancel: () => setState(() => _player = null),
-              onMove: drill != null && drill.finished == null && !drill.checking
-                  ? _move
-                  : null,
-            ),
-          );
-          final panel = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SegmentedButton<Side>(
-                segments: const [
-                  ButtonSegment(value: Side.white, label: Text('As White')),
-                  ButtonSegment(value: Side.black, label: Text('As Black')),
-                ],
-                selected: {_side},
-                onSelectionChanged: (s) {
-                  _side = s.first;
-                  _games == null && _local == null ? setState(() {}) : _build();
-                },
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: ListenableBuilder(
+                  listenable: services.repertoires,
+                  builder: (context, _) {
+                    final due = services.repertoires.dueCount;
+                    return PlyTabs<bool>(
+                      tabs: {
+                        false: 'Your games',
+                        true: due == 0
+                            ? 'Repertoires'
+                            : 'Repertoires · $due due',
+                      },
+                      selected: _studies,
+                      onSelected: (v) => setState(() => _studies = v),
+                    );
+                  },
+                ),
               ),
-              const SizedBox(height: 12),
-              if (profile == null && widget.loadGames == null)
-                Text(
-                  'Load your Chess.com or Lichess games on the analysis board '
-                  'first, so Ply knows which games are yours.',
-                  style: muted,
-                )
-              else if (_games == null)
-                FilledButton.icon(
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.download, size: 18),
-                  label: Text(
-                    _loading
-                        ? 'Loading your games…'
-                        : 'Load my recent games'
-                              '${profile == null ? '' : ' (${profile.username})'}',
-                  ),
-                ),
-              if (_error != null)
-                Text(
-                  _error!,
-                  style: muted?.copyWith(color: theme.colorScheme.error),
-                ),
-              if (r != null) ...[
-                Text(
-                  r.count == 0
-                      ? 'No games with this colour among the recent ones.'
-                      : 'Built from ${r.count} of your games.',
-                  style: muted,
-                ),
-                const SizedBox(height: 10),
-                if (r.count > 0)
-                  FilledButton.icon(
-                    onPressed: _start,
-                    icon: const Icon(Icons.play_arrow),
-                    label: Text(
-                      drill == null ? 'Drill my openings' : 'New line',
-                    ),
-                  ),
-              ],
-              if (drill != null) ...[
-                const SizedBox(height: 12),
-                if (drill.openingName != null)
-                  Text(drill.openingName!, style: theme.textTheme.titleSmall),
-                if (drill.message != null)
-                  Text(
-                    drill.message!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: wrong != null ? theme.colorScheme.error : null,
-                    ),
-                  ),
-                Text(
-                  drill.checking
-                      ? 'Checking your move…'
-                      : drill.finished ?? 'Your move.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (wrong != null)
-                      OutlinedButton.icon(
-                        onPressed: _why,
-                        icon: const Icon(Icons.play_arrow, size: 18),
-                        label: const Text('See why my move fails'),
-                      ),
-                    if (drill.finished == null)
-                      OutlinedButton.icon(
-                        onPressed: () => setState(drill.showMoves),
-                        icon: const Icon(Icons.menu_book_outlined, size: 18),
-                        label: const Text('Show book moves'),
-                      ),
-                  ],
-                ),
-              ],
-              if (_book != null) ..._mistakeList(context),
-            ],
-          );
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      board,
-                      const SizedBox(width: 24),
-                      SizedBox(width: 340, child: panel),
-                    ],
-                  )
-                : Column(children: [board, const SizedBox(height: 16), panel]),
-          );
-        },
+            ),
+          ),
+          Expanded(child: _studies ? const RepertoirePanel() : games),
+        ],
       ),
     );
   }

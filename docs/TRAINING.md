@@ -301,6 +301,27 @@ and a random sample of up to 20,000 valid puzzles is kept.
 - **Delete data**: Settings → Profiles & privacy → Delete puzzle training
   data (downloaded puzzles stay).
 
+## Openings and repertoires
+
+| File | Role |
+|---|---|
+| `lib/training/opening_drill.dart` | Opening mistakes from analysed games, and the fix drill |
+| `lib/training/opening_judge.dart` | Judges a move: book, best, sound (within half a pawn), playable, or a mistake (12 points or more) |
+| `lib/training/repertoire.dart` | PGN chapters as trees with comments, `%cal`/`%csl` and `?`/`??` |
+| `lib/training/repertoire_store.dart` | `repertoires.json`: the PGN, chosen sides, progress |
+| `lib/training/repertoire_drill.dart` | A sitting: which positions, autoplay, answers |
+| `lib/online/study_import.dart` | Lichess study, YouTube description, PGN text |
+
+- Progress is kept per side, position (without move counters) and move, not per
+  study, so transpositions, shared first moves and a repeated import share it.
+- Only a real mistake or giving up sets a position back. A playable move costs
+  nothing. After a sound move outside the study, which names the answer, the
+  position keeps its step.
+- A move marked `?` or `??` is never asked of the player; the opponent's are
+  played.
+- YouTube has no public API without a key: the description is read from the
+  video's page. Any failure there must end in a message and a study search.
+
 ## Tests
 
 - `test/puzzle_test.dart`: CSV/API parsing, validation, the whole starter
@@ -318,3 +339,8 @@ and a random sample of up to 20,000 valid puzzles is kept.
 - `test/training_ui_test.dart`: set-up, skipping calibration, planning a
   50-puzzle collection, solving a real puzzle by tapping the board, pausing
   and resuming at the same puzzle.
+- `test/game_context_test.dart`, `test/opening_drill_test.dart`,
+  `test/opening_fix_test.dart`, `test/repertoire_test.dart`,
+  `test/repertoire_ui_test.dart`, `test/study_import_test.dart`: the game behind
+  a position, opening mistakes, and repertoires. With `PLY_ONLINE=1` the last
+  one also reads the real sites.

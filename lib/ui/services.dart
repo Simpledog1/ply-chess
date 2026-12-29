@@ -19,6 +19,7 @@ import '../training/endgame_progress.dart';
 import '../training/focus_store.dart';
 import '../training/refutation.dart';
 import '../training/remediation.dart' show OpeningFocus;
+import '../training/repertoire_store.dart';
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
@@ -130,10 +131,12 @@ class Services extends InheritedWidget {
     this.watcher,
     EndgameProgress? endgames,
     LearningStore? learning,
+    RepertoireStore? repertoires,
     this.focus,
     required super.child,
   }) : endgames = endgames ?? EndgameProgress(),
-       learning = learning ?? LearningStore();
+       learning = learning ?? LearningStore(),
+       repertoires = repertoires ?? RepertoireStore();
 
   /// Cached public player profiles (null in most tests).
   final ProfileStore? profiles;
@@ -157,6 +160,9 @@ class Services extends InheritedWidget {
 
   /// Which endgame drills are solved.
   final EndgameProgress endgames;
+
+  /// Imported studies and what the player knows of them.
+  final RepertoireStore repertoires;
 
   /// Which lesson practice positions are solved.
   final LearningStore learning;
@@ -246,6 +252,7 @@ class Services extends InheritedWidget {
     watcher: watcher,
     endgames: endgames,
     learning: learning,
+    repertoires: repertoires,
     focus: focus,
     child: child,
   );

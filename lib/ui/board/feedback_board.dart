@@ -49,6 +49,7 @@ class FeedbackBoard extends StatefulWidget {
     this.arrow,
     this.arrowColor,
     this.gameMove,
+    this.shapes = const [],
     this.onMove,
     this.demo,
     this.onDemoCancel,
@@ -78,6 +79,9 @@ class FeedbackBoard extends StatefulWidget {
 
   /// The move the player made in their game, as a dashed arrow.
   final (Square, Square)? gameMove;
+
+  /// Arrows and circles that belong to the position (a study's).
+  final List<BoardShape> shapes;
 
   /// Null makes the board read-only.
   final void Function(NormalMove move)? onMove;
@@ -227,7 +231,7 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
                         for (final s in frame.marks) (s, demoColor),
                     ],
                     onMove: active ? null : widget.onMove,
-                    shapes: active ? const [] : _shapes,
+                    shapes: active ? const [] : [...widget.shapes, ..._shapes],
                     onShape: (s) => setState(() => _shapes.toggle(s)),
                     onClearShapes: () => setState(_shapes.clear),
                   ),
