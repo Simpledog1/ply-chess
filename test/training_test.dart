@@ -453,6 +453,11 @@ void main() {
       await catalogue.load(starterCsv: starterCsv);
       final store = TrainingStore(dir);
       await store.load();
+      // Saves run one after another: this one ends after any still waiting,
+      // before the folder is deleted.
+      addTearDown(() async {
+        if (store.profile case final p?) await store.saveProfile(p);
+      });
       return TrainingController(
         catalogue: catalogue,
         store: store,
