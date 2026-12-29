@@ -101,7 +101,7 @@ void main() {
     expect(find.text('Targeted'), findsOneWidget);
     await act(
       () => tester.tap(find.text('Create collection and start cycle 1')),
-      until: () => training.active != null,
+      until: () => training.session != null,
     );
     final c = training.active!;
     expect(c.size, 50);
