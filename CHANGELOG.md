@@ -57,7 +57,7 @@
   demonstrations, trainer replies and the Analyze play button.
 
 ### Changed
-- **Today** stacks its cards in one column in a wide window.
+- **Today** stacks its cards in one column, as wide as Insights.
 - **Opening mistakes are real mistakes:** a move is only listed when it is
   outside the opening book and lost at least 12 points of winning chances.
   Good moves outside the book are left alone, in Today too. The fix drill plays

@@ -25,13 +25,6 @@ import 'services.dart';
 /// Positions in Today's habit drill.
 const todayDrillPositions = 5;
 
-/// Content at least this wide keeps its cards in a column no wider than
-/// [_cardWidth], at the left of a centred page; narrower content fills the
-/// width.
-const _wide = 900.0;
-const _cardWidth = 720.0;
-const _pageWidth = 1240.0;
-
 /// The first screen: the last game, the habit to work on and what to train
 /// today.
 class TodayScreen extends StatelessWidget {
@@ -58,17 +51,12 @@ class TodayScreen extends StatelessWidget {
         const gap = SizedBox(height: Space.md);
         return Scaffold(
           body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                // Padding rather than a narrower list, so that the wheel
-                // scrolls over the empty side too.
-                final left =
-                    16.0 + math.max(0.0, (box.maxWidth - _pageWidth) / 2);
-                final right = box.maxWidth >= _wide
-                    ? box.maxWidth - _cardWidth - left
-                    : 16.0;
-                return ListView(
-                  padding: EdgeInsets.fromLTRB(left, 16, right, 24),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: insightsPageWidth),
+                child: ListView(
+                  padding: insightsPagePadding,
                   children: [
                     Row(
                       children: [
@@ -100,8 +88,8 @@ class TodayScreen extends StatelessWidget {
                     gap,
                     _TrainingQueue(ins),
                   ],
-                );
-              },
+                ),
+              ),
             ),
           ),
         );

@@ -223,10 +223,8 @@ void main() {
       expect(find.text('Latest game'), findsOneWidget);
     });
 
-    testWidgets('one column at the left of the page, not too wide', (
-      tester,
-    ) async {
-      await open(tester, games: tenGames, collection: true);
+    testWidgets('one column, as wide as Insights', (tester) async {
+      final app = await open(tester, games: tenGames, collection: true);
       const focus = 'Suggested habit to work on', queue = 'Today\'s training';
       Rect card(String title) => tester.getRect(
         find.ancestor(
@@ -236,10 +234,10 @@ void main() {
       );
       // The rail takes 72 of a wide window; the page is centred in the rest.
       for (final (width, left, cardWidth) in [
-        (3440.0, 1152.0, 720.0),
-        (1536.0, 200.0, 720.0),
-        (1000.0, 88.0, 720.0),
-        (800.0, 16.0, 768.0), // fills the width
+        (3440.0, 1222.0, 1068.0),
+        (1536.0, 270.0, 1068.0),
+        (1000.0, 88.0, 896.0), // fills the width
+        (800.0, 16.0, 768.0),
       ]) {
         tester.view.physicalSize = Size(width, 1000);
         await rest(tester);
@@ -250,6 +248,15 @@ void main() {
         }
         expect(cards[1].top - cards[0].bottom, Space.md);
         expect(cards[2].top - cards[1].bottom, Space.md);
+        app.s.go(insightsTab);
+        await rest(tester);
+        final sections = find.byType(InsightsSection);
+        final widest = [
+          for (var i = 0; i < sections.evaluate().length; i++)
+            tester.getRect(sections.at(i)),
+        ].reduce((a, b) => a.width >= b.width ? a : b);
+        expect((widest.left, widest.width), (left, cardWidth));
+        app.s.go(todayTab);
         expect(tester.takeException(), isNull);
       }
     });

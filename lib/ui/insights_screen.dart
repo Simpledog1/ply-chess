@@ -94,11 +94,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
+                constraints: const BoxConstraints(maxWidth: insightsPageWidth),
                 // Not a lazy list: charts would draw themselves again each time
                 // they scroll back into view.
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  padding: insightsPagePadding,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

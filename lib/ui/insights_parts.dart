@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/ply_theme.dart';
 
+/// The page of Insights and Today, centred in the window.
+const insightsPageWidth = 1100.0;
+const insightsPagePadding = EdgeInsets.fromLTRB(16, 16, 16, 24);
+
 /// A page section: a card on the panel surface with a title, an optional
 /// action beside the title, then its content.
 class InsightsSection extends StatelessWidget {
