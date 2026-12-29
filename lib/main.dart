@@ -25,6 +25,7 @@ import 'ui/nav_rail.dart';
 import 'ui/games_screen.dart';
 import 'ui/insights_screen.dart';
 import 'ui/services.dart';
+import 'ui/shortcuts.dart';
 import 'ui/settings_screen.dart';
 import 'ui/tray.dart';
 import 'theme/ply_theme.dart';
@@ -218,9 +219,16 @@ dedicated to the public domain under CC0 1.0 Universal.''',
   );
 }
 
-class PlyApp extends StatelessWidget {
+class PlyApp extends StatefulWidget {
   const PlyApp({super.key, this.navigator});
   final GlobalKey<NavigatorState>? navigator;
+
+  @override
+  State<PlyApp> createState() => _PlyAppState();
+}
+
+class _PlyAppState extends State<PlyApp> {
+  late final _navigator = widget.navigator ?? GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +237,15 @@ class PlyApp extends StatelessWidget {
       listenable: settings,
       builder: (context, _) => MaterialApp(
         title: 'kiv',
-        navigatorKey: navigator,
+        navigatorKey: _navigator,
+        // Above every page, so that `?` works on all of them.
+        builder: (_, child) => Hotkeys(
+          bindings: () => {
+            const KeyCombo.char('?'): () =>
+                showShortcuts(_navigator.currentState!.overlay!.context),
+          },
+          child: child!,
+        ),
         debugShowCheckedModeBanner: false,
         theme: plyTheme(
           Brightness.light,
@@ -316,93 +332,110 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     ),
   );
 
+  /// 1 to 5 open the sections and a comma opens Settings.
+  Map<KeyCombo, VoidCallback?> _sectionKeys(Services s) => {
+    for (final (i, n) in navSections.indexed)
+      for (final alt in const [false, true])
+        KeyCombo.digit(i + 1, alt: alt): () =>
+            n.tab == trainingTab ? s.openTraining() : s.go(n.tab),
+    const KeyCombo.char(','): () => s.go(settingsTab),
+    const KeyCombo(LogicalKeyboardKey.comma, control: true): () =>
+        s.go(settingsTab),
+  };
+
   @override
   Widget build(BuildContext context) {
     final services = Services.of(context);
     final tab = services.tab;
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        tab,
-        services.analysisFrom,
-        services.puzzleBoard,
-      ]),
-      builder: (context, _) {
-        final i = tab.value;
-        final from = services.analysisFrom.value;
-        final desktop = MediaQuery.sizeOf(context).width >= desktopWidth;
-        final puzzle = services.puzzleBoard.value;
-        final body = Stack(
-          children: [
-            IndexedStack(index: i, children: _pages),
-            // A finished puzzle's analysis covers the section it came from.
-            if (puzzle != null)
-              Positioned.fill(
-                child: services.withAnalysis(
-                  puzzle,
-                  PuzzleAnalysisScreen(onBack: services.closePuzzleAnalysis),
-                ),
+    return Hotkeys(
+      bindings: () => _sectionKeys(services),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([
+          tab,
+          services.analysisFrom,
+          services.puzzleBoard,
+        ]),
+        builder: (context, _) {
+          final i = tab.value;
+          final from = services.analysisFrom.value;
+          final desktop = MediaQuery.sizeOf(context).width >= desktopWidth;
+          final puzzle = services.puzzleBoard.value;
+          final body = Stack(
+            children: [
+              HotkeysCovered(
+                covered: puzzle != null,
+                child: IndexedStack(index: i, children: _pages),
               ),
-          ],
-        );
-        return PopScope(
-          canPop: i == todayTab && puzzle == null,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            if (puzzle != null) {
-              services.closePuzzleAnalysis();
-            } else {
-              services.go(from ?? todayTab);
-            }
-          },
-          child: Scaffold(
-            body: desktop
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const NavRail(),
-                      Expanded(child: body),
-                    ],
-                  )
-                : body,
-            bottomNavigationBar: desktop
-                ? null
-                : NavigationBar(
-                    // Everything outside the main sections is under More.
-                    selectedIndex: switch (navSections.indexWhere(
-                      (n) => n.tab == sectionOf(i),
-                    )) {
-                      -1 => navSections.length,
-                      final n => n,
-                    },
-                    height: 64,
-                    onDestinationSelected: (v) {
-                      if (v == navSections.length) {
-                        _choosePage([
-                          ...extraPages(services),
-                          (
-                            'Settings',
-                            i == settingsTab,
-                            () => services.go(settingsTab),
-                          ),
-                        ]);
-                      } else if (navSections[v].tab == trainingTab) {
-                        _choosePage(trainingPages(services));
-                      } else {
-                        services.go(navSections[v].tab);
-                      }
-                    },
-                    destinations: [
-                      for (final n in [...navSections, navMore])
-                        NavigationDestination(
-                          icon: Icon(n.icon),
-                          selectedIcon: Icon(n.selected),
-                          label: n.label,
-                        ),
-                    ],
+              // A finished puzzle's analysis covers the section it came from.
+              if (puzzle != null)
+                Positioned.fill(
+                  child: services.withAnalysis(
+                    puzzle,
+                    PuzzleAnalysisScreen(onBack: services.closePuzzleAnalysis),
                   ),
-          ),
-        );
-      },
+                ),
+            ],
+          );
+          return PopScope(
+            canPop: i == todayTab && puzzle == null,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              if (puzzle != null) {
+                services.closePuzzleAnalysis();
+              } else {
+                services.go(from ?? todayTab);
+              }
+            },
+            child: Scaffold(
+              body: desktop
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const NavRail(),
+                        Expanded(child: body),
+                      ],
+                    )
+                  : body,
+              bottomNavigationBar: desktop
+                  ? null
+                  : NavigationBar(
+                      // Everything outside the main sections is under More.
+                      selectedIndex: switch (navSections.indexWhere(
+                        (n) => n.tab == sectionOf(i),
+                      )) {
+                        -1 => navSections.length,
+                        final n => n,
+                      },
+                      height: 64,
+                      onDestinationSelected: (v) {
+                        if (v == navSections.length) {
+                          _choosePage([
+                            ...extraPages(services),
+                            (
+                              'Settings',
+                              i == settingsTab,
+                              () => services.go(settingsTab),
+                            ),
+                          ]);
+                        } else if (navSections[v].tab == trainingTab) {
+                          _choosePage(trainingPages(services));
+                        } else {
+                          services.go(navSections[v].tab);
+                        }
+                      },
+                      destinations: [
+                        for (final n in [...navSections, navMore])
+                          NavigationDestination(
+                            icon: Icon(n.icon),
+                            selectedIcon: Icon(n.selected),
+                            label: n.label,
+                          ),
+                      ],
+                    ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

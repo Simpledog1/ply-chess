@@ -140,18 +140,19 @@ class _DemoBar extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              if (s.over)
-                FilledButton(
+              Hotkeys(
+                bindings: () => {...onwardKeys(t.rewind), retryKey: t.rewind},
+                child: FilledButton(
                   onPressed: t.rewind,
                   child: Text(
-                    s.gameDemo ? 'Back to the position' : 'See the solution',
+                    !s.over
+                        ? 'Try again'
+                        : s.gameDemo
+                        ? 'Back to the position'
+                        : 'See the solution',
                   ),
-                )
-              else
-                FilledButton(
-                  onPressed: t.rewind,
-                  child: const Text('Try again'),
                 ),
+              ),
               if (d != null)
                 OutlinedButton(
                   onPressed: t.replayDemo,
@@ -323,53 +324,64 @@ class _SolvePanel extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               if (!s.over)
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    if (t.profile?.hintsEnabled ?? true)
-                      Tooltip(
-                        message:
-                            'First the theme, then the piece, then the '
-                            'move. Costs first-try credit.',
-                        child: OutlinedButton.icon(
-                          onPressed: s.busy || s.solver.replyPending
-                              ? null
-                              : t.hint,
-                          icon: const Icon(Icons.lightbulb_outline, size: 18),
-                          label: Text(
-                            s.solver.hintLevel == 0
-                                ? 'Hint'
-                                : 'More (${s.solver.hintLevel}/3)',
+                Hotkeys(
+                  bindings: () => {
+                    retryKey: s.busy ? null : t.resetPuzzle,
+                    hintKey:
+                        s.busy ||
+                            s.solver.replyPending ||
+                            !(t.profile?.hintsEnabled ?? true)
+                        ? null
+                        : t.hint,
+                  },
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (t.profile?.hintsEnabled ?? true)
+                        Tooltip(
+                          message:
+                              'First the theme, then the piece, then the '
+                              'move. Costs first-try credit.',
+                          child: OutlinedButton.icon(
+                            onPressed: s.busy || s.solver.replyPending
+                                ? null
+                                : t.hint,
+                            icon: const Icon(Icons.lightbulb_outline, size: 18),
+                            label: Text(
+                              s.solver.hintLevel == 0
+                                  ? 'Hint'
+                                  : 'More (${s.solver.hintLevel}/3)',
+                            ),
                           ),
                         ),
+                      Tooltip(
+                        message: 'Back to the starting position',
+                        child: OutlinedButton.icon(
+                          onPressed: s.busy ? null : t.resetPuzzle,
+                          icon: const Icon(Icons.restart_alt, size: 18),
+                          label: const Text('Reset'),
+                        ),
                       ),
-                    Tooltip(
-                      message: 'Back to the starting position',
-                      child: OutlinedButton.icon(
-                        onPressed: s.busy ? null : t.resetPuzzle,
-                        icon: const Icon(Icons.restart_alt, size: 18),
-                        label: const Text('Reset'),
+                      Tooltip(
+                        message:
+                            'The solution is played for you; the puzzle counts '
+                            'as not solved',
+                        child: OutlinedButton.icon(
+                          onPressed: s.busy ? null : t.showSolution,
+                          icon: const Icon(Icons.flag_outlined, size: 18),
+                          label: const Text('Give up'),
+                        ),
                       ),
-                    ),
-                    Tooltip(
-                      message:
-                          'The solution is played for you; the puzzle counts '
-                          'as not solved',
-                      child: OutlinedButton.icon(
-                        onPressed: s.busy ? null : t.showSolution,
-                        icon: const Icon(Icons.flag_outlined, size: 18),
-                        label: const Text('Give up'),
+                      Tooltip(
+                        message: 'Skip this puzzle (recorded as skipped)',
+                        child: TextButton(
+                          onPressed: s.busy ? null : t.skip,
+                          child: const Text('Skip'),
+                        ),
                       ),
-                    ),
-                    Tooltip(
-                      message: 'Skip this puzzle (recorded as skipped)',
-                      child: TextButton(
-                        onPressed: s.busy ? null : t.skip,
-                        child: const Text('Skip'),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 )
               else
                 _Result(s),
@@ -532,6 +544,19 @@ class _Result extends StatelessWidget {
         : ((t.active?.currentCycle?.remaining ?? 0) == 0
               ? 'See the cycle results'
               : 'Next puzzle');
+    void onward() {
+      final more = own
+          ? t.nextBlunder()
+          : quick
+          ? t.nextQuickFix()
+          : leech
+          ? t.nextLeech()
+          : s.kind == SessionKind.calibration
+          ? t.nextCalibration()
+          : t.nextInCycle();
+      if (!more) t.closeSession();
+    }
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: p.cardBox(),
@@ -571,22 +596,16 @@ class _Result extends StatelessWidget {
               label: const Text('Analyse this puzzle'),
             ),
           ),
-          FilledButton.icon(
-            autofocus: true,
-            onPressed: () {
-              final more = own
-                  ? t.nextBlunder()
-                  : quick
-                  ? t.nextQuickFix()
-                  : leech
-                  ? t.nextLeech()
-                  : s.kind == SessionKind.calibration
-                  ? t.nextCalibration()
-                  : t.nextInCycle();
-              if (!more) t.closeSession();
-            },
-            icon: const Icon(Icons.arrow_forward),
-            label: Text(next),
+          Hotkeys(
+            // While a line plays, the keys go back to the position first.
+            bindings: () =>
+                onwardKeys(s.busy || s.demo != null ? null : onward),
+            child: FilledButton.icon(
+              autofocus: true,
+              onPressed: onward,
+              icon: const Icon(Icons.arrow_forward),
+              label: Text(next),
+            ),
           ),
         ],
       ),

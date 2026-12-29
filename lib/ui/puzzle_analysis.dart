@@ -16,76 +16,60 @@ class _PuzzleAnalysisScreenState extends State<PuzzleAnalysisScreen> {
   Listenable? _changes;
 
   @override
-  void initState() {
-    super.initState();
-    HardwareKeyboard.instance.addHandler(_onKey);
-  }
-
-  @override
-  void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onKey);
-    super.dispose();
-  }
-
-  bool _onKey(KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return false;
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
-    if (_isTyping()) return false;
-    return _analysisKey(e, Services.of(context).analysis, back: widget.onBack);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final s = Services.of(context);
     final p = PlyPalette.of(context);
     _changes ??= Listenable.merge([s.analysis, s.settings, s.engine]);
     final panel = _PuzzlePanel(currentKey: _currentKey, onBack: widget.onBack);
-    return _Watch(
-      notifier: _changes,
-      child: Scaffold(
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, c) {
-              if (MediaQuery.sizeOf(context).width >= desktopWidth) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: LayoutBuilder(
-                          builder: (context, box) => Center(
-                            child: _BoardArea(
-                              maxHeight: box.maxHeight,
-                              players: false,
+    return Hotkeys(
+      bindings: () => _analysisKeys(s.analysis, back: widget.onBack),
+      child: _Watch(
+        notifier: _changes,
+        child: Scaffold(
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                if (MediaQuery.sizeOf(context).width >= desktopWidth) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, box) => Center(
+                              child: _BoardArea(
+                                maxHeight: box.maxHeight,
+                                players: false,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      Container(
-                        width: _sidePanelWidth(c.maxWidth),
-                        decoration: p.panelBox(),
-                        clipBehavior: Clip.antiAlias,
-                        child: panel,
-                      ),
-                    ],
-                  ),
-                );
-              }
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                    child: _BoardArea(
-                      maxHeight: c.maxHeight * 0.6,
-                      players: false,
+                        const SizedBox(width: 16),
+                        Container(
+                          width: _sidePanelWidth(c.maxWidth),
+                          decoration: p.panelBox(),
+                          clipBehavior: Clip.antiAlias,
+                          child: panel,
+                        ),
+                      ],
                     ),
-                  ),
-                  Expanded(child: panel),
-                ],
-              );
-            },
+                  );
+                }
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                      child: _BoardArea(
+                        maxHeight: c.maxHeight * 0.6,
+                        players: false,
+                      ),
+                    ),
+                    Expanded(child: panel),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

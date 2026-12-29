@@ -13,6 +13,7 @@ import 'analysis_panels.dart' show showAnalysisSettings;
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
 import 'services.dart';
+import 'shortcuts.dart';
 import 'sound_settings.dart';
 
 const appVersion = '1.10.0';
@@ -252,6 +253,12 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   header('About'),
+                  ListTile(
+                    title: const Text('Keyboard shortcuts'),
+                    subtitle: const Text('Press ? anywhere to see them.'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showShortcuts(context),
+                  ),
                   ListTile(
                     title: const Text('kiv $appVersion'),
                     subtitle: const Text(

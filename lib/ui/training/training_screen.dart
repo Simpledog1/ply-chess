@@ -23,6 +23,7 @@ import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
 import '../opening_trainer_screen.dart';
 import '../services.dart';
+import '../shortcuts.dart';
 import '../../theme/ply_data_viz.dart';
 import '../../theme/ply_theme.dart';
 import '../../theme/widgets.dart';
@@ -258,9 +259,14 @@ class _BlunderCard extends StatelessWidget {
                     'on ${next!.year}-${next.month.toString().padLeft(2, '0')}-'
                     '${next.day.toString().padLeft(2, '0')}.',
         ),
-        trailing: FilledButton(
-          onPressed: due > 0 ? () => t.startBlunders(more: today == 0) : null,
-          child: Text(today == 0 && due > 0 ? 'Practise more' : 'Practise'),
+        trailing: Hotkeys(
+          bindings: () => onwardKeys(
+            due > 0 ? () => t.startBlunders(more: today == 0) : null,
+          ),
+          child: FilledButton(
+            onPressed: due > 0 ? () => t.startBlunders(more: today == 0) : null,
+            child: Text(today == 0 && due > 0 ? 'Practise more' : 'Practise'),
+          ),
         ),
       ),
     );
@@ -681,13 +687,16 @@ class _CalibrationIntro extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              FilledButton.icon(
-                onPressed: t.nextCalibration,
-                icon: const Icon(Icons.play_arrow),
-                label: Text(
-                  done == 0
-                      ? 'Start calibration'
-                      : 'Continue calibration ($done of $total)',
+              Hotkeys(
+                bindings: () => onwardKeys(t.nextCalibration),
+                child: FilledButton.icon(
+                  onPressed: t.nextCalibration,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(
+                    done == 0
+                        ? 'Start calibration'
+                        : 'Continue calibration ($done of $total)',
+                  ),
                 ),
               ),
               TextButton(
@@ -1043,13 +1052,16 @@ class _Dashboard extends StatelessWidget {
                   runSpacing: Space.sm,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    FilledButton.icon(
-                      onPressed: t.nextInCycle,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(
-                        cycle.done == 0
-                            ? 'Start cycle ${cycle.number}'
-                            : 'Continue training',
+                    Hotkeys(
+                      bindings: () => onwardKeys(t.nextInCycle),
+                      child: FilledButton.icon(
+                        onPressed: t.nextInCycle,
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(
+                          cycle.done == 0
+                              ? 'Start cycle ${cycle.number}'
+                              : 'Continue training',
+                        ),
                       ),
                     ),
                     TextButton(

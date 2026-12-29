@@ -9,6 +9,11 @@
   Ply and its shortcuts.
 
 ### Added
+- **Keyboard shortcuts:** `1` to `5` open the sections and `,` opens Settings,
+  on the top row and the number pad. In Analyze, `A`/`D` and `H`/`L` step like
+  the arrows. In training, `Enter` or `Space` goes on, `R` resets and `H` gives
+  a hint. Press `?` for the full list. In Analyze, `Space` now turns the engine
+  on or off, and `P` plays the game through.
 - **Repertoires:** Train → Openings has a second tab for studies. Paste a
   Lichess study link, a YouTube link whose description has a study or PGN, or a
   PGN with variations (or open a file). kiv plays the opponent's moves across

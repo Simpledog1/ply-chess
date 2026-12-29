@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../audio/sounds.dart';
 import '../chess/move_speed.dart';
@@ -14,6 +15,7 @@ import 'board/board_shape.dart';
 import 'board/feedback_board.dart';
 import 'opening_fix_screen.dart' show openingEvaluator;
 import 'services.dart';
+import 'shortcuts.dart';
 
 /// Drills [chapters]: what is due, or [everything] in them.
 Future<void> openRepertoireDrill(
@@ -211,34 +213,59 @@ class _RepertoireDrillScreenState extends State<RepertoireDrillScreen> {
             : _panel(context),
       ),
     );
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, c) => c.maxWidth >= 900
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Hotkeys(
+      bindings: () => _player != null
+          ? {
+              // Ends the line, as Space and Esc do on the board.
+              const KeyCombo(LogicalKeyboardKey.enter): () {
+                _player!.cancel();
+                setState(() => _player = null);
+              },
+            }
+          : {
+              ...onwardKeys(switch (d.phase) {
+                RepertoirePhase.playing => _advance,
+                RepertoirePhase.lineDone => d.nextLine,
+                RepertoirePhase.finished => () => Navigator.of(
+                  context,
+                ).maybePop(),
+                _ => null,
+              }),
+              // Showing a new move is teaching; giving up is not a hint.
+              hintKey:
+                  d.phase == RepertoirePhase.asking && d.isNew && !d.revealed
+                  ? d.reveal
+                  : null,
+            },
+      child: Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, c) => c.maxWidth >= 900
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: Center(child: board)),
+                        const SizedBox(width: 16),
+                        SizedBox(width: 400, child: panel),
+                      ],
+                    ),
+                  )
+                : Column(
                     children: [
-                      Expanded(child: Center(child: board)),
-                      const SizedBox(width: 16),
-                      SizedBox(width: 400, child: panel),
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: SizedBox(
+                          height: c.maxHeight * 0.55,
+                          child: Center(child: board),
+                        ),
+                      ),
+                      Expanded(child: panel),
                     ],
                   ),
-                )
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: SizedBox(
-                        height: c.maxHeight * 0.55,
-                        child: Center(child: board),
-                      ),
-                    ),
-                    Expanded(child: panel),
-                  ],
-                ),
+          ),
         ),
       ),
     );

@@ -15,6 +15,7 @@ import '../training/training_controller.dart';
 import 'board/chess_board.dart';
 import 'endgame_picker.dart';
 import 'services.dart';
+import 'shortcuts.dart';
 
 /// The endgame drills: the board beside a panel that lists the curriculum,
 /// so picking a drill loads it at once. The player's side plays against
@@ -436,42 +437,49 @@ class _EndgameScreenState extends State<EndgameScreen> {
         const SizedBox(height: Space.xs),
         Text(_progressLine, style: figures),
         const SizedBox(height: Space.sm),
-        Wrap(
-          spacing: Space.xs,
-          runSpacing: Space.xs,
-          children: [
-            _Action(
-              icon: Icons.restart_alt,
-              label: 'Reset',
-              onTap: () => _start(d, side: _side),
-            ),
-            _Action(
-              icon: Icons.lightbulb_outline,
-              label: 'Hint',
-              onTap: g.playersTurn && !_thinking && !busy ? _showHint : null,
-            ),
-            _Action(
-              icon: Icons.undo,
-              label: 'Take back',
-              onTap: g.canTakeBack ? _takeBack : null,
-            ),
-            _Action(
-              icon: Icons.swap_vert,
-              label: 'Switch sides',
-              onTap: () => _start(d, side: g.player.opposite),
-            ),
-            _Action(
-              icon: Icons.manage_search,
-              label: 'Analyse',
-              onTap: _analyse,
-            ),
-            if (solved && _hasNext)
+        Hotkeys(
+          bindings: () => {
+            ...onwardKeys(solved && _hasNext ? _next : null),
+            retryKey: () => _start(d, side: _side),
+            hintKey: g.playersTurn && !_thinking && !busy ? _showHint : null,
+          },
+          child: Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            children: [
               _Action(
-                icon: Icons.arrow_forward,
-                label: 'Next drill',
-                onTap: _next,
+                icon: Icons.restart_alt,
+                label: 'Reset',
+                onTap: () => _start(d, side: _side),
               ),
-          ],
+              _Action(
+                icon: Icons.lightbulb_outline,
+                label: 'Hint',
+                onTap: g.playersTurn && !_thinking && !busy ? _showHint : null,
+              ),
+              _Action(
+                icon: Icons.undo,
+                label: 'Take back',
+                onTap: g.canTakeBack ? _takeBack : null,
+              ),
+              _Action(
+                icon: Icons.swap_vert,
+                label: 'Switch sides',
+                onTap: () => _start(d, side: g.player.opposite),
+              ),
+              _Action(
+                icon: Icons.manage_search,
+                label: 'Analyse',
+                onTap: _analyse,
+              ),
+              if (solved && _hasNext)
+                _Action(
+                  icon: Icons.arrow_forward,
+                  label: 'Next drill',
+                  onTap: _next,
+                ),
+            ],
+          ),
         ),
       ],
     );

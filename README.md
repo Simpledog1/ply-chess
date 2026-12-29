@@ -231,7 +231,8 @@ time it starts and leaves the old folder as it was. To
 3. **Press Analyse game.** The time depends on your PC and the length of the
    game. You can keep looking around while it works.
 4. **Look at the Report**, then click a key moment to jump to it.
-5. **Switch to Analysis** and step through with the arrow keys.
+5. **Switch to Analysis** and step through with the arrow keys. Press `?` for
+   every keyboard shortcut.
 6. **Try something else:** drag a piece. **Back to game** returns you.
 7. **Keep going:** open **Train** for puzzles or **More → Library** for
    lessons. **Settings**, the gear at the bottom left, holds sounds, board colours, your usernames, history and

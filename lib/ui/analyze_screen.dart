@@ -29,6 +29,7 @@ import 'player_avatar.dart';
 import 'player_database_screen.dart';
 import 'eval_graph.dart';
 import 'services.dart';
+import 'shortcuts.dart';
 import '../theme/ply_theme.dart';
 import '../theme/widgets.dart';
 
@@ -70,47 +71,51 @@ class _WheelStepState extends State<_WheelStep> {
   );
 }
 
-/// True while the cursor is in a text field, where keys are for typing.
-bool _isTyping() {
-  final focus = FocusManager.instance.primaryFocus?.context;
-  return focus != null &&
-      (focus.widget is EditableText ||
-          focus.findAncestorWidgetOfExactType<EditableText>() != null);
-}
-
-/// Keyboard navigation of an analysis board: ←/→ move, Home/End (or ↑/↓)
-/// jump, F flip, T threat, Space play/pause, E engine on/off, Backspace take
-/// back a what-if move, Esc close a line, then the what-if, then [back].
-bool _analysisKey(KeyEvent e, AnalysisController a, {VoidCallback? back}) {
-  switch (e.logicalKey) {
-    case LogicalKeyboardKey.arrowLeft:
-      a.goTo(a.ply - 1);
-    case LogicalKeyboardKey.arrowRight:
-      a.goTo(a.ply + 1);
-    case LogicalKeyboardKey.home || LogicalKeyboardKey.arrowUp:
-      a.goTo(0);
-    case LogicalKeyboardKey.end || LogicalKeyboardKey.arrowDown:
-      a.goTo(a.line.length);
-    case LogicalKeyboardKey.keyF when e is KeyDownEvent:
-      a.flip();
-    case LogicalKeyboardKey.keyT when e is KeyDownEvent:
-      a.toggleThreat();
-    case LogicalKeyboardKey.space when e is KeyDownEvent:
-      if (a.line.length > 0) a.toggleAutoplay();
-    case LogicalKeyboardKey.keyE when e is KeyDownEvent:
-      if (!a.reviewing) a.toggleEngine();
-    case LogicalKeyboardKey.backspace when a.variation != null:
-      a.undoWhatIf();
-    case LogicalKeyboardKey.escape when a.preview != null:
-      a.closePreview();
-    case LogicalKeyboardKey.escape when a.variation != null:
-      a.backToGame();
-    case LogicalKeyboardKey.escape when back != null && e is KeyDownEvent:
-      back();
-    default:
-      return false;
-  }
-  return true;
+/// The keys of an analysis board; [back] leaves it. Esc closes a line, then
+/// the what-if, then goes back.
+Map<KeyCombo, VoidCallback?> _analysisKeys(
+  AnalysisController a, {
+  VoidCallback? back,
+}) {
+  void previous() => a.goTo(a.ply - 1);
+  void next() => a.goTo(a.ply + 1);
+  void start() => a.goTo(0);
+  void end() => a.goTo(a.line.length);
+  final engine = a.reviewing ? null : a.toggleEngine;
+  return {
+    for (final k in const [
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.keyA,
+      LogicalKeyboardKey.keyH,
+    ])
+      KeyCombo(k, repeat: true): previous,
+    for (final k in const [
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.keyD,
+      LogicalKeyboardKey.keyL,
+    ])
+      KeyCombo(k, repeat: true): next,
+    const KeyCombo(LogicalKeyboardKey.home): start,
+    const KeyCombo(LogicalKeyboardKey.arrowUp): start,
+    const KeyCombo(LogicalKeyboardKey.arrowLeft, shift: true): start,
+    const KeyCombo(LogicalKeyboardKey.end): end,
+    const KeyCombo(LogicalKeyboardKey.arrowDown): end,
+    const KeyCombo(LogicalKeyboardKey.arrowRight, shift: true): end,
+    const KeyCombo(LogicalKeyboardKey.keyF): a.flip,
+    const KeyCombo(LogicalKeyboardKey.keyT): a.toggleThreat,
+    const KeyCombo(LogicalKeyboardKey.space): engine,
+    const KeyCombo(LogicalKeyboardKey.keyE): engine,
+    const KeyCombo(LogicalKeyboardKey.keyP): a.line.length > 0
+        ? a.toggleAutoplay
+        : null,
+    const KeyCombo(LogicalKeyboardKey.backspace, repeat: true):
+        a.variation != null ? a.undoWhatIf : null,
+    const KeyCombo(LogicalKeyboardKey.escape): a.preview != null
+        ? a.closePreview
+        : a.variation != null
+        ? a.backToGame
+        : back,
+  };
 }
 
 AnalysisController watchAnalysis(BuildContext context) {
@@ -130,31 +135,6 @@ class AnalyzeScreen extends StatefulWidget {
 
 class _AnalyzeScreenState extends State<AnalyzeScreen> {
   Listenable? _changes;
-
-  @override
-  void initState() {
-    super.initState();
-    HardwareKeyboard.instance.addHandler(_onKey);
-  }
-
-  @override
-  void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onKey);
-    super.dispose();
-  }
-
-  /// Keyboard navigation: ←/→ move, Home/End (or ↑/↓) jump, F flip,
-  /// Space play/pause, E engine on/off, Backspace take back a what-if move,
-  /// Esc back to the game. Ignored while typing or in dialogs.
-  bool _onKey(KeyEvent e) {
-    if (e is! KeyDownEvent && e is! KeyRepeatEvent) return false;
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
-    final s = Services.of(context);
-    final over = s.analysisFrom.value != null || widget.onBack != null;
-    if (s.tab.value != analyzeTab && widget.onBack == null) return false;
-    if (_isTyping()) return false;
-    return _analysisKey(e, s.analysis, back: over ? () => _back(s) : null);
-  }
 
   void _back(Services s) =>
       widget.onBack != null ? widget.onBack!() : s.go(s.analysisFrom.value!);
@@ -203,54 +183,64 @@ class _AnalyzeScreenState extends State<AnalyzeScreen> {
       s.browser,
       ?s.profiles,
     ]);
-    return _Watch(
-      notifier: _changes,
-      child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              _backBar(s),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    // By window width: the navigation rail takes part of it.
-                    if (MediaQuery.sizeOf(context).width >= desktopWidth) {
-                      return _DesktopLayout(width: c.maxWidth);
-                    }
-                    final wide = c.maxWidth > 700 && c.maxWidth > c.maxHeight;
-                    if (wide) {
-                      return Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Center(
-                                child: _BoardArea(maxHeight: c.maxHeight - 24),
+    return Hotkeys(
+      bindings: () => _analysisKeys(
+        s.analysis,
+        back: s.analysisFrom.value != null || widget.onBack != null
+            ? () => _back(s)
+            : null,
+      ),
+      child: _Watch(
+        notifier: _changes,
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                _backBar(s),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      // By window width: the navigation rail takes part of it.
+                      if (MediaQuery.sizeOf(context).width >= desktopWidth) {
+                        return _DesktopLayout(width: c.maxWidth);
+                      }
+                      final wide = c.maxWidth > 700 && c.maxWidth > c.maxHeight;
+                      if (wide) {
+                        return Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Center(
+                                  child: _BoardArea(
+                                    maxHeight: c.maxHeight - 24,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 16),
-                            const SizedBox(
-                              width: 380,
-                              child: _Panel(wide: true),
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: 16),
+                              const SizedBox(
+                                width: 380,
+                                child: _Panel(wide: true),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                            child: _BoardArea(maxHeight: c.maxHeight * 0.6),
+                          ),
+                          const Expanded(child: _Panel(wide: false)),
+                        ],
                       );
-                    }
-                    return Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                          child: _BoardArea(maxHeight: c.maxHeight * 0.6),
-                        ),
-                        const Expanded(child: _Panel(wide: false)),
-                      ],
-                    );
-                  },
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1384,7 +1374,7 @@ class _Controls extends StatelessWidget {
             icon: const Icon(Icons.chevron_left, size: 24),
           ),
           IconButton(
-            tooltip: a.autoplaying ? 'Pause (Space)' : 'Play (Space)',
+            tooltip: a.autoplaying ? 'Pause (P)' : 'Play (P)',
             onPressed: a.line.length == 0 ? null : a.toggleAutoplay,
             icon: Icon(
               a.autoplaying ? Icons.pause : Icons.play_arrow,

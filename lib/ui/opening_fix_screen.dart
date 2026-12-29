@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../analysis/openings.dart';
 import '../audio/sounds.dart';
@@ -20,6 +21,7 @@ import '../training/refutation.dart';
 import '../training/training_controller.dart' show MoveFeedback;
 import 'board/feedback_board.dart';
 import 'services.dart';
+import 'shortcuts.dart';
 
 /// Judges opening moves with the shared engine, at the depth of the reviews.
 /// Answers null while a review owns the engine; live analysis waits meanwhile.
@@ -207,34 +209,45 @@ class _OpeningFixScreenState extends State<OpeningFixScreen> {
         children: _panel(context),
       ),
     );
-    return Scaffold(
-      appBar: AppBar(title: const Text('Fix this opening mistake')),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, c) => c.maxWidth >= 900
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Hotkeys(
+      bindings: () => _player != null
+          ? {
+              // Ends the line, as Space and Esc do on the board.
+              const KeyCombo(LogicalKeyboardKey.enter): () {
+                _player!.cancel();
+                setState(() => _player = null);
+              },
+            }
+          : {...onwardKeys(_fix.done ? _restart : null), retryKey: _restart},
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Fix this opening mistake')),
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, c) => c.maxWidth >= 900
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: Center(child: board)),
+                        const SizedBox(width: 16),
+                        SizedBox(width: 400, child: panel),
+                      ],
+                    ),
+                  )
+                : Column(
                     children: [
-                      Expanded(child: Center(child: board)),
-                      const SizedBox(width: 16),
-                      SizedBox(width: 400, child: panel),
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: SizedBox(
+                          height: c.maxHeight * 0.55,
+                          child: Center(child: board),
+                        ),
+                      ),
+                      Expanded(child: panel),
                     ],
                   ),
-                )
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: SizedBox(
-                        height: c.maxHeight * 0.55,
-                        child: Center(child: board),
-                      ),
-                    ),
-                    Expanded(child: panel),
-                  ],
-                ),
+          ),
         ),
       ),
     );

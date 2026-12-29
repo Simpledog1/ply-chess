@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../analysis/review.dart' show MoveClass, Thresholds;
 import '../chess/chess_game.dart';
@@ -16,6 +17,7 @@ import 'analysis_controller.dart';
 import 'board/feedback_board.dart';
 import 'analyze_screen.dart' show PuzzleAnalysisScreen;
 import 'services.dart';
+import 'shortcuts.dart';
 import 'training/game_context_card.dart';
 
 /// Opens a drill on [items] (positions from the player's own games). The
@@ -647,64 +649,96 @@ class _Panel extends StatelessWidget {
         label: const Text('Give up'),
       ),
     );
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        if (asking) ...[
-          hint(
-            d.checking || d.hintLevel >= 2 ? null : d.hint,
-            d.hintLevel == 0 ? 'Hint' : 'More (${d.hintLevel}/2)',
-          ),
-          Tooltip(
-            message: 'Back to the starting position',
-            child: OutlinedButton.icon(
-              onPressed: d.reset,
-              icon: const Icon(Icons.restart_alt, size: 18),
-              label: const Text('Reset'),
+    return Hotkeys(
+      bindings: () => s._player != null
+          ? {
+              // Ends the line, as Space and Esc do on the board.
+              const KeyCombo(LogicalKeyboardKey.enter): () {
+                s._player!.cancel();
+                s._onCancel();
+              },
+            }
+          : {
+              ...onwardKeys(
+                missed
+                    ? _retry
+                    : answered
+                    ? d.next
+                    : null,
+              ),
+              retryKey: asking
+                  ? d.reset
+                  : answered && !d.passed
+                  ? _retry
+                  : null,
+              hintKey: asking && !d.checking && d.hintLevel < 2
+                  ? d.hint
+                  : missed
+                  ? () {
+                      _retry();
+                      d.hint();
+                    }
+                  : null,
+            },
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          if (asking) ...[
+            hint(
+              d.checking || d.hintLevel >= 2 ? null : d.hint,
+              d.hintLevel == 0 ? 'Hint' : 'More (${d.hintLevel}/2)',
             ),
-          ),
-          giveUp(d.giveUp),
-          TextButton(onPressed: d.skip, child: const Text('Skip')),
-        ],
-        if (missed) ...[
-          FilledButton.icon(
-            autofocus: true,
-            onPressed: _retry,
-            icon: const Icon(Icons.replay, size: 18),
-            label: const Text('Try again'),
-          ),
-          hint(() {
-            _retry();
-            d.hint();
-          }, 'Hint'),
-          giveUp(() {
-            _retry();
-            d.giveUp();
-          }),
-          TextButton(onPressed: d.skip, child: const Text('Skip')),
-        ],
-        if (answered && !missed) ...[
-          if (!d.passed)
-            OutlinedButton.icon(
+            Tooltip(
+              message: 'Back to the starting position',
+              child: OutlinedButton.icon(
+                onPressed: d.reset,
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: const Text('Reset'),
+              ),
+            ),
+            giveUp(d.giveUp),
+            TextButton(onPressed: d.skip, child: const Text('Skip')),
+          ],
+          if (missed) ...[
+            FilledButton.icon(
+              autofocus: true,
               onPressed: _retry,
               icon: const Icon(Icons.replay, size: 18),
               label: const Text('Try again'),
             ),
-          if (analyse != null)
-            OutlinedButton.icon(
-              onPressed: () => analyse(d.item),
-              icon: const Icon(Icons.manage_search, size: 18),
-              label: const Text('Analyse position'),
+            hint(() {
+              _retry();
+              d.hint();
+            }, 'Hint'),
+            giveUp(() {
+              _retry();
+              d.giveUp();
+            }),
+            TextButton(onPressed: d.skip, child: const Text('Skip')),
+          ],
+          if (answered && !missed) ...[
+            if (!d.passed)
+              OutlinedButton.icon(
+                onPressed: _retry,
+                icon: const Icon(Icons.replay, size: 18),
+                label: const Text('Try again'),
+              ),
+            if (analyse != null)
+              OutlinedButton.icon(
+                onPressed: () => analyse(d.item),
+                icon: const Icon(Icons.manage_search, size: 18),
+                label: const Text('Analyse position'),
+              ),
+            FilledButton.icon(
+              autofocus: true,
+              onPressed: d.next,
+              icon: const Icon(Icons.arrow_forward, size: 18),
+              label: Text(d.isLast ? 'Finish' : 'Next'),
             ),
-          FilledButton.icon(
-            autofocus: true,
-            onPressed: d.next,
-            icon: const Icon(Icons.arrow_forward, size: 18),
-            label: Text(d.isLast ? 'Finish' : 'Next'),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
