@@ -17,6 +17,7 @@ import 'package:ply/ui/opening_trainer_screen.dart';
 import 'package:ply/ui/services.dart';
 
 import 'no_engine.dart';
+import 'opening_drill_test.dart' show review;
 
 SavedGame game(String id, String opening, String moves) => SavedGame(
   id: id,
@@ -89,13 +90,34 @@ void main() {
     expect(find.text('Drill my openings'), findsOneWidget);
   });
 
-  testWidgets('a weak move opens its fix card', (tester) async {
-    await show(tester);
-    await tester.tap(find.text('Fix').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Fix this opening move'), findsOneWidget);
-    // No engine here: the card says so.
-    expect(find.textContaining('engine is busy'), findsOneWidget);
+  testWidgets('good moves outside the book are not listed as mistakes, and '
+      'a real one opens its drill', (tester) async {
+    final s = await show(tester);
+    // Nothing is analysed: nothing is called a mistake.
+    expect(find.text('Fix'), findsNothing);
+    expect(
+      find.textContaining('4 of your 4 games with this colour are not'),
+      findsOneWidget,
+    );
+    final g = game(
+      'e',
+      'Italian Game',
+      '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. Bxf7+',
+    );
+    await tester.runAsync(
+      () => s.store.upsert(
+        g.copyWith(
+          review: review(g.game, [
+            30, 30, 30, 30, 30, 30, 30, -250, //
+          ], best: 'c2c3'),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('4. Bxf7+'), findsOneWidget);
+    await tester.tap(find.text('Fix'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(find.text('Fix this opening mistake'), findsOneWidget);
   });
 
   testWidgets('a focus keeps one opening and starts a line at once', (

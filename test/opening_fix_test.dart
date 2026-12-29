@@ -1,91 +1,97 @@
-// Fixing a weak opening move: the line to repeat, the engine's advice, and the
-// card that shows both.
+// Fixing an opening mistake: the line plays by itself, sound moves pass, and
+// the best move stays hidden until the player finds one or gives up.
 import 'dart:io';
 
-import 'package:dartchess/dartchess.dart';
+import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ply/analysis/openings.dart';
 import 'package:ply/chess/chess_game.dart';
 import 'package:ply/storage/settings.dart';
-import 'package:ply/training/habit_drill.dart' show MoveEvaluator;
 import 'package:ply/training/opening_drill.dart';
+import 'package:ply/training/opening_judge.dart';
 import 'package:ply/ui/board/chess_board.dart';
 import 'package:ply/ui/opening_fix_screen.dart';
 
-import 'habit_drill_test.dart' show mv;
+import 'opening_drill_test.dart' show book, evals, mv, review;
 
-final book = OpeningBook.parse([
-  'eco\tname\tpgn\nC50\tItalian Game\t1. e4 e5 2. Nf3 Nc6 3. Bc4\n'
-      'C40\tKing Knight\t1. e4 e5 2. Nf3\n',
-]);
+/// 3. Ng5 loses about two pawns; the engine wanted 3. Bb5.
+OpeningMistake mistake() {
+  final g = ChessGame.fromPgn('1. e4 e5 2. Nf3 Nc6 3. Ng5 Qxg5 *');
+  return findOpeningMistakes(
+    [
+      (g, review(g, [40, 40, 40, 40, 40, -200], best: 'f1b5')),
+    ],
+    Side.white,
+    book,
+  ).single.items.single;
+}
 
-BookExit leak(String moves, Side side) =>
-    Repertoire([ChessGame.fromPgn('$moves *')], side, book).leaks.single;
-
-/// 3. a3 is the move that leaves theory.
-BookExit white() => leak('1. e4 e5 2. Nf3 Nc6 3. a3', Side.white);
-
-/// The engine wants 3. Bb5; the position after the player's move is worth
-/// [after] to the player.
-MoveEvaluator engine({double before = 56, double after = 40}) =>
-    (fen, mover) async => fen == white().before.fen
-    ? (win: before, pv: ['f1b5', 'a7a6'])
-    : (win: after, pv: ['g8f6', 'd2d3']);
+final engine = evals(mistake().before, {
+  'f1b5': 40,
+  'd2d4': 20,
+  'd2d3': -40,
+  'f3e5': -300,
+}, 'f1b5');
 
 void main() {
   group('OpeningFix', () {
-    test('replays the line and wants the better move where it went wrong', () {
-      final fix = OpeningFix(white(), mv('f1b5'));
-      expect(fix.play(mv('e2e4')), isTrue);
-      expect(fix.line, ['e4', 'e5']);
-      expect(fix.play(mv('g1f3')), isTrue);
-      expect(fix.play(mv('a2a3')), isFalse); // the weak move itself
-      expect(fix.clean, isFalse);
-      expect(fix.done, isFalse);
-      expect(fix.play(mv('f1b5')), isTrue);
-      expect(fix.done, isTrue);
-      expect(fix.line.last, 'Bb5');
+    OpeningFix ready() {
+      final fix = OpeningFix(mistake(), book: book, evaluate: engine);
+      while (fix.step()) {}
+      return fix;
+    }
 
+    test('the moves before the mistake play by themselves', () {
+      final fix = OpeningFix(mistake(), book: book);
+      expect(fix.ready, isFalse);
+      expect(fix.step(), isTrue);
+      while (fix.step()) {}
+      expect(fix.line, ['e4', 'e5', 'Nf3', 'Nc6']);
+      expect(fix.ready, isTrue);
+      expect(fix.position.fen, mistake().before.fen);
+    });
+
+    test('book and sound moves pass', () async {
+      expect(await ready().play(mv('f1c4')), OpeningVerdict.book);
+      final fix = ready();
+      expect(await fix.play(mv('d2d4')), OpeningVerdict.sound);
+      expect((fix.done, fix.clean), (true, true));
       fix.restart();
       expect((fix.clean, fix.done, fix.line.length), (true, false, 0));
     });
 
-    test('as black the opponent moves first', () {
-      final fix = OpeningFix(
-        leak('1. e4 e5 2. Nf3 a6', Side.black),
-        mv('b8c6'),
-      );
-      expect(fix.line, ['e4']);
-      expect(fix.play(mv('e7e5')), isTrue);
-      expect(fix.line, ['e4', 'e5', 'Nf3']);
-      expect(fix.play(mv('b8c6')), isTrue);
-      expect((fix.done, fix.clean), (true, true));
+    test('a playable move costs nothing, a mistake does', () async {
+      final fix = ready();
+      expect(await fix.play(mv('d2d3')), OpeningVerdict.playable);
+      expect((fix.done, fix.clean), (false, true));
+      expect(await fix.play(mv('f3e5')), OpeningVerdict.mistake);
+      expect((fix.done, fix.clean), (false, false));
     });
-  });
 
-  test('the advice compares the move played with the engine\'s', () async {
-    final a = (await assessExit(white(), engine()))!;
-    expect((a.bestSan, a.bestWin, a.playedWin, a.cost), ('Bb5', 56, 40, 16));
-    expect(a.agrees, isFalse);
-    expect(await assessExit(white(), (fen, mover) async => null), isNull);
+    test(
+      'the game move is known without the engine; giving up is not clean',
+      () async {
+        final fix = OpeningFix(mistake(), book: book);
+        while (fix.step()) {}
+        expect(await fix.play(mv('f3g5')), OpeningVerdict.mistake);
+        expect(fix.again, isTrue);
+        fix.giveUp();
+        expect((fix.done, fix.clean, fix.line.last), (true, false, 'Bb5'));
+      },
+    );
   });
 
   test('clean runs are remembered', () async {
     final dir = Directory.systemTemp.createTempSync('ply_fix');
     addTearDown(() => dir.deleteSync(recursive: true));
-    await Settings(dir).update((s) => s.openingRuns[white().key] = 2);
+    await Settings(dir).update((s) => s.openingRuns[mistake().key] = 2);
     final again = Settings(dir);
     await again.load();
-    expect(again.openingRuns[white().key], 2);
+    expect(again.openingRuns[mistake().key], 2);
   });
 
-  group('fix card', () {
-    Future<List<int>> open(
-      WidgetTester tester,
-      MoveEvaluator evaluate, {
-      int runs = 0,
-    }) async {
+  group('the screen', () {
+    Future<List<int>> open(WidgetTester tester, {int runs = 0}) async {
       tester.view.physicalSize = const Size(1400, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -93,66 +99,58 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: OpeningFixScreen(
-            exit: white(),
-            opening: 'King Knight',
-            evaluate: evaluate,
+            mistake: mistake(),
+            book: book,
+            evaluate: engine,
             runs: runs,
             onRuns: saved.add,
           ),
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
       return saved;
     }
 
-    void move(WidgetTester tester, String uci) =>
-        tester.widget<ChessBoard>(find.byType(ChessBoard)).onMove!(mv(uci));
+    Future<void> move(WidgetTester tester, String uci) async {
+      tester.widget<ChessBoard>(find.byType(ChessBoard)).onMove!(mv(uci));
+      await tester.pumpAndSettle();
+    }
 
-    testWidgets('shows both moves and counts a clean run', (tester) async {
-      final saved = await open(tester, engine(), runs: 1);
-      expect(find.text('a3'), findsOneWidget);
-      expect(find.text('Bb5'), findsOneWidget);
-      expect(find.textContaining('a3 costs you 16 points'), findsOneWidget);
-      expect(find.text('Learned: 1 of 3 clean runs'), findsOneWidget);
-      await tester.tap(find.text('Practise until learned'));
-      await tester.pump();
-      for (final m in ['e2e4', 'g1f3', 'f1b5']) {
-        move(tester, m);
-        await tester.pump();
-      }
-      expect(saved, [2]);
-      expect(find.text('Learned: 2 of 3 clean runs'), findsOneWidget);
-      expect(find.text('Again'), findsOneWidget);
-    });
-
-    testWidgets('a run with a slip does not count', (tester) async {
-      final saved = await open(tester, engine());
-      await tester.tap(find.text('Practise until learned'));
-      await tester.pump();
-      move(tester, 'd2d4');
-      await tester.pump();
-      expect(find.textContaining('Not that one'), findsOneWidget);
-      for (final m in ['e2e4', 'g1f3', 'f1b5']) {
-        move(tester, m);
-        await tester.pump();
-      }
-      expect(saved, isEmpty);
-      expect(find.textContaining('does not count'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1)); // the shake
-    });
-
-    testWidgets('a small difference is called playable', (tester) async {
-      await open(tester, engine(before: 56, after: 53));
-      expect(find.textContaining('a3 is playable'), findsOneWidget);
-    });
-
-    testWidgets('without the engine it says so and offers no practice', (
+    testWidgets('a clean run counts and names the engine\'s choice', (
       tester,
     ) async {
-      await open(tester, (fen, mover) async => null);
-      expect(find.textContaining('engine is busy'), findsOneWidget);
-      expect(find.text('Practise until learned'), findsNothing);
-      expect(find.text('Try again'), findsOneWidget);
+      final saved = await open(tester, runs: 1);
+      expect(find.textContaining('You played 3. Ng5'), findsOneWidget);
+      expect(find.textContaining('Bb5'), findsNothing);
+      await move(tester, 'd2d4');
+      expect(find.textContaining('top choice was Bb5'), findsOneWidget);
+      expect(saved, [2]);
+      expect(find.text('Learned: 2 of 3 clean runs'), findsOneWidget);
+    });
+
+    testWidgets('after a mistake the best move stays hidden', (tester) async {
+      final saved = await open(tester);
+      await move(tester, 'f3g5');
+      expect(
+        find.textContaining('what you played in the game'),
+        findsOneWidget,
+      );
+      ChessBoard board() => tester.widget(find.byType(ChessBoard));
+      expect(board().arrows, isEmpty);
+      expect(find.textContaining('Bb5'), findsNothing);
+      await tester.tap(find.text('Give up'));
+      await tester.pumpAndSettle();
+      expect(find.text('The best move was Bb5.'), findsOneWidget);
+      expect(saved, isEmpty);
+    });
+
+    testWidgets('a playable try keeps the run clean', (tester) async {
+      final saved = await open(tester);
+      await move(tester, 'd2d3');
+      expect(find.textContaining('d3 is playable'), findsOneWidget);
+      await move(tester, 'f1b5');
+      expect(find.text('Bb5 is the best move.'), findsOneWidget);
+      expect(saved, [1]);
     });
   });
 }
