@@ -11,7 +11,7 @@ enum SoundCategory {
   final String description;
 }
 
-/// Every sound Ply makes, named by what happened.
+/// Every sound kiv makes, named by what happened.
 enum Sfx {
   move(SoundCategory.moves),
   capture(SoundCategory.moves),

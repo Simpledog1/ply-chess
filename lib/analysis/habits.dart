@@ -9,7 +9,7 @@ import 'openings.dart';
 import 'review.dart';
 import 'stats.dart';
 
-/// Subtle habits Ply can measure from engine output, board geometry and the
+/// Subtle habits kiv can measure from engine output, board geometry and the
 /// PGN clock. Each one compares moves that show the habit (the trigger) with
 /// comparable moves that do not, using one definition of a "hit" for both.
 enum HabitId {

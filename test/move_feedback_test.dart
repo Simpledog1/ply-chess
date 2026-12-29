@@ -63,7 +63,7 @@ class FakeEngine implements EngineTransport {
           _answer(_moves);
         }
       } else if (c == 'stop' && _pending != null) {
-        // A stopped search reports what it has; Ply must not keep it.
+        // A stopped search reports what it has; kiv must not keep it.
         _pending = null;
         _out
           ..add('info depth 3 multipv 1 score cp 999 pv 0000')

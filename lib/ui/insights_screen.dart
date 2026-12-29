@@ -204,7 +204,7 @@ class _EmptyInsights extends StatelessWidget {
         if (hasGames && !hasNames) ...[
           const SizedBox(height: 8),
           Text(
-            'Tip: add your usernames in Settings so Ply can detect your colour '
+            'Tip: add your usernames in Settings so kiv can detect your colour '
             'automatically.',
             style: theme.textTheme.bodySmall,
           ),

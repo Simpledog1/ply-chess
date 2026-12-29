@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+### Changed name
+- **Ply is now kiv**, with a new logo: a two-purple bishop that looks the same
+  in dark and light mode. The first start copies your games, settings and
+  progress from Ply; the old folder stays as a backup. The installer replaces
+  Ply and its shortcuts.
+
 ### Added
 - **Repertoires:** Train → Openings has a second tab for studies. Paste a
   Lichess study link, a YouTube link whose description has a study or PGN, or a
-  PGN with variations (or open a file). Ply plays the opponent's moves across
+  PGN with variations (or open a file). kiv plays the opponent's moves across
   every branch, asks for yours, and shows the author's comments, arrows and
   coloured squares. Each position comes back after 1, 3, 7, 21 and 60 days, and
   one that occurs in several lines is asked once. A good move the study does
@@ -34,7 +40,7 @@
   each keeps its own place and they never share puzzles.
 - **Choose the themes of your next collection** on the new-collection screen.
   When your level has too few puzzles of them, the rating range widens (by up
-  to 500 points each way) and Ply says so.
+  to 500 points each way) and kiv says so.
 - **Leech drill:** puzzles you missed in two cycles are listed after each cycle,
   with a short drill that asks for each to be solved cleanly twice in a row. It
   does not touch your cycles or rating.

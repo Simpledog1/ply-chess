@@ -427,7 +427,7 @@ class TrainingStore extends ChangeNotifier {
   static Map<String, dynamic> _migrate(Map<String, dynamic> j) {
     final v = j['version'] as int? ?? 1;
     if (v > schemaVersion) {
-      throw FormatException('Training data is from a newer Ply (v$v)');
+      throw FormatException('Training data is from a newer kiv (v$v)');
     }
     return j;
   }

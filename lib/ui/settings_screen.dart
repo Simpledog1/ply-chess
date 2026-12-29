@@ -148,7 +148,7 @@ class SettingsScreen extends StatelessWidget {
                     title: const Text('Your usernames'),
                     subtitle: Text(
                       st.usernames.isEmpty
-                          ? 'Other names you play under, so Ply knows your side in '
+                          ? 'Other names you play under, so kiv knows your side in '
                                 'pasted games'
                           : st.usernames.join(', '),
                     ),
@@ -253,7 +253,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   header('About'),
                   ListTile(
-                    title: const Text('Ply $appVersion'),
+                    title: const Text('kiv $appVersion'),
                     subtitle: const Text(
                       'Works offline. Your games stay on this PC.',
                     ),
@@ -266,10 +266,10 @@ class SettingsScreen extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => showLicensePage(
                       context: context,
-                      applicationName: 'Ply',
+                      applicationName: 'kiv',
                       applicationVersion: appVersion,
                       applicationLegalese:
-                          'Copyright (c) 2026 Simpledog1. Ply is free software under the GNU General '
+                          'Copyright (c) 2026 Simpledog1. kiv is free software under the GNU General '
                           'Public License version 3 or later and comes with no warranty. It also bundles '
                           'Stockfish, dartchess and the Cburnett pieces under their own GPL licenses. '
                           'Source: github.com/Simpledog1/ply-chess',
@@ -494,7 +494,7 @@ class _BoardSwatch extends StatelessWidget {
   }
 }
 
-/// Importing finished games: which accounts, and whether Ply stays in the tray
+/// Importing finished games: which accounts, and whether kiv stays in the tray
 /// for it.
 class _WatchSection extends StatelessWidget {
   const _WatchSection(this.watcher);
@@ -516,7 +516,7 @@ class _WatchSection extends StatelessWidget {
                 title: Text('Import new games of ${profileLabel(p.key)}'),
                 subtitle: const Text(
                   'Saves and analyses finished games whenever you open or '
-                  'return to Ply',
+                  'return to kiv',
                 ),
                 value: watcher.watches(p),
                 onChanged: (v) async {
@@ -533,7 +533,7 @@ class _WatchSection extends StatelessWidget {
                 subtitle: Text(
                   !watching
                       ? 'Turn on an account above first'
-                      : 'Closing the window keeps Ply running by the clock. It '
+                      : 'Closing the window keeps kiv running by the clock. It '
                             'checks about once a minute and tells you when a '
                             'game is analysed.'
                             '${watcher.problem != null
@@ -712,11 +712,11 @@ class _ProfilesSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
                 'Data folder: ${st.dir.path}\n'
-                'Ply sends only usernames to Lichess or Chess.com: yours, to '
+                'kiv sends only usernames to Lichess or Chess.com: yours, to '
                 'load public games, and those of both players in a game from '
                 'that site, to show their profiles. It never asks for '
                 'passwords or tokens, a username does not prove the account '
-                'is yours, and Ply is not affiliated with either site.',
+                'is yours, and kiv is not affiliated with either site.',
                 style: muted,
               ),
             ),

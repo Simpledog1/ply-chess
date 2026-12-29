@@ -233,7 +233,7 @@ class RepertoireStore extends ChangeNotifier {
     try {
       final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       if ((j['version'] as int? ?? 1) > schemaVersion) {
-        throw const FormatException('from a newer Ply');
+        throw const FormatException('from a newer kiv');
       }
       final items = [
         for (final e in j['items'] as List)
@@ -281,7 +281,7 @@ class RepertoireStore extends ChangeNotifier {
     try {
       await _write();
     } on Object catch (e) {
-      debugPrint('Ply: could not save repertoires: $e');
+      debugPrint('kiv: could not save repertoires: $e');
     }
   });
 

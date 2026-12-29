@@ -469,7 +469,7 @@ void main() {
     final catalogue = PuzzleCatalogue(dir);
     await tester.runAsync(() => catalogue.load(starterCsv: csv));
     final first = libraryExamples(catalogue.all)['fork']!.first;
-    // Progress an older Ply kept in settings.json moves into the new store.
+    // Progress an older kiv kept in settings.json moves into the new store.
     final learning = LearningStore();
     await learning.importLegacy({first.id});
     tester.view.physicalSize = const Size(1440, 900);

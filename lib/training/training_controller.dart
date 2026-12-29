@@ -321,7 +321,7 @@ class TrainingController extends ChangeNotifier {
       delta: 0,
       reason: profile?.calibration.isNotEmpty ?? false
           ? 'Matched to your calibration results.'
-          : 'Matched to your rating; Ply adjusts as you train.',
+          : 'Matched to your rating; kiv adjusts as you train.',
     );
   }
 

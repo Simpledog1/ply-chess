@@ -506,7 +506,7 @@ class _ChessBoardState extends State<ChessBoard>
 /// top-left corner falls on a whole physical pixel.
 /// shortcut: the shift is computed when painting; a board inside a scrolled
 /// layer that moves without repainting could be off by a fraction of a pixel
-/// until its next repaint. Fine for Ply's fixed board placements.
+/// until its next repaint. Fine for kiv's fixed board placements.
 class _PixelSnap extends SingleChildRenderObjectWidget {
   const _PixelSnap({required this.dpr, super.child});
   final double dpr;

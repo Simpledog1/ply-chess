@@ -326,7 +326,7 @@ class BlunderStore extends ChangeNotifier {
       }
     } catch (e) {
       // Keep the unreadable file aside instead of overwriting it.
-      debugPrint('Ply: could not read ${_file.path}: $e');
+      debugPrint('kiv: could not read ${_file.path}: $e');
       _file.renameSync('${_file.path}.bad');
     }
   }
@@ -343,7 +343,7 @@ class BlunderStore extends ChangeNotifier {
         await tmp.writeAsString(text);
         await tmp.rename(_file.path);
       } catch (e) {
-        debugPrint('Ply: could not save blunders: $e');
+        debugPrint('kiv: could not save blunders: $e');
       }
     });
   }

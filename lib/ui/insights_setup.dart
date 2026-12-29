@@ -32,7 +32,7 @@ int estimateMinutes(int games, int depth) =>
     (games * 20 * (depth / 14) / 60).ceil().clamp(1, 100000);
 
 /// Insights with nothing to show yet: pick an account, how many games,
-/// press Start. Ply downloads, reviews and saves them.
+/// press Start. kiv downloads, reviews and saves them.
 class InsightsSetupCard extends StatefulWidget {
   const InsightsSetupCard({
     super.key,
@@ -123,7 +123,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
               Text(widget.title, style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(
-                'Ply downloads your recent public games, reviews them with '
+                'kiv downloads your recent public games, reviews them with '
                 'the engine and shows what keeps going wrong. The games and '
                 'reviews are saved on this PC.',
                 style: muted,

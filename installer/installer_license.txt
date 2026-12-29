@@ -1,11 +1,11 @@
-Ply
+kiv
 Copyright (c) 2026 Simpledog1
 
-Ply is free software, released under the GNU General Public License version 3
+kiv is free software, released under the GNU General Public License version 3
 or later (see LICENSE and NOTICE in the installation folder). You may share
 and change it under those terms.
 
-Ply includes third-party components under their own licenses:
+kiv includes third-party components under their own licenses:
 
 * Stockfish 19 chess engine - GNU General Public License v3. The unmodified
   official binary is installed in the "stockfish" folder together with its
@@ -22,12 +22,12 @@ Ply includes third-party components under their own licenses:
 
 Because GPL components are included, the distributed application as a whole
 is covered by the GNU GPL v3. Full license texts are in the LICENSES folder
-and in Ply under Settings -> Licenses and credits. See THIRD_PARTY_NOTICES.md
+and in kiv under Settings -> Licenses and credits. See THIRD_PARTY_NOTICES.md
 for versions, sources and checksums.
 
-Privacy: Ply has no accounts and no telemetry. It contacts Lichess or
+Privacy: kiv has no accounts and no telemetry. It contacts Lichess or
 Chess.com only to download the public games of a username you enter, and
-sends nothing but that username. Ply is independent and not affiliated with
+sends nothing but that username. kiv is independent and not affiliated with
 Lichess, Chess.com or the Stockfish project.
 
-Ply comes with ABSOLUTELY NO WARRANTY; see the GNU General Public License.
+kiv comes with ABSOLUTELY NO WARRANTY; see the GNU General Public License.

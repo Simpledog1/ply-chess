@@ -22,7 +22,7 @@ Future<Uint8List?> defaultBytesGet(Uri uri) async {
     final request = await client.getUrl(uri);
     request.headers.set(
       HttpHeaders.userAgentHeader,
-      'Ply (chess analysis app)',
+      'kiv (chess analysis app)',
     );
     final response = await request.close().timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) return null;

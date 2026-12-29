@@ -85,9 +85,9 @@ class ImportRecord {
   return (puzzles: out, rejected: rejected);
 }
 
-/// All puzzles Ply can train with: the two bundled packs plus puzzles
+/// All puzzles kiv can train with: the two bundled packs plus puzzles
 /// the user downloaded or imported, stored in `puzzles.json` next to the
-/// other Ply data. Writes are atomic (temp file, then rename).
+/// other kiv data. Writes are atomic (temp file, then rename).
 class PuzzleCatalogue extends ChangeNotifier {
   PuzzleCatalogue(this.dir);
 

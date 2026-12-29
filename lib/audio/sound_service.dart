@@ -38,7 +38,7 @@ class SoloudBackend implements AudioBackend {
           SoLoud.instance.setAudioDeviceIdleTimeout(const Duration(minutes: 2));
         })
         .catchError((Object e) {
-          debugPrint('Ply audio: engine start failed: $e');
+          debugPrint('kiv audio: engine start failed: $e');
           _ready = null;
           throw e;
         });
@@ -65,7 +65,7 @@ class SoloudBackend implements AudioBackend {
   }
 }
 
-/// The one place Ply plays sounds. Honours the settings, never overlaps or
+/// The one place kiv plays sounds. Honours the settings, never overlaps or
 /// doubles a sound, and stays silent (never throws) if audio fails.
 class SoundService {
   SoundService(this.settings, this.backend, {DateTime Function()? clock})
@@ -116,7 +116,7 @@ class SoundService {
       try {
         await _load(theme, sfx, null);
       } catch (e) {
-        debugPrint('Ply audio: could not preload: $e');
+        debugPrint('kiv audio: could not preload: $e');
         return; // no device yet: each sound loads when first played
       }
     }
@@ -156,7 +156,7 @@ class SoundService {
       );
     } catch (e) {
       // No audio device or a failed load: stay silent.
-      debugPrint('Ply audio: could not play ${sfx.name}: $e');
+      debugPrint('kiv audio: could not play ${sfx.name}: $e');
     }
   }
 }

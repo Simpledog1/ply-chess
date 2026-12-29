@@ -149,7 +149,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     channel_->InvokeMethod("notificationClicked", nullptr);
     return 0;
   }
-  // Windows is shutting down, or the installer is replacing Ply: really close.
+  // Windows is shutting down, or the installer is replacing kiv: really close.
   if (message == WM_ENDSESSION && wparam) {
     ::DestroyWindow(hwnd);
     return 0;

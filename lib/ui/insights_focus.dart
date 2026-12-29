@@ -85,7 +85,7 @@ class FocusHero extends StatelessWidget {
         ),
         const SizedBox(height: Space.sm),
         Text(
-          'Ply names a habit only after $minGamesForInsights reviewed games.',
+          'kiv names a habit only after $minGamesForInsights reviewed games.',
           style: muted,
         ),
       ]);

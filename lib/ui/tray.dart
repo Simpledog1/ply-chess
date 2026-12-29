@@ -73,7 +73,7 @@ Future<int> recurringHabitsIn(
         );
 }
 
-/// Keeps Ply in the Windows tray while it watches for finished games: closing
+/// Keeps kiv in the Windows tray while it watches for finished games: closing
 /// the window hides it, and a silent notification tells when a new game has
 /// been analysed.
 class TrayWatch with TrayListener {
@@ -116,11 +116,11 @@ class TrayWatch with TrayListener {
       return;
     }
     await trayManager.setIcon('assets/tray.ico');
-    await trayManager.setToolTip('Ply: watching for finished games');
+    await trayManager.setToolTip('kiv: watching for finished games');
     await trayManager.setContextMenu(
       Menu(
         items: [
-          MenuItem(label: 'Open Ply', onClick: (_) => _show()),
+          MenuItem(label: 'Open kiv', onClick: (_) => _show()),
           MenuItem(
             label: 'Check for new games',
             onClick: (_) => unawaited(watcher.check()),
@@ -147,7 +147,7 @@ class TrayWatch with TrayListener {
       case 'hidden' when !settings.trayNoteShown:
         _noteGame = null;
         await _notify(
-          'Ply is still running',
+          'kiv is still running',
           'It watches for your finished games from here. Right-click the icon '
               'to quit, or turn this off in Settings.',
         );
@@ -159,7 +159,7 @@ class TrayWatch with TrayListener {
     }
   }
 
-  /// Tells the player about newly analysed [games], unless Ply is in front.
+  /// Tells the player about newly analysed [games], unless kiv is in front.
   Future<void> reviewed(List<SavedGame> games) async {
     final g = games.first;
     if (!_on || !watcher.background) return;

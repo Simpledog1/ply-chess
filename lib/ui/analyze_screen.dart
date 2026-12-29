@@ -695,7 +695,7 @@ Future<void> saveToGames(BuildContext context) async {
         title: const Text('Turn on local history?'),
         content: const Text(
           'Local history is off, so games and analysis are kept only until '
-          'Ply closes. Turning it on saves reviewed games on this PC (never '
+          'kiv closes. Turning it on saves reviewed games on this PC (never '
           'online). You can turn it off or delete the data in Settings.',
         ),
         actions: [

@@ -393,7 +393,7 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
             if (profile == null && widget.loadGames == null)
               Text(
                 'Load your Chess.com or Lichess games on the analysis board '
-                'first, so Ply knows which games are yours.',
+                'first, so kiv knows which games are yours.',
                 style: muted,
               )
             else if (_games == null)

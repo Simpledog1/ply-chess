@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/logo.png" alt="Ply logo" width="96">
+  <img src="assets/brand/kiv-logo-horizontal.svg" alt="kiv" width="240">
 </p>
-
-<h1 align="center">Ply</h1>
 
 <p align="center">
   A free chess app for Windows that shows you where your games went wrong,<br>
@@ -29,13 +27,13 @@ is no account to create and nothing to pay.
 - 📚 **Study:** 38 short lessons with positions to solve, plus your own PGN studies
 - 🔒 **Private:** your analysis stays on your PC; no account, no tracking
 
-![Ply showing a game: the board on the left, with accuracy and move ratings on the right](docs/screenshots/desktop_report.png)
+![kiv showing a game: the board on the left, with accuracy and move ratings on the right](docs/screenshots/desktop_report.png)
 
 ## Contents
 
 - [A look around](#a-look-around)
 - [What you can do](#what-you-can-do)
-- [Install Ply](#install-ply)
+- [Install kiv](#install-kiv)
 - [Your first game](#your-first-game)
 - [Chess words in plain English](#chess-words-in-plain-english)
 - [Questions](#questions)
@@ -44,7 +42,7 @@ is no account to create and nothing to pay.
 
 ## A look around
 
-**Today.** Ply opens on what matters now: your last game, one habit to work on
+**Today.** kiv opens on what matters now: your last game, one habit to work on
 and a short list of training.
 
 ![The Today screen with the last game, a habit and the day's training](docs/screenshots/today.png)
@@ -54,10 +52,10 @@ happens next.
 
 ![The Analysis view with a move rating and the best move](docs/screenshots/desktop_analyze.png)
 
-**What if?** Play your own move. Ply checks it and keeps your real game
+**What if?** Play your own move. kiv checks it and keeps your real game
 unchanged.
 
-![A tried move rated by Ply, listed separately from the game](docs/screenshots/desktop_whatif.png)
+![A tried move rated by kiv, listed separately from the game](docs/screenshots/desktop_whatif.png)
 
 **Puzzle training.** A wrong move is shown clearly, then you try again.
 
@@ -72,21 +70,21 @@ unchanged.
 ![The list of lessons in the Library, with a preview](docs/screenshots/library.png)
 ![A lesson about forks next to a practice position](docs/screenshots/library_lesson.png)
 
-**Custom collections.** Besides the 50, 100 and 200 puzzle sets Ply builds for
+**Custom collections.** Besides the 50, 100 and 200 puzzle sets kiv builds for
 you, choose your own: how many puzzles, how hard, which themes.
 
 **Insights.** Patterns across the games you have reviewed. Type your Lichess or
-Chess.com name once and Ply downloads and reviews your recent games for you.
-Ply looks for 13 habits, such as releasing tension early, pushing pawns in
+Chess.com name once and kiv downloads and reviews your recent games for you.
+kiv looks for 13 habits, such as releasing tension early, pushing pawns in
 front of your king or ignoring threats, and only names one when there is enough
 evidence. A habit has a **Fix** button for a short drill on positions from your
 games, and a recurring weakness has a **Train this** button that opens matching
-puzzles. This example has only one game, so Ply says it needs more before
+puzzles. This example has only one game, so kiv says it needs more before
 naming a weakness.
 
 ![The Insights page after one reviewed game](docs/screenshots/desktop_insights.png)
 
-<sub>Screenshots are produced from Ply's own screens using sample games,
+<sub>Screenshots are produced from kiv's own screens using sample games,
 including Paul Morphy's famous 1858 game at the Paris Opera.</sub>
 
 ## What you can do
@@ -105,7 +103,7 @@ each colour, and every game to open and analyse.
 
 ![A player lookup: results per opening as White and Black, then the games](docs/screenshots/player_database.png)
 
-For games from Chess.com or Lichess, Ply also shows both players' public
+For games from Chess.com or Lichess, kiv also shows both players' public
 profile: title, name and current ratings, plus the profile picture on
 Chess.com. Games from other sources show a plain silhouette.
 
@@ -126,10 +124,10 @@ The **Woodpecker method** means solving one set of puzzles again and again so
 that patterns become second nature.
 
 - Choose 50, 100 or 200 puzzles; a short test finds your level first.
-- Solve the set three times. Ply tracks accuracy, time and streaks.
+- Solve the set three times. kiv tracks accuracy, time and streaks.
 - Use hints when stuck, or **give up** to see the solution, then analyse the
   puzzle on the board.
-- When you play a wrong move, Ply shows on the board why it fails: the
+- When you play a wrong move, kiv shows on the board why it fails: the
   opponent's best reply slides in with an arrow and a short sentence names what
   you lose. Click the board, or press Esc or Space, to go back to your turn.
 - Mistakes and blunders from games you analyse, one at a time or in bulk from
@@ -140,7 +138,7 @@ that patterns become second nature.
   can download more.
 
 ### Your new games, ready to review
-Ply looks for games you have just finished on Chess.com or Lichess, analyzes
+kiv looks for games you have just finished on Chess.com or Lichess, analyzes
 them quietly in the background and tells you when one is ready. On Windows it
 keeps doing so from the tray, next to the clock, after you close the window.
 Games still being played are never downloaded or shown.
@@ -201,31 +199,33 @@ they review.
 Light or dark theme, four board colours, and sounds for moves, captures,
 check, mate and puzzles in five styles.
 
-## Install Ply
+## Install kiv
 
 **You need:** a 64-bit Windows 10 or 11 PC (tested on Windows 11) with about
-150 MB of free space. Stockfish comes with Ply.
+150 MB of free space. Stockfish comes with kiv.
 
 ### ⬇️ [Download the latest version](https://github.com/Simpledog1/ply-chess/releases/latest)
 
-1. On that page, under **Assets**, download `Ply-Setup-….exe`.
+1. On that page, under **Assets**, download `kiv-Setup-….exe`.
 2. Run it. It installs just for you and needs no administrator password.
-3. Windows may say it does not recognise the app, because Ply is not signed
+3. Windows may say it does not recognise the app, because kiv is not signed
    with a paid certificate. Choose **More info → Run anyway** if you
    downloaded it from this project's page.
-4. Open **Ply** from the Start menu.
+4. Open **kiv** from the Start menu.
 
 Developers can also
-[build Ply from source](docs/DEVELOPMENT.md#build-from-source).
+[build kiv from source](docs/DEVELOPMENT.md#build-from-source).
 
-To **update**, run the newer installer; your settings and history stay. To
-**remove** Ply, use Windows Settings → Apps → Installed apps.
+To **update**, run the newer installer; your settings and history stay. This
+also holds for Ply, as kiv was called before: kiv copies its data the first
+time it starts and leaves the old folder as it was. To
+**remove** kiv, use Windows Settings → Apps → Installed apps.
 
 ## Your first game
 
 1. **Load games.** Open **Analyze**, pick Chess.com or Lichess,
    type a username and press **Load games**. Or use **Open PGN** /
-   **Paste PGN** at the bottom. To have Ply review many games for you, type
+   **Paste PGN** at the bottom. To have kiv review many games for you, type
    your username on **Today** instead.
 2. **Click a game.** The board turns to your side.
 3. **Press Analyse game.** The time depends on your PC and the length of the
@@ -280,7 +280,7 @@ between runs and from other websites.
 
 ## Questions
 
-**Is Ply free?** Yes. There are no purchases or subscriptions.
+**Is kiv free?** Yes. There are no purchases or subscriptions.
 
 **Do I need a Chess.com or Lichess account?** No. A username is only used to
 find public games, and you can skip it and open PGN files.
@@ -292,16 +292,17 @@ drills, the Opening trainer (from your saved games) and lessons work without
 internet. Loading games, new player profiles and downloading more puzzles need
 it.
 
-**Where are my games kept?** On your PC, in `%APPDATA%\Simpledog1\Ply` (paste
+**Where are my games kept?** On your PC, in `%APPDATA%\Simpledog1\kiv` (paste
 that into File Explorer's address bar). Games are kept unless you turn
 history off. Settings, training progress, your saved blunders and cached player
 profiles are kept either way. Settings → Profiles & privacy can delete history, cached player
 pictures and training data.
 
-**What does Ply send over the internet?** Usernames, to the official
+**What does kiv send over the internet?** Usernames, to the official
 Chess.com and Lichess services: the ones you type, and those of the two players
 in a game from that site. While it watches for new games, it asks for yours
-about once a minute. Ply also tells those sites its name and this
+about once a minute. Importing a repertoire opens the study or video page you
+pasted. kiv also tells those sites its name and this
 project's address, as the sites ask apps to do. No passwords, no tracking.
 
 **Is there a phone version?** Not one that is ready to use.
@@ -310,7 +311,7 @@ project's address, as the sites ask apps to do. No passwords, no tracking.
 only, and side variations in imported games are not kept (study files show the
 main line). Moves you try are not saved.
 
-**Why is Ply still running after I close it?** It is watching for your finished
+**Why is kiv still running after I close it?** It is watching for your finished
 games. Right-click its icon next to the clock and choose **Quit**, or turn off
 **Minimize to tray and watch for games** in Settings → Profiles & privacy.
 
@@ -318,8 +319,8 @@ games. Right-click its icon next to the clock and choose **Quit**, or turn off
 
 | Problem | What to try |
 |---|---|
-| Ply will not start, or `VCRUNTIME140.dll` / `MSVCP140.dll` is missing | Run the latest installer again; it includes the Visual C++ runtime |
-| "Stockfish is missing from the Ply folder" | Your antivirus may have removed it: restore the file or reinstall |
+| kiv will not start, or `VCRUNTIME140.dll` / `MSVCP140.dll` is missing | Run the latest installer again; it includes the Visual C++ runtime |
+| "Stockfish is missing from the kiv folder" | Your antivirus may have removed it: restore the file or reinstall |
 | The engine seems stuck or slow | Settings → Engine → **Check engine**; lower the analysis depth or raise Threads |
 | No player found | Check the spelling and that the right site is selected |
 | The site is "rate-limiting requests" | Wait a minute and try again |
@@ -333,31 +334,31 @@ games. Right-click its icon next to the clock and choose **Quit**, or turn off
 
 - **Report a problem or suggest something:**
   [open an issue](https://github.com/Simpledog1/ply-chess/issues). Say what
-  you did, what happened, and your Ply version (Settings → About).
+  you did, what happened, and your kiv version (Settings → About).
 - **Source code:** this repository. To build it, see
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 - **What changed:** [CHANGELOG.md](CHANGELOG.md).
-- **Creator:** Ply was created by [Simpledog1](https://github.com/Simpledog1).
+- **Creator:** kiv was created by [Simpledog1](https://github.com/Simpledog1).
 - **License and credits:** see [License and credits](#license-and-credits).
 
 Puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles).
-Ply is an independent project, not affiliated with Chess.com, Lichess or the
+kiv is an independent project, not affiliated with Chess.com, Lichess or the
 Stockfish team.
 
 ## License and credits
 
-Copyright (c) 2026 [Simpledog1](https://github.com/Simpledog1). Ply is free
+Copyright (c) 2026 [Simpledog1](https://github.com/Simpledog1). kiv is free
 software under the **GNU General Public License, version 3 or later**
 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
 
-- **If you use Ply:** you can use it, read the code, change it and share it,
+- **If you use kiv:** you can use it, read the code, change it and share it,
   free of charge.
-- **If you share Ply, changed or not:** keep the copyright notices and the
+- **If you share kiv, changed or not:** keep the copyright notices and the
   license, say what you changed, license your version under the GPL too, and
   make its source code available. This applies to versions changed or
   rewritten with AI tools as well; the license does not go away because a tool
   made the changes. It does not cover a new program written from scratch.
-- **Name and logo:** "Ply" and the knight logo identify this project. The
+- **Name and logo:** "kiv" and the bishop logo identify this project. The
   license does not let a changed version present itself as the original, so
   please rename and re-draw yours.
 - **Earlier versions:** source published up to commit `d08e033` and releases up

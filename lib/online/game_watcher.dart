@@ -67,7 +67,7 @@ class GameWatcher extends ChangeNotifier {
   final ConditionalGet _get;
   final DateTime Function() _now;
 
-  /// True while Ply is in the tray, minimised or behind another window.
+  /// True while kiv is in the tray, minimised or behind another window.
   bool background = false;
 
   /// When the last check that worked was made, and why the latest failed.
@@ -148,7 +148,7 @@ class GameWatcher extends ChangeNotifier {
     } on OnlineException catch (e) {
       problem = e.message;
     } on Object catch (e) {
-      debugPrint('Ply: checking for new games failed: $e');
+      debugPrint('kiv: checking for new games failed: $e');
       problem = 'The check did not work';
     } finally {
       _checking = false;
@@ -295,7 +295,7 @@ class GameWatcher extends ChangeNotifier {
         return r;
       case 429:
         _notBefore = _now().add(backOff);
-        throw OnlineException('${site.label} asked Ply to wait');
+        throw OnlineException('${site.label} asked kiv to wait');
       default:
         throw OnlineException('${site.label} returned an error (${r.status})');
     }

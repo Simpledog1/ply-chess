@@ -127,7 +127,7 @@ class OnlineGameList extends StatelessWidget {
               icon: Icons.inbox_outlined,
               title: 'No public standard games found',
               body:
-                  'This account has no public standard-chess games Ply can '
+                  'This account has no public standard-chess games kiv can '
                   'read. Variants are skipped. You can paste a PGN instead.',
             )
           else if (feed != null && feed.hasMore)

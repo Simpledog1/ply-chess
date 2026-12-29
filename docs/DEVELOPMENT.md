@@ -1,6 +1,6 @@
-# Developing Ply
+# Developing kiv
 
-Notes for people who want to build Ply or understand how it works inside.
+Notes for people who want to build kiv or understand how it works inside.
 For using the app, see the [README](../README.md). Puzzle Training has its
 own document: [TRAINING.md](TRAINING.md).
 
@@ -26,11 +26,11 @@ Installer (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 ISCC.exe installer\ply.iss
 ```
 
-Output: `build\installer\Ply-Setup-1.10.0.exe`.
+Output: `build\installer\kiv-Setup-1.10.0.exe`.
 
 **Android** (arm64, Android 10+): `flutter build apk --release
 --target-platform android-arm64`; Gradle downloads and verifies the official
-Stockfish 19 Android binary. On phones and narrow windows Ply uses a
+Stockfish 19 Android binary. On phones and narrow windows kiv uses a
 single-column layout with a bottom navigation bar.
 
 ### Tests
@@ -86,7 +86,7 @@ installer/     Inno Setup script
 
 ## How the analysis works
 
-Stockfish reports a score for the side to move. Ply converts every score to
+Stockfish reports a score for the side to move. kiv converts every score to
 White's perspective, then to White's winning chance with the Lichess curve
 
     win% = 50 + 50 × (2 / (1 + e^(−0.00368208 × cp)) − 1)      (cp clamped to ±1000; mate = 0% or 100%)
@@ -113,15 +113,15 @@ changed in Settings. They are a convention, not a universal standard.
 Because the comparison is in winning chances, a move in an already lost (or
 already won) position costs little, and a forced move is never an error.
 
-**What-if moves** use exactly the same rule. Ply reuses the stored analysis
+**What-if moves** use exactly the same rule. kiv reuses the stored analysis
 of every position the line shares with the game and searches only the new
 positions, at the review's depth with two lines, in the background. Results
 are kept per position (FEN + depth), so revisiting a position costs nothing
 and a result can never be shown for the wrong position; moving on stops the
 outdated search. A move is only rated once both positions around it are
-analysed; until then Ply says it is checking (or that the game is not
+analysed; until then kiv says it is checking (or that the game is not
 analysed yet) instead of guessing. The plain-language words for evaluations
-("White is better", "about equal") are Ply's own rough cut-offs (0.4, 1.2 and
+("White is better", "about equal") are kiv's own rough cut-offs (0.4, 1.2 and
 3 pawns). Checkmate, stalemate and insufficient material are
 decided by the rules, not the engine. Move accuracy uses the Lichess formula
 `103.1668 × e^(−0.04354 × loss) − 3.1669 + 1`; game accuracy is the plain
@@ -160,7 +160,7 @@ assembled from Stockfish's moves and lines, not written by a language model.
 
 ## Notes
 
-- `Ply.exe` links to the Microsoft Visual C++ runtime (`VCRUNTIME140.dll`,
+- `kiv.exe` links to the Microsoft Visual C++ runtime (`VCRUNTIME140.dll`,
   `MSVCP140.dll`), which the installer does not currently include.
 - The Android build has not been checked on a device since the Windows work
   began, so it is not offered to users yet.

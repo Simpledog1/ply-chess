@@ -24,7 +24,7 @@ implementation as it is, for maintainers.
 | `tool/build_puzzle_pack.js` | Rebuilds the starter pack from the Lichess database |
 
 The chess rules (legality, FEN, SAN, castling, en passant, promotion) come
-from `dartchess`, the board is Ply's `ChessBoard`, and moves are compared as
+from `dartchess`, the board is kiv's `ChessBoard`, and moves are compared as
 normalized UCI with `standardUci`, the same helpers the game analyser uses.
 Stockfish does not check puzzle answers: every puzzle comes with a verified
 solution. It is used only to show why a wrong move fails (`refutation.dart`,
@@ -48,14 +48,14 @@ grade Habit drill answers.
 - **Lichess puzzle API** for in-app downloads:
   `GET https://lichess.org/api/puzzle/batch/{angle}?nb=N` works without an
   account. Each puzzle comes with the game's SAN moves up to the puzzle and
-  the player's solution (UCI). Ply replays the game, takes the position
+  the player's solution (UCI). kiv replays the game, takes the position
   before the last game move as the FEN and that move as the opponent's first
   move, which gives the database convention.
 
 ## Data model (JSON, not SQL)
 
-Ply stores everything in JSON files in its data folder
-(`%APPDATA%\Simpledog1\Ply` on Windows), written to a temporary file and
+kiv stores everything in JSON files in its data folder
+(`%APPDATA%\Simpledog1\kiv` on Windows), written to a temporary file and
 renamed into place (atomic). An unreadable file is renamed
 `*.corrupt-<time>` instead of being overwritten. Training adds these files
 next to `settings.json` and `ply_data.json`:
@@ -106,7 +106,7 @@ with the same membership.
 
 **Migrations:** bump `schemaVersion` and add a step in
 `TrainingStore._migrate` (and the catalogue's loader). A file from a newer
-Ply is refused and kept aside rather than misread.
+kiv is refused and kept aside rather than misread.
 
 ## Solving
 
@@ -146,7 +146,7 @@ registers.
 
 ## Recommendations (`recommender.dart`, all numbers in `RecommenderConfig`)
 
-These are Ply's own, explainable rules, not a published standard.
+These are kiv's own, explainable rules, not a published standard.
 
 1. **Starting estimate** (Lichess puzzle scale): the Lichess rating as is;
    Chess.com and FIDE +250 (a rough pool offset); no rating → 1200. The
@@ -254,7 +254,7 @@ not presented as evidence of weaknesses in real games.
 
 ## Offline and online
 
-Everything needed to train is local: the starter pack ships with Ply, and
+Everything needed to train is local: the starter pack ships with kiv, and
 downloaded puzzles, collections, cycles and attempts are in the data folder.
 Online is only needed to download more puzzles (Training → cloud icon):
 pick 100/200/500 and themes; batches of 50 from the API are parsed,

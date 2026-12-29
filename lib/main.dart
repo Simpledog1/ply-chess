@@ -13,6 +13,7 @@ import 'engine/engine_service.dart';
 import 'online/game_watcher.dart';
 import 'online/games_browser.dart';
 import 'online/profiles.dart';
+import 'storage/data_folder.dart';
 import 'storage/game_store.dart';
 import 'storage/settings.dart';
 import 'ui/board_drills_screen.dart';
@@ -41,11 +42,11 @@ import 'training/training_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Windows: %APPDATA%\Simpledog1\Ply (never the install folder).
+  // Windows: %APPDATA%\Simpledog1\kiv (never the install folder).
   // Android keeps the documents folder used by earlier versions.
   final dir = Platform.isAndroid
       ? await getApplicationDocumentsDirectory()
-      : await getApplicationSupportDirectory();
+      : await carryOverData(await getApplicationSupportDirectory());
   final settings = Settings(dir);
   await settings.load();
   final store = GameStore(dir);
@@ -192,7 +193,7 @@ Stream<LicenseEntry> bundledLicenses() async* {
     ['Stockfish 19'],
     '''
 Stockfish 19, a UCI chess engine. Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file).
-Ply bundles the unmodified official binary "stockfish-android-arm64-universal" from
+kiv bundles the unmodified official binary "stockfish-android-arm64-universal" from
 https://github.com/official-stockfish/Stockfish/releases/tag/sf_19 . The complete corresponding
 source code is available at that release (tag sf_19) and is included in the release archive.
 Stockfish is free software under the GNU General Public License version 3.
@@ -227,7 +228,7 @@ class PlyApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) => MaterialApp(
-        title: 'Ply',
+        title: 'kiv',
         navigatorKey: navigator,
         debugShowCheckedModeBanner: false,
         theme: plyTheme(

@@ -644,7 +644,7 @@ class HistoryStatus extends StatelessWidget {
               on
                   ? 'Local history is on. Analysed games are saved on this PC.'
                   : 'Local history is off. Games and analysis are lost when '
-                        'Ply closes.',
+                        'kiv closes.',
               style: theme.textTheme.bodySmall,
             ),
           ),

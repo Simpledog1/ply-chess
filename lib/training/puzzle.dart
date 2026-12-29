@@ -21,7 +21,7 @@ class Puzzle {
     this.importedAt,
   });
 
-  /// Ply's id: `source:sourceId`, e.g. `lichess:00sHx`.
+  /// kiv's id: `source:sourceId`, e.g. `lichess:00sHx`.
   final String id;
   final String source;
   final String fen;

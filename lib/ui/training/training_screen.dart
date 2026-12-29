@@ -508,9 +508,9 @@ class _SetupState extends State<_Setup> {
               Text('How it works', style: theme.textTheme.titleMedium),
               const SizedBox(height: 6),
               Text(
-                '1. Ply picks 50, 100 or 200 puzzles at your level.\n'
+                '1. kiv picks 50, 100 or 200 puzzles at your level.\n'
                 '2. Solve the whole set three times.\n'
-                '3. Ply builds the next set from your results.\n'
+                '3. kiv builds the next set from your results.\n'
                 'Lichess puzzles, offline, saved on this PC.',
                 style: theme.textTheme.bodyMedium,
               ),
@@ -671,7 +671,7 @@ class _CalibrationIntro extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             '$total quick puzzles. Each one adapts to how you did on the '
-            'last, so Ply can choose puzzles that are challenging but '
+            'last, so kiv can choose puzzles that are challenging but '
             'solvable. Take your time; there is no clock pressure.\n'
             'Starting estimate: about ${p.estimate.round()} '
             '(confidence: ${confidenceLabel(p.deviation)}).',
@@ -871,7 +871,7 @@ class _NewCollectionState extends State<_NewCollection> {
 }
 
 /// The themes the player chose for the next collection: removable chips and
-/// a button to add more. With none chosen, Ply picks a mix.
+/// a button to add more. With none chosen, kiv picks a mix.
 class _ThemeChoice extends StatelessWidget {
   const _ThemeChoice({
     required this.chosen,
@@ -1235,7 +1235,7 @@ Future<void> _confirmAbandon(BuildContext context, TrainingCollection c) async {
       title: const Text('Abandon this collection?'),
       content: const Text(
         'Its results stay in your history, but you cannot continue it. '
-        'Ply then plans a new collection.',
+        'kiv then plans a new collection.',
       ),
       actions: [
         TextButton(

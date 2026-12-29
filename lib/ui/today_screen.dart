@@ -322,7 +322,7 @@ class _FocusCard extends StatelessWidget {
                 ? 'No habit is clearly worse than your other moves in '
                       '${plural(ins.reviewedGames, 'game')}.'
                 : '${ins.reviewedGames} of $minGamesForInsights games '
-                      'reviewed. Ply names a habit only after '
+                      'reviewed. kiv names a habit only after '
                       '$minGamesForInsights.',
             style: muted,
           ),

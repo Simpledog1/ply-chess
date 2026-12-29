@@ -20,7 +20,7 @@ Future<void> copyText(BuildContext context, String text, String what) async {
   if (context.mounted) snack(context, '$what copied');
 }
 
-/// Bottom sheet with every way to get a game or position into Ply.
+/// Bottom sheet with every way to get a game or position into kiv.
 Future<void> showImportSheet(BuildContext context, {bool saveSingle = false}) {
   return showModalBottomSheet<void>(
     context: context,

@@ -1,4 +1,4 @@
-// The Slow / Normal / Fast choice for every move Ply plays on the board.
+// The Slow / Normal / Fast choice for every move kiv plays on the board.
 import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' hide File;

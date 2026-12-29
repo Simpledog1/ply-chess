@@ -205,7 +205,7 @@ class _RepertoirePanelState extends State<RepertoirePanel> {
         const SizedBox(height: 8),
         if (problem == null)
           Text(
-            'For a video, Ply looks for a study or PGN in its description.',
+            'For a video, kiv looks for a study or PGN in its description.',
             style: muted,
           )
         else

@@ -313,7 +313,7 @@ class RepertoireDrill extends ChangeNotifier {
       case OpeningVerdict.unknown:
         answer = RepertoireAnswer.unknown;
         message =
-            '$san is not in this repertoire. The engine is busy, so Ply '
+            '$san is not in this repertoire. The engine is busy, so kiv '
             'cannot say how good it is. Try another move.';
     }
     answerId++;

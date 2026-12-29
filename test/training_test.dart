@@ -683,7 +683,7 @@ void main() {
         c.play(wrongMoveIn(c.session!));
         c.play(wrongMoveIn(c.session!)); // ignored while the first shows
         await Future<void>.delayed(const Duration(milliseconds: 20));
-        // Ply closes before the puzzle is finished.
+        // kiv closes before the puzzle is finished.
         final again = await open();
         expect(again.active!.currentCycle!.done, 0); // nothing recorded
         again.nextInCycle();

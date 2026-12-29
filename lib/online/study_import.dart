@@ -191,7 +191,7 @@ Future<ImportOutcome> importFromYoutube(
   final search = studySearch(title);
   if (description == null) {
     return ImportOutcome.nothing(
-      'Ply could not read this video\'s description. Look for a matching '
+      'kiv could not read this video\'s description. Look for a matching '
       'study on Lichess and paste its link here.',
       search: search,
     );

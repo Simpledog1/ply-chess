@@ -1,4 +1,4 @@
-/// Ply's sounds are generated here, so they need no audio files and work
+/// kiv's sounds are generated here, so they need no audio files and work
 /// offline. The default Board theme is "wood and mallet": pieces, check,
 /// promotion and checkmate are made from a cleaned-up recording of a real
 /// wooden tap; the draw and puzzle cues are a soft struck wooden bar in one

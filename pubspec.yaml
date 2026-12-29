@@ -1,5 +1,5 @@
 name: ply
-description: "Ply - personal chess analysis."
+description: "kiv - personal chess analysis."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -110,7 +110,7 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# Ply only plays its own WAV sounds, so the Ogg/Vorbis/Opus/FLAC codecs are
+# kiv only plays its own WAV sounds, so the Ogg/Vorbis/Opus/FLAC codecs are
 # left out of the build.
 hooks:
   user_defines:

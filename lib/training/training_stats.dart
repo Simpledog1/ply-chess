@@ -142,7 +142,7 @@ int masteredCount(
   return n;
 }
 
-/// Read-only view of training results for other parts of Ply (Insights). It
+/// Read-only view of training results for other parts of kiv (Insights). It
 /// reports puzzle performance only; it does not
 /// claim that puzzle results reflect weaknesses in real games.
 abstract interface class TrainingInsightsSource {

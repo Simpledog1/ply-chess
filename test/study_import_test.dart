@@ -11,7 +11,7 @@ import 'repertoire_test.dart' show study;
 
 const video = 'https://www.youtube.com/watch?v=abcdefghijk';
 
-/// A YouTube page as far as Ply reads it.
+/// A YouTube page as far as kiv reads it.
 String page(String title, String description) =>
     '<html><script>var a = {"title":"Menu"};'
     'var r = {"videoDetails":{"videoId":"abcdefghijk",'
