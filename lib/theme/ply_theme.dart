@@ -204,13 +204,27 @@ class AccentBorder extends Border {
 
 /// The chosen board colours, read by [ChessBoard].
 class BoardTheme extends ThemeExtension<BoardTheme> {
-  const BoardTheme(this.light, this.dark);
+  const BoardTheme(
+    this.light,
+    this.dark, {
+    this.lastMove = BoardColors.lastMove,
+    this.selected = BoardColors.selected,
+    this.check = BoardColors.check,
+  });
   final Color light;
   final Color dark;
+  final Color lastMove;
+  final Color selected;
+  final Color check;
 
   @override
-  BoardTheme copyWith({Color? light, Color? dark}) =>
-      BoardTheme(light ?? this.light, dark ?? this.dark);
+  BoardTheme copyWith({Color? light, Color? dark}) => BoardTheme(
+    light ?? this.light,
+    dark ?? this.dark,
+    lastMove: lastMove,
+    selected: selected,
+    check: check,
+  );
 
   @override
   BoardTheme lerp(BoardTheme? other, double t) => other == null
@@ -218,6 +232,9 @@ class BoardTheme extends ThemeExtension<BoardTheme> {
       : BoardTheme(
           Color.lerp(light, other.light, t)!,
           Color.lerp(dark, other.dark, t)!,
+          lastMove: Color.lerp(lastMove, other.lastMove, t)!,
+          selected: Color.lerp(selected, other.selected, t)!,
+          check: Color.lerp(check, other.check, t)!,
         );
 }
 

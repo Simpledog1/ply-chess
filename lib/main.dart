@@ -13,6 +13,7 @@ import 'engine/engine_service.dart';
 import 'online/game_watcher.dart';
 import 'online/games_browser.dart';
 import 'online/profiles.dart';
+import 'storage/custom_looks.dart';
 import 'storage/data_folder.dart';
 import 'storage/game_store.dart';
 import 'storage/settings.dart';
@@ -50,6 +51,8 @@ Future<void> main() async {
       : await carryOverData(await getApplicationSupportDirectory());
   final settings = Settings(dir);
   await settings.load();
+  final looks = CustomLooks(dir);
+  await looks.load();
   final store = GameStore(dir);
   await store.load();
   // Puzzle training: progress loads now; the puzzle library (starter pack
@@ -179,6 +182,7 @@ Future<void> main() async {
       learning: learning,
       repertoires: repertoires,
       focus: focus,
+      looks: looks,
       tab: ValueNotifier(todayTab),
       child: PlyApp(navigator: navigator),
     ),
@@ -232,9 +236,16 @@ class _PlyAppState extends State<PlyApp> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = Services.of(context).settings;
+    final s = Services.of(context);
+    final settings = s.settings;
+    ThemeData themed(Brightness b) => withBoardLook(
+      plyTheme(b),
+      s.looks?.board(settings.customBoard)?.theme ??
+          BoardTheme(settings.boardStyle.light, settings.boardStyle.dark),
+      s.looks?.pieceSet(settings.pieceSet),
+    );
     return ListenableBuilder(
-      listenable: settings,
+      listenable: Listenable.merge([settings, ?s.looks]),
       builder: (context, _) => MaterialApp(
         title: 'kiv',
         navigatorKey: _navigator,
@@ -247,14 +258,8 @@ class _PlyAppState extends State<PlyApp> {
           child: child!,
         ),
         debugShowCheckedModeBanner: false,
-        theme: plyTheme(
-          Brightness.light,
-          BoardTheme(settings.boardStyle.light, settings.boardStyle.dark),
-        ),
-        darkTheme: plyTheme(
-          Brightness.dark,
-          BoardTheme(settings.boardStyle.light, settings.boardStyle.dark),
-        ),
+        theme: themed(Brightness.light),
+        darkTheme: themed(Brightness.dark),
         themeMode: settings.themeMode,
         home: const HomeShell(),
       ),

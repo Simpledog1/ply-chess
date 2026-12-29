@@ -90,6 +90,11 @@ class Settings extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.dark;
   BoardStyle boardStyle = BoardStyle.slate;
 
+  /// The player's own board theme and piece set in use, by their id in
+  /// CustomLooks. Null, or one that is gone, means [boardStyle] and the
+  /// built-in pieces.
+  String? customBoard, pieceSet;
+
   // Sound. [effectVolume] scales game and puzzle sounds under the master.
   bool soundOn = true;
   double soundVolume = 0.7;
@@ -190,6 +195,8 @@ class Settings extends ChangeNotifier {
           values.where((v) => v.name == j[k]).firstOrNull ?? fallback;
       themeMode = byName(ThemeMode.values, 'themeMode', themeMode);
       boardStyle = byName(BoardStyle.values, 'boardStyle', boardStyle);
+      customBoard = pick<String?>('customBoard', null);
+      pieceSet = pick<String?>('pieceSet', null);
       libraryDone = {
         if (j['libraryDone'] case final List done) ...done.whereType<String>(),
       };
@@ -326,6 +333,8 @@ class Settings extends ChangeNotifier {
         'thinkSeconds': thinkSeconds,
         'moveSpeed': moveSpeed.name,
         'boardStyle': boardStyle.name,
+        if (customBoard != null) 'customBoard': customBoard,
+        if (pieceSet != null) 'pieceSet': pieceSet,
         'soundOn': soundOn,
         'soundVolume': soundVolume,
         'effectVolume': effectVolume,

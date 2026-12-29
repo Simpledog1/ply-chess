@@ -11,6 +11,7 @@ import '../library/learning_store.dart';
 import '../online/game_watcher.dart';
 import '../online/games_browser.dart';
 import '../online/profiles.dart';
+import '../storage/custom_looks.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
 import '../training/blunder_store.dart';
@@ -133,6 +134,7 @@ class Services extends InheritedWidget {
     LearningStore? learning,
     RepertoireStore? repertoires,
     this.focus,
+    this.looks,
     required super.child,
   }) : endgames = endgames ?? EndgameProgress(),
        learning = learning ?? LearningStore(),
@@ -169,6 +171,9 @@ class Services extends InheritedWidget {
 
   /// The habit being worked on (null in most tests).
   final FocusStore? focus;
+
+  /// The player's own board themes and piece sets.
+  final CustomLooks? looks;
 
   /// Puzzle Training (Woodpecker method).
   final TrainingController training;
@@ -254,6 +259,7 @@ class Services extends InheritedWidget {
     learning: learning,
     repertoires: repertoires,
     focus: focus,
+    looks: looks,
     child: child,
   );
 

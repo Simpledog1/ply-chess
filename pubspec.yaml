@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  archive: ^4.8.3
   dartchess: 0.14.0
   file_picker: ^13.3.0
   flutter:

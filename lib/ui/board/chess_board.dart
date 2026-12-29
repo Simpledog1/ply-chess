@@ -11,6 +11,7 @@ import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../storage/piece_set_import.dart' show PieceSet;
 import '../../theme/ply_theme.dart';
 import 'board_shape.dart';
 
@@ -31,18 +32,75 @@ Future<void> precachePieces() async {
   }
 }
 
+/// The chosen piece set, read by [PieceImage]; without one the built-in
+/// pieces are drawn.
+class PieceTheme extends ThemeExtension<PieceTheme> {
+  const PieceTheme(this.set);
+  final PieceSet? set;
+
+  @override
+  PieceTheme copyWith({PieceSet? set}) => PieceTheme(set ?? this.set);
+
+  @override
+  PieceTheme lerp(PieceTheme? other, double t) =>
+      other == null || t < 0.5 ? this : other;
+}
+
+/// [theme] with these board colours and pieces.
+ThemeData withBoardLook(ThemeData theme, BoardTheme board, PieceSet? pieces) =>
+    theme.copyWith(
+      extensions: [
+        for (final e in theme.extensions.values)
+          if (e is! BoardTheme && e is! PieceTheme) e,
+        board,
+        PieceTheme(pieces),
+      ],
+    );
+
 class PieceImage extends StatelessWidget {
   const PieceImage(this.piece, {super.key, this.size});
   final Piece piece;
   final double? size;
 
   @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    pieceAsset(piece),
-    width: size,
-    height: size,
-    semanticsLabel: '${piece.color.name} ${piece.role.name}',
-  );
+  Widget build(BuildContext context) {
+    final label = '${piece.color.name} ${piece.role.name}';
+    Widget builtIn() => SvgPicture.asset(
+      pieceAsset(piece),
+      width: size,
+      height: size,
+      semanticsLabel: label,
+    );
+    final code =
+        '${piece.color == Side.white ? 'w' : 'b'}${piece.role.uppercaseLetter}';
+    final art = Theme.of(context).extension<PieceTheme>()?.set?.art[code];
+    if (art == null) return builtIn();
+    if (art.isSvg) {
+      return SvgPicture.memory(
+        art.bytes,
+        width: size,
+        height: size,
+        semanticsLabel: label,
+        errorBuilder: (_, _, _) => builtIn(),
+      );
+    }
+    return Image(
+      // Unpacked no larger than a square on a big screen.
+      image: ResizeImage(
+        MemoryImage(art.bytes),
+        width: 512,
+        height: 512,
+        policy: ResizeImagePolicy.fit,
+      ),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      semanticLabel: label,
+      errorBuilder: (_, _, _) => builtIn(),
+    );
+  }
 }
 
 class BoardArrow {
@@ -78,6 +136,7 @@ class ChessBoard extends StatefulWidget {
     this.shapes = const [],
     this.onShape,
     this.onClearShapes,
+    this.selected,
   });
 
   final Position position;
@@ -110,6 +169,9 @@ class ChessBoard extends StatefulWidget {
   final List<BoardShape> shapes;
   final void Function(BoardShape shape)? onShape;
   final VoidCallback? onClearShapes;
+
+  /// Shown as selected while the player has selected nothing.
+  final Square? selected;
 
   @override
   State<ChessBoard> createState() => _ChessBoardState();
@@ -329,7 +391,7 @@ class _ChessBoardState extends State<ChessBoard>
           final pos = widget.position;
           final king = pos.isCheck ? pos.board.kingOf(pos.turn) : null;
           final colors = Theme.of(context).extension<BoardTheme>();
-          final shown = _selected ?? _dragFrom;
+          final shown = _selected ?? _dragFrom ?? widget.selected;
           final children = <Widget>[
             CustomPaint(
               size: Size.square(size),
@@ -338,9 +400,14 @@ class _ChessBoardState extends State<ChessBoard>
                 light: colors?.light ?? BoardColors.light,
                 dark: colors?.dark ?? BoardColors.dark,
                 lastMove: widget.lastMove,
-                lastMoveColor: widget.lastMoveColor ?? BoardColors.lastMove,
+                lastMoveColor:
+                    widget.lastMoveColor ??
+                    colors?.lastMove ??
+                    BoardColors.lastMove,
                 marks: widget.marks,
                 selected: shown,
+                selectedColor: colors?.selected ?? BoardColors.selected,
+                checkColor: colors?.check ?? BoardColors.check,
                 dests: shown == null ? const {} : (_dests[shown] ?? const {}),
                 occupied: (s) => pos.board.pieceAt(s) != null,
                 ownPiece: _ownPiece,
@@ -563,6 +630,8 @@ class _SquaresPainter extends CustomPainter {
     required this.lastMoveColor,
     required this.marks,
     required this.selected,
+    required this.selectedColor,
+    required this.checkColor,
     required this.dests,
     required this.occupied,
     required this.ownPiece,
@@ -578,6 +647,8 @@ class _SquaresPainter extends CustomPainter {
   final Color lastMoveColor;
   final List<(Square, Color)> marks;
   final Square? selected;
+  final Color selectedColor;
+  final Color checkColor;
   final Set<Square> dests;
   final bool Function(Square) occupied;
   final bool Function(Square) ownPiece;
@@ -616,7 +687,7 @@ class _SquaresPainter extends CustomPainter {
       );
     }
     if (selected != null) {
-      canvas.drawRect(rect(selected!), Paint()..color = BoardColors.selected);
+      canvas.drawRect(rect(selected!), Paint()..color = selectedColor);
     }
     final k = check;
     if (k != null) {
@@ -626,9 +697,9 @@ class _SquaresPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              BoardColors.check,
-              BoardColors.check.withValues(alpha: 0.6),
-              BoardColors.check.withValues(alpha: 0),
+              checkColor,
+              checkColor.withValues(alpha: checkColor.a * 0.6),
+              checkColor.withValues(alpha: 0),
             ],
             stops: const [0, 0.35, 0.9],
           ).createShader(r),

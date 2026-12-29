@@ -14,6 +14,10 @@
   the arrows. In training, `Enter` or `Space` goes on, `R` resets and `H` gives
   a hint. Press `?` for the full list. In Analyze, `Space` now turns the engine
   on or off, and `P` plays the game through.
+- **Your own boards and pieces**, in Settings → Appearance. Import a board
+  theme (`.json`) or make one with sliders, and import a piece set from a
+  folder or a `.zip` with twelve `.svg`, `.png` or `.webp` files. You see each
+  on a board before it is saved, and a message names any missing piece.
 - **Repertoires:** Train → Openings has a second tab for studies. Paste a
   Lichess study link, a YouTube link whose description has a study or PGN, or a
   PGN with variations (or open a file). kiv plays the opponent's moves across

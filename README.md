@@ -196,8 +196,27 @@ they review.
   in Settings, and a **Why?** button shows it only when you ask.
 
 ### Make it yours
-Light or dark theme, four board colours, and sounds for moves, captures,
+Light or dark theme, five board colours, and sounds for moves, captures,
 check, mate and puzzles in five styles.
+
+You can also add your own look in **Settings → Appearance**:
+
+- **Import piece set:** a folder or `.zip` with twelve pictures named `wP`,
+  `wN`, `wB`, `wR`, `wQ`, `wK` and `bP` to `bK`, as `.svg`, `.png` or `.webp`
+  (up to 2 MB each).
+- **Create theme**, or **Import board theme** from a `.json` file. The three
+  highlight colours are optional:
+
+  ```json
+  {
+    "name": "Sea",
+    "lightSquare": "#DCE9F2",
+    "darkSquare": "#4F7FA3",
+    "lastMoveHighlight": "#FFD54F66",
+    "selectedSquare": "#3366CC80",
+    "checkHighlight": "#E53935"
+  }
+  ```
 
 ## Install kiv
 
