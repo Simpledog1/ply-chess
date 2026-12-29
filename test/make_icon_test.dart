@@ -1,5 +1,5 @@
-// Renders the Windows app icon (Ply's knight mark) and docs/logo.png, and packs
-// the icon into an .ico file. Skipped unless PLY_ICON_OUT is set:
+// Renders kiv's bishop, on a transparent ground, into the Windows app icon,
+// the tray icon and docs/logo.png. Skipped unless PLY_ICON_OUT is set:
 //   PLY_ICON_OUT=windows/runner/resources/app_icon.ico flutter test test/make_icon_test.dart
 import 'dart:io';
 import 'dart:typed_data';
@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/ui/logo.dart';
 
@@ -52,21 +53,13 @@ void main() {
 
   testWidgets('render app icon', (tester) async {
     final key = GlobalKey();
-    // The mark thickens its line at small sizes, so each size is drawn anew.
+    // Drawn from the vector at every size, never scaled down.
     Future<Uint8List> render(int size) async {
       await tester.pumpWidget(
         Center(
           child: RepaintBoundary(
             key: key,
-            child: Container(
-              width: size.toDouble(),
-              height: size.toDouble(),
-              decoration: BoxDecoration(
-                color: logoGround,
-                borderRadius: BorderRadius.circular(size * 116 / 512),
-              ),
-              child: PlyMark(size: size.toDouble()),
-            ),
+            child: KivMark(size: size.toDouble()),
           ),
         ),
       );
@@ -81,11 +74,19 @@ void main() {
       return png;
     }
 
+    await tester.runAsync(() async {
+      const loader = SvgAssetLoader(kivBishop);
+      await svg.cache.putIfAbsent(
+        loader.cacheKey(null),
+        () => loader.loadBytes(null),
+      );
+    });
     final pngs = <(int, Uint8List)>[
       for (final size in const [16, 24, 32, 48, 64, 128, 256])
         (size, await render(size)),
     ];
     File(out!).writeAsBytesSync(packIco(pngs));
+    File('assets/tray.ico').writeAsBytesSync(packIco(pngs));
     File('docs/logo.png').writeAsBytesSync(pngs.last.$2);
   }, skip: out == null);
 }

@@ -130,10 +130,7 @@ class NavRail extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
               child: Column(
                 children: [
-                  Tooltip(
-                    message: 'Ply',
-                    child: PlyMark(size: 28, tight: true, color: p.muted),
-                  ),
+                  const Tooltip(message: 'kiv', child: KivMark(size: 28)),
                   const SizedBox(height: 14),
                   Expanded(
                     child: SingleChildScrollView(

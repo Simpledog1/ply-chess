@@ -1,23 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ply's knight mark (same shape as lib/ui/logo.dart). -->
+<!-- kiv's bishop (same shape as assets/brand/kiv-bishop.svg). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="0.17"
-        android:scaleY="0.17"
-        android:translateX="9.8"
-        android:translateY="11.84">
+        android:scaleX="0.12"
+        android:scaleY="0.12"
+        android:translateX="23.28"
+        android:translateY="23.28">
         <path
-            android:strokeColor="#AAAAAA"
-            android:strokeWidth="34"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M180,420 L188,356 L274,268 L268,246 L198,288 L150,298 L112,258 L196,146 L240,128 L252,76 L296,128 L362,164 L404,252 L408,420 Z" />
+            android:fillColor="#A17ED9"
+            android:pathData="M257 16A37 37 0 0 0 233 82C181 128 153 178 153 221C153 254 167 286 189 313H257V218.7A12 12 0 0 1 250 199.8L257 190.5ZM257 337H189C185 385 160 415 124 428V453A12 12 0 0 0 112 465V496H257Z" />
         <path
-            android:fillColor="#AAAAAA"
-            android:pathData="M263,192 a19,19 0 1,1 -38,0 a19,19 0 1,1 38,0" />
+            android:fillColor="#7D5EA8"
+            android:pathData="M256 16A37 37 0 0 1 279 82C291.8 93.3 303.1 104.8 312.9 116.4L256 191.8ZM328.1 136.1C348.4 165.4 359 194.5 359 221C359 254 345 286 323 313H256V218.4A12 12 0 0 0 269.2 214.2ZM256 337H323C327 385 352 415 388 428V453A12 12 0 0 1 400 465V496H256Z" />
     </group>
 </vector>
