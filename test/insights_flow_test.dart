@@ -31,6 +31,7 @@ import 'package:ply/ui/insights_actions.dart';
 import 'package:ply/ui/insights_charts.dart' show PositionCard;
 import 'package:ply/ui/insights_habits.dart';
 import 'package:ply/ui/insights_cards.dart';
+import 'package:ply/ui/insights_parts.dart';
 import 'package:ply/ui/insights_screen.dart';
 import 'package:ply/ui/opening_trainer_screen.dart';
 import 'package:ply/ui/services.dart';
@@ -263,6 +264,30 @@ void main() {
           greaterThan(tester.getRect(find.byType(a)).bottom),
         );
       }
+    });
+
+    testWidgets('large text fits, and a button never pushes a title down', (
+      tester,
+    ) async {
+      await open(tester, games: tenGames, app: true);
+      double drop(String title) =>
+          tester.getCenter(find.text(title)).dy -
+          tester
+              .getTopLeft(
+                find.ancestor(
+                  of: find.text(title),
+                  matching: find.byType(InsightsSection),
+                ),
+              )
+              .dy;
+      expect(
+        drop('Missed tactics to review'),
+        closeTo(drop('Positions to revisit'), 1),
+      );
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('a few games show progress, not an empty panel', (

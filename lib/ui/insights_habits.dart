@@ -130,6 +130,7 @@ class HabitRow extends StatelessWidget {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final numbers = tabular(theme.textTheme.bodySmall);
+    final scale = MediaQuery.textScalerOf(context).scale;
     return Material(
       color: open ? p.card : Colors.transparent,
       borderRadius: BorderRadius.circular(controlRadius),
@@ -142,66 +143,72 @@ class HabitRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
               child: LayoutBuilder(
-                builder: (context, c) => Row(
-                  children: [
-                    Icon(
-                      open ? Icons.expand_more : Icons.chevron_right,
-                      size: 18,
-                      color: p.muted,
-                    ),
-                    const SizedBox(width: Space.xs),
-                    Expanded(
-                      child: Text(
-                        habitTitle(stat),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                builder: (context, c) {
+                  // With room for them, the columns grow with the text size.
+                  final wide = c.maxWidth >= scale(640);
+                  double col(double w) =>
+                      c.maxWidth >= scale(400) ? scale(w) : w;
+                  return Row(
+                    children: [
+                      Icon(
+                        open ? Icons.expand_more : Icons.chevron_right,
+                        size: 18,
+                        color: p.muted,
                       ),
-                    ),
-                    if (c.maxWidth >= 640) ...[
-                      SizedBox(
-                        width: 200,
-                        child: PlyComparisonBar(
-                          fraction: stat.rate,
-                          marker: stat.compRate,
-                          color: classColor(context, MoveClass.mistake),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 72,
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: PlyDeltaBadge(
-                            from: stat.compRate,
-                            to: stat.rate,
+                      const SizedBox(width: Space.xs),
+                      Expanded(
+                        child: Text(
+                          habitTitle(stat),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
+                      if (wide) ...[
+                        SizedBox(
+                          width: 200,
+                          child: PlyComparisonBar(
+                            fraction: stat.rate,
+                            marker: stat.compRate,
+                            color: classColor(context, MoveClass.mistake),
+                          ),
+                        ),
+                        SizedBox(
+                          width: col(72),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: PlyDeltaBadge(
+                              from: stat.compRate,
+                              to: stat.rate,
+                            ),
+                          ),
+                        ),
+                      ],
+                      SizedBox(
+                        width: col(96),
+                        child: Text(
+                          '${pct(stat.rate)} vs ${pct(stat.compRate)}',
+                          textAlign: TextAlign.end,
+                          style: numbers,
+                        ),
+                      ),
+                      SizedBox(
+                        width: col(70),
+                        child: Text(
+                          plural(stat.games, 'game'),
+                          textAlign: TextAlign.end,
+                          style: numbers?.copyWith(color: p.muted),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => InsightsActions.drill(context, stat),
+                        child: const Text('Fix'),
+                      ),
                     ],
-                    SizedBox(
-                      width: 96,
-                      child: Text(
-                        '${pct(stat.rate)} vs ${pct(stat.compRate)}',
-                        textAlign: TextAlign.end,
-                        style: numbers,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 70,
-                      child: Text(
-                        plural(stat.games, 'game'),
-                        textAlign: TextAlign.end,
-                        style: numbers?.copyWith(color: p.muted),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => InsightsActions.drill(context, stat),
-                      child: const Text('Fix'),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ),
