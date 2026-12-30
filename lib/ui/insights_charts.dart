@@ -6,14 +6,7 @@ import 'package:flutter/material.dart';
 import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import 'board/chess_board.dart';
-
-const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-/// `2 Jan`.
-String shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+import 'dates.dart';
 
 /// Accuracy game by game, oldest first: a smooth line, the latest value in a
 /// pill beside it, and the game under the pointer.
@@ -27,8 +20,6 @@ class TrendChart extends StatelessWidget {
 
   /// The right side is kept free for the latest value.
   static const _insets = EdgeInsets.fromLTRB(40, 12, 62, 8);
-
-  String _date(DateTime d) => shortDate(d);
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +65,7 @@ class TrendChart extends StatelessWidget {
                       ),
                       Text(
                         [
-                          _date(points[i].$1),
+                          shortDate(points[i].$1),
                           if (points[i].$3 != null) 'vs. ${points[i].$3}',
                         ].join(' · '),
                         maxLines: 1,
@@ -124,8 +115,8 @@ class TrendChart extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(_date(points.first.$1), style: label),
-              Text(_date(points.last.$1), style: label),
+              Text(shortDate(points.first.$1), style: label),
+              Text(shortDate(points.last.$1), style: label),
             ],
           ),
         ),

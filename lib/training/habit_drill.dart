@@ -300,7 +300,7 @@ class HabitDrill extends ChangeNotifier {
         headline = 'Safe, but it is your habit again.';
         reason =
             'It holds, but ${habit.label.toLowerCase()} is what you came to '
-            'fix — try a different idea.';
+            'fix. Try a different idea.';
         message =
             '$san holds, but it is the habit again (${item.label}). '
             'Try another move.';

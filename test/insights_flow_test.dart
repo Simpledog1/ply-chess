@@ -228,7 +228,7 @@ void main() {
       expect(find.textContaining('You release tension early'), findsOneWidget);
       expect(find.textContaining('10 equal trades'), findsOneWidget);
       expect(find.text('Suggested focus'), findsOneWidget);
-      expect(find.text('Start 5-min Fix Drill'), findsOneWidget);
+      expect(find.text('Start 5-minute drill'), findsOneWidget);
       expect(find.text('Review 10 positions'), findsOneWidget);
       // The games have no clock times: one quiet line says what Update does.
       expect(
@@ -270,15 +270,15 @@ void main() {
     ) async {
       await open(tester, games: tenGames.take(3).toList());
       expect(find.text('3 of 5 games reviewed'), findsOneWidget);
-      expect(find.text('Start 5-min Fix Drill'), findsNothing);
+      expect(find.text('Start 5-minute drill'), findsNothing);
       expect(find.text('Detected habits'), findsNothing);
     });
   });
 
   group('buttons open the right thing', () {
-    testWidgets('Start 5-min Fix Drill opens the habit drill', (tester) async {
+    testWidgets('Start 5-minute drill opens the habit drill', (tester) async {
       await open(tester, games: tenGames);
-      await tester.tap(find.text('Start 5-min Fix Drill'));
+      await tester.tap(find.text('Start 5-minute drill'));
       await tester.pumpAndSettle();
       expect(find.byType(HabitDrillScreen), findsOneWidget);
       expect(find.textContaining('Position 1 of 8'), findsOneWidget);

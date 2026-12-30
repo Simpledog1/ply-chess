@@ -10,6 +10,7 @@ import 'insights_setup.dart';
 import 'analyze_screen.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
+import 'dates.dart';
 
 /// Opens the player lookup.
 void openPlayerDatabase(BuildContext context) => Navigator.of(
@@ -354,7 +355,7 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
         [
           g.side == Side.white ? 'White' : 'Black',
           if (g.speed != null) g.speed!.label,
-          g.date,
+          if (pgnDate(g.date) case final date when date.isNotEmpty) date,
           g.opening,
         ].join(' · '),
         maxLines: 1,

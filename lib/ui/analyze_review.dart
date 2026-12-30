@@ -22,11 +22,11 @@ class _GameTitle extends StatelessWidget {
         ? 'Analysis board'
         : 'Game';
     final result = a.game.result;
-    final date = name('Date')?.replaceAll('.??', '');
+    final date = pgnDate(name('Date') ?? '');
     final sub = [
       if (result != '*') result,
       ?a.openingName,
-      if (date != null && !date.startsWith('?')) date,
+      if (date.isNotEmpty) date,
     ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

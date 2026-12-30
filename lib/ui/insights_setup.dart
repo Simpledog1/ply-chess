@@ -217,7 +217,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
                           LengthLimitingTextInputFormatter(4),
                         ],
                         decoration: const InputDecoration(
-                          hintText: 'Your number',
+                          hintText: 'Other',
                           suffixText: 'games',
                         ),
                         onChanged: (v) => setState(() {

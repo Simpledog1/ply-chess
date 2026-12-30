@@ -174,7 +174,7 @@ class FocusHero extends StatelessWidget {
                 onPressed: n == 0
                     ? null
                     : () => InsightsActions.drill(context, s),
-                child: const Text('Start 5-min Fix Drill'),
+                child: const Text('Start 5-minute drill'),
               ),
               if (n > 0)
                 TextButton(

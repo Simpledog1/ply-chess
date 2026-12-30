@@ -12,6 +12,7 @@ import 'analysis_panels.dart' show showAnalysisSettings;
 import 'appearance_section.dart';
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
+import 'dates.dart';
 import 'services.dart';
 import 'shortcuts.dart';
 import 'sound_settings.dart';
@@ -549,7 +550,7 @@ class _ProfilesSection extends StatelessWidget {
                 title: Text(profileLabel(p.key)),
                 subtitle: Text(
                   '${plural(counts[p.key] ?? 0, 'saved game')} · last used '
-                  '${p.lastUsed.toLocal().toString().substring(0, 16)}',
+                  '${fullDate(p.lastUsed.toLocal())}',
                 ),
                 trailing: IconButton(
                   tooltip: 'Forget profile and delete its data',

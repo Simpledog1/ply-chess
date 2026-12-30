@@ -157,7 +157,7 @@ the Chess.com `ECOUrl`, then the `ECO` code.
 
 Update row (account, games, Update, Change account, a note when no clock times
 are saved), then **Current focus** (the pinned or suggested habit, with its
-numbers, "Start 5-min Fix Drill", "Review N positions", a quiet remedy button
+numbers, "Start 5-minute drill", "Review N positions", a quiet remedy button
 and the before / after bars), **Detected habits** (one row each: rate against
 the comparison rate, games, Fix; expandable to game snapshots, the sentence
 about what triggered it, drill and remedy buttons, Pin as focus; the unproven

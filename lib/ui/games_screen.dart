@@ -7,6 +7,7 @@ import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
+import 'dates.dart';
 import 'board/chess_board.dart';
 import 'import_export.dart';
 import 'library/library_screen.dart' show openPgnStudy;
@@ -389,9 +390,8 @@ class _GameTile extends StatelessWidget {
         g.myColor!,
       ).accuracy;
     }
-    final d = g.date;
     final subtitle = [
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
+      fullDate(g.date),
       ?g.speed,
       g.game.result,
       '${(g.game.length + 1) ~/ 2} moves',

@@ -103,7 +103,9 @@ class _StudyReaderState extends State<_StudyReader> {
                                   color: theme.colorScheme.primary.withValues(
                                     alpha: 0.3,
                                   ),
-                                  borderRadius: BorderRadius.circular(panelRadius),
+                                  borderRadius: BorderRadius.circular(
+                                    panelRadius,
+                                  ),
                                 )
                               : null,
                           child: Text(label(i)),

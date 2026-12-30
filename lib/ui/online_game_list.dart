@@ -6,6 +6,7 @@ import '../online/online_games.dart';
 import '../storage/game_store.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
+import 'dates.dart';
 
 /// "3+2" style clock from a PGN TimeControl ("180+2", "1/86400" daily).
 String formatClock(String? tc) {
@@ -29,8 +30,7 @@ String _ago(DateTime? t) {
   if (d.inMinutes < 60) return '${d.inMinutes.clamp(1, 59)} min ago';
   if (d.inHours < 24) return '${d.inHours} h ago';
   if (d.inDays < 7) return '${d.inDays} d ago';
-  final l = t.toLocal();
-  return '${l.year}-${l.month.toString().padLeft(2, '0')}-${l.day.toString().padLeft(2, '0')}';
+  return fullDate(t.toLocal());
 }
 
 /// Recent games of the selected profile, with "Load more" and error states.

@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../analysis/habit_copy.dart' show plural;
 import '../../analysis/review.dart';
 import '../../audio/sounds.dart';
 import '../../chess/chess_game.dart';
@@ -19,6 +20,7 @@ import '../../training/training_controller.dart';
 import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
 import '../board/feedback_board.dart';
+import '../dates.dart';
 import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
 import '../import_export.dart' show snackKnown;
@@ -239,26 +241,26 @@ class _BlunderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = _watch(context);
-    final theme = Theme.of(context);
     final blunders = t.blunders!;
     final due = blunders.due.length;
     final today = blunders.today.length;
     final next = blunders.nextDue;
     return _Card(
-      accent: theme.colorScheme.primary,
       child: ListTile(
         leading: const Icon(Icons.psychology_alt_outlined),
-        title: const Text('Your own blunders'),
+        title: Text(
+          today > 0
+              ? '$today to solve today'
+              : due > 0
+              ? 'Today\'s ${blunders.doneToday} are done'
+              : 'All done for now',
+        ),
         subtitle: Text(
           today > 0
-              ? '$today to solve today, of ${blunders.length} positions from '
-                    'your games.'
+              ? 'Of ${plural(blunders.length, 'position')} in all'
               : due > 0
-              ? 'Today\'s ${blunders.doneToday} are done. $due more are '
-                    'waiting.'
-              : 'All ${blunders.length} done for now. The next one comes back '
-                    'on ${next!.year}-${next.month.toString().padLeft(2, '0')}-'
-                    '${next.day.toString().padLeft(2, '0')}.',
+              ? '$due more are waiting'
+              : 'The next one comes back on ${fullDate(next!)}',
         ),
         trailing: Hotkeys(
           bindings: () => onwardKeys(
@@ -287,7 +289,6 @@ class _HabitQueueCard extends StatelessWidget {
         ?HabitPosition.fromBlunder(b.puzzle, b.played, b.habit!),
     ];
     return _Card(
-      accent: Theme.of(context).colorScheme.primary,
       child: ListTile(
         leading: const Icon(Icons.track_changes),
         title: const Text('Habit positions'),

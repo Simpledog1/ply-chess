@@ -195,9 +195,8 @@ class _EmptyInsights extends StatelessWidget {
       title: 'No reviewed games yet',
       children: [
         const Text(
-          'Insights are built only from your own moves in fully reviewed games '
-          'that are saved on this PC (Settings → Profiles & privacy says '
-          'whether they are). To get started:\n'
+          'Insights come from your own moves in reviewed games saved on this '
+          'PC (see Settings → Profiles & privacy).\n'
           '1. On the analysis board, load your games and open one.\n'
           '2. Press Analyse game. Repeat for a few games.',
         ),

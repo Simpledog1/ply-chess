@@ -17,7 +17,8 @@ import '../training/remediation.dart' show RemedyKind, remediesFor;
 import '../training/today.dart';
 import '../training/training_controller.dart';
 import 'insights_actions.dart';
-import 'insights_charts.dart' show BoardAction, MiniBoard, shortDate;
+import 'dates.dart';
+import 'insights_charts.dart' show BoardAction, MiniBoard;
 import 'insights_focus.dart' show RateBars, focusStat;
 import 'insights_parts.dart';
 import 'insights_setup.dart';
@@ -165,15 +166,13 @@ class _LatestGame extends StatelessWidget {
       'draw' => ('Draw', classColor(context, MoveClass.forced)),
       _ => (game.game.result, null),
     };
-    final d = game.date;
     final facts = [
       if (accuracy != null) '${accuracy.round()}% accuracy',
       if (a != null && !s.settings.hideClassifications)
         plural(moments.length, 'key moment'),
       if (!reviewed) 'Not analysed yet',
       ?game.speed,
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-          '${d.day.toString().padLeft(2, '0')}',
+      fullDate(game.date),
     ].join(' · ');
     final bulk = s.bulk;
     return InsightsSection(
