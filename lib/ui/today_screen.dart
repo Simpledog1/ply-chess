@@ -390,6 +390,8 @@ class _TrainingQueue extends StatelessWidget {
     final BlunderStore? blunders = t.blunders;
     final due = blunders?.today.length ?? 0;
     final solved = blunders?.doneToday ?? 0;
+    // What is left is capped so that both make up the day's queue.
+    final queue = due + solved;
     final c = t.active;
     final cycle = c?.currentCycle;
     final block = c == null ? null : woodpeckerToday(c, DateTime.now());
@@ -409,12 +411,11 @@ class _TrainingQueue extends StatelessWidget {
                 ? solved == 0
                       ? 'Nothing due today.'
                       : 'Done for today: $solved solved.'
-                : [
-                    '${plural(due, 'position')} from your games',
-                    if (solved > 0) '$solved solved',
-                  ].join(' · '),
+                : '$solved of $queue solved today',
+            // With nothing due there is nothing to measure.
+            progress: queue == 0 ? null : solved / queue,
             done: due == 0,
-            action: 'Start',
+            action: solved == 0 ? 'Start' : 'Continue',
             onTap: due == 0
                 ? null
                 : () {
@@ -523,11 +524,22 @@ class _Task extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Space.lg),
-              if (!done)
-                OutlinedButton(onPressed: onTap, child: Text(action))
-              // Done for today, but more is allowed.
-              else if (onTap != null)
-                TextButton(onPressed: onTap, child: Text(action)),
+              // As wide with a short label or no button, so that the bars of
+              // all lines end at the same place.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 84),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: !done
+                      ? OutlinedButton(onPressed: onTap, child: Text(action))
+                      // Done for today, but more is allowed.
+                      : onTap != null
+                      ? TextButton(onPressed: onTap, child: Text(action))
+                      : null,
+                ),
+              ),
             ],
           ),
         ),
