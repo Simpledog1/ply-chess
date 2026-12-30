@@ -57,12 +57,12 @@ enum DrillState {
 }
 
 /// How a position of the drill ended, for the progress strip.
-enum DrillMark { todo, right, helped, missed, skipped }
+enum DrillMark { todo, right, helped, missed, skipped, known }
 
 /// A short drill on the player's own positions where a habit fired. Quiet
 /// positions have several good moves, so an answer passes when it is the
 /// engine's best move or at most [tolerance] win-% points worse and not the
-/// habit again. Failed positions go to the blunder queue.
+/// habit again. Every result goes to the record it shares with Your blunders.
 class HabitDrill extends ChangeNotifier {
   HabitDrill(
     this.items, {
@@ -89,7 +89,7 @@ class HabitDrill extends ChangeNotifier {
   final BlunderStore? blunders;
 
   /// The positions are mistakes from a game ("Learn from your mistakes"), not
-  /// habit positions: missed ones join the player's blunders.
+  /// habit positions: they join the player's blunders.
   final bool mistakes;
 
   /// Called once, when the last position has been answered or skipped.
@@ -353,7 +353,8 @@ class HabitDrill extends ChangeNotifier {
     final first = _wrongHere == 0 && !_hinted;
     outcomes[index] = first ? DrillMark.right : DrillMark.helped;
     if (first) right++;
-    blunders?.record(_blunderId, firstTry: _wrongHere == 0);
+    // A miss here is saved already.
+    if (_wrongHere == 0) _record(clean: first);
     notifyListeners();
   }
 
@@ -388,7 +389,7 @@ class HabitDrill extends ChangeNotifier {
     outcomes[index] = DrillMark.missed;
     if (_wrongHere++ == 0) {
       wrong++;
-      mistakes ? blunders?.addMistake(item) : blunders?.addHabit(item);
+      _record(clean: false);
     }
     if (move != null && demo == null && pv.isEmpty && fetch != null) {
       unawaited(_fetchDemo(move, feedbackId));
@@ -432,8 +433,28 @@ class HabitDrill extends ChangeNotifier {
     _fail(null, null, 'Here is a better move.', const [], item.comparison);
   }
 
-  String get _blunderId =>
-      mistakes ? BlunderStore.mistakeId(item) : item.blunderId;
+  void _record({required bool clean}) => mistakes
+      ? blunders?.addMistake(item, clean: clean)
+      : blunders?.addHabit(item, clean: clean);
+
+  /// How many were set aside with "I know this" instead of answered.
+  int known = 0;
+
+  /// Whether "I know this" can be kept for this position.
+  bool get canRetire => blunders != null && item.prevFen != null;
+
+  /// "I know this": the position is not asked again, here or in Your
+  /// blunders, and the drill goes on. Returns what undoes it.
+  Future<void> Function()? know() {
+    final undo = blunders?.retire(item, mistake: mistakes);
+    if (undo == null) return null;
+    if (outcomes[index] == DrillMark.todo) {
+      outcomes[index] = DrillMark.known;
+      known++;
+    }
+    next();
+    return undo;
+  }
 
   /// Back to the start of this position, dropping any check in progress.
   void reset() {

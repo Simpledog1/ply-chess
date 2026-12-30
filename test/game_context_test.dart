@@ -90,7 +90,13 @@ void main() {
     late Directory dir;
     late TrainingController training;
     setUp(() => dir = Directory.systemTemp.createTempSync('ply_ctx'));
-    tearDown(() => dir.deleteSync(recursive: true));
+    tearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // A save still finishing: the OS clears the temp folder later.
+      }
+    });
 
     TrainingController open() {
       final blunders = _Fixed(dir, Blunder.fromJson(stored(gameId: 'g1')));

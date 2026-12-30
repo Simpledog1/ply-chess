@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
+import '../training/habit_deck.dart';
 import '../training/remediation.dart';
 import '../training/recommender.dart' show weakThemes;
 import '../training/training_controller.dart';
@@ -27,20 +28,32 @@ abstract final class InsightsActions {
     int limit = 12,
   }) => habitPositions(stat, s.store.games, limit: limit);
 
+  /// All of them, sorted by what is worth practising now.
+  static HabitDeck deck(Services s, HabitStat stat) => HabitDeck.of(
+    positions(s, stat, limit: stat.events.length),
+    s.training.blunders,
+  );
+
+  static void _open(BuildContext context, HabitDeck deck, int limit) {
+    final list = deck.pick(limit);
+    if (list.isNotEmpty) {
+      openHabitDrill(context, list);
+      return;
+    }
+    _say(
+      context,
+      deck.known > 0
+          ? 'You know all of these. New ones come from your next games.'
+          : 'These positions are no longer in your saved games.',
+    );
+  }
+
   /// Drills the positions where [stat] fired (a 5-minute set by default).
   static void drill(
     BuildContext context,
     HabitStat stat, {
     int limit = fixDrillPositions,
-  }) {
-    final s = Services.of(context);
-    final list = positions(s, stat, limit: limit);
-    if (list.isEmpty) {
-      _say(context, 'These positions are no longer in your saved games.');
-      return;
-    }
-    openHabitDrill(context, list);
-  }
+  }) => _open(context, deck(Services.of(context), stat), limit);
 
   /// Opens a custom puzzle collection on [themes], narrowed to the ones that
   /// go badly in puzzles when the library has enough of those.
@@ -62,12 +75,21 @@ abstract final class InsightsActions {
   static void drillTactics(BuildContext context, List<MyMove> missed) {
     final list = missedTacticPositions([
       for (final m in missed) (m.game, m.review.ply),
-    ]);
+    ], limit: missed.length);
     if (list.isEmpty) {
       _say(context, 'No missed tactic has a better move saved to drill.');
       return;
     }
-    openHabitDrill(context, list);
+    // One picked by hand is opened whatever its schedule says.
+    if (missed.length == 1) {
+      openHabitDrill(context, list);
+      return;
+    }
+    _open(
+      context,
+      HabitDeck.of(list, Services.of(context).training.blunders),
+      12,
+    );
   }
 
   /// Opens the game at the move where [stat] fired for the first time.

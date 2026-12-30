@@ -7,6 +7,14 @@ import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import 'board/chess_board.dart';
 
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// `2 Jan`.
+String shortDate(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+
 /// Accuracy game by game, oldest first: a smooth line, the latest value in a
 /// pill beside it, and the game under the pointer.
 class TrendChart extends StatelessWidget {
@@ -15,16 +23,12 @@ class TrendChart extends StatelessWidget {
   /// (date, accuracy, opponent) of each game.
   final List<(DateTime, double, String?)> points;
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
   static const _height = 172.0;
 
   /// The right side is kept free for the latest value.
   static const _insets = EdgeInsets.fromLTRB(40, 12, 62, 8);
 
-  String _date(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+  String _date(DateTime d) => shortDate(d);
 
   @override
   Widget build(BuildContext context) {

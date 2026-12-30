@@ -9,6 +9,15 @@
   Ply and its shortcuts.
 
 ### Added
+- **Habit drills no longer repeat what you just solved.** They ask positions
+  you missed first, then new ones, then those due again. A clean solve rests a
+  position for 7, 21 and then 60 days, after which it is learned; a miss
+  brings it straight back, and a hint never counts as clean. Today shows what
+  is left, or that you are caught up.
+- **Habit drills and Your blunders share one record per position**, so a
+  result in one counts in the other. Records saved so far are merged, and the
+  more urgent one is kept.
+- **I know this** takes a position out of both for good, with Undo.
 - **Keyboard shortcuts:** `1` to `5` open the sections and `,` opens Settings,
   on the top row and the number pad. In Analyze, `A`/`D` and `H`/`L` step like
   the arrows. In training, `Enter` or `Space` goes on, `R` resets and `H` gives

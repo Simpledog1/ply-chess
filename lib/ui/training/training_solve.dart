@@ -380,6 +380,16 @@ class _SolvePanel extends StatelessWidget {
                           child: const Text('Skip'),
                         ),
                       ),
+                      if (own)
+                        Tooltip(
+                          message: 'Never ask this position again, here or in habit drills',
+                          child: TextButton(
+                            onPressed: s.busy
+                                ? null
+                                : () => snackKnown(context, t.knowBlunder()),
+                            child: const Text('I know this'),
+                          ),
+                        ),
                     ],
                   ),
                 )
@@ -596,6 +606,16 @@ class _Result extends StatelessWidget {
               label: const Text('Analyse this puzzle'),
             ),
           ),
+          if (own)
+            Tooltip(
+              message: 'Never ask this position again, here or in habit drills',
+              child: TextButton(
+                onPressed: s.busy
+                    ? null
+                    : () => snackKnown(context, t.knowBlunder()),
+                child: const Text('I know this'),
+              ),
+            ),
           Hotkeys(
             // While a line plays, the keys go back to the position first.
             bindings: () =>

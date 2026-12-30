@@ -461,6 +461,17 @@ class TrainingController extends ChangeNotifier {
     return true;
   }
 
+  /// "I know this": the blunder on the board is not asked again, here or in
+  /// the habit drills, and the run goes on. Returns what undoes it.
+  Future<void> Function()? knowBlunder() {
+    final s = session;
+    if (s?.kind != SessionKind.blunder) return null;
+    final undo = blunders?.retireId(s!.puzzle.id);
+    closeSession();
+    nextBlunder();
+    return undo;
+  }
+
   /// Draws the move from the game on the board, or takes it off.
   void toggleGameMove() {
     final s = session;

@@ -36,8 +36,8 @@ import 'package:ply/ui/opening_trainer_screen.dart';
 import 'package:ply/ui/services.dart';
 
 import 'bulk_spy.dart';
-import 'habits_test.dart' show fake, fromFen, quiet;
-import 'habit_drill_test.dart' show item;
+import 'habits_test.dart' show fake, fromFen;
+import 'habit_drill_test.dart' show item, prevFen;
 import 'no_engine.dart';
 import 'real_fonts.dart';
 import 'training_test.dart' show plan, starterCsv;
@@ -45,9 +45,10 @@ import 'training_test.dart' show plan, starterCsv;
 /// A game where White releases the tension with 11. dxe5 and then plays
 /// quiet moves: ten of them make "releasing tension early" recurring.
 SavedGame reflexGame(int i) {
+  // Each at its own move number, so that no two are the same position.
   final g = fromFen(
-    quiet,
-    '11. dxe5 dxe5 12. Nbd2 Re8 13. Nf1 Bf8 14. Ng3 Nb6',
+    prevFen.replaceFirst(RegExp(r'\d+$'), '${10 + i}'),
+    '10... Nbd7 11. dxe5 dxe5 12. Nbd2 Re8 13. Nf1 Bf8 14. Ng3 Nb6',
   );
   final pgn = g.withHeaders({
     ...g.headers,
@@ -64,8 +65,8 @@ SavedGame reflexGame(int i) {
     myColor: Side.white,
     review: fake(
       g,
-      [30, -50, -50, -50, -50, -50, -50, -50, -50],
-      best: {0: 'b1d2'},
+      [30, 30, -50, -50, -50, -50, -50, -50, -50, -50],
+      best: {1: 'b1d2'},
     ),
   );
 }

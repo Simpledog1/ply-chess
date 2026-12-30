@@ -230,7 +230,7 @@ class _Expanded extends StatelessWidget {
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     final snaps = InsightsActions.positions(s, stat, limit: 4);
-    final drillN = math.min(12, stat.events.length);
+    final drillN = InsightsActions.deck(s, stat).pick(12).length;
     final remedies = [
       for (final r in remediesFor(stat.habit))
         if (r.kind != RemedyKind.ownDrill) r,

@@ -269,7 +269,7 @@ void main() {
       now = DateTime(2026, 12, 3);
       expect(store.dueHabit, hasLength(1));
       await store.addHabit(item()); // failed again: back to the start
-      expect(store.byId(id)!.box, 0);
+      expect(store.byId(id)!.missed, isTrue);
     });
 
     test('a first move cannot be kept (no opponent move before it)', () async {

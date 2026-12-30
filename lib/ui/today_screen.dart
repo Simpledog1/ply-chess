@@ -4,7 +4,6 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/material.dart' hide Focus;
 
 import '../analysis/habit_copy.dart';
-import '../analysis/habits.dart' show HabitStat;
 import '../analysis/insights.dart';
 import '../analysis/insights_controller.dart' show sharedInsightsCache;
 import '../analysis/review.dart';
@@ -13,10 +12,12 @@ import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/blunder_store.dart';
 import '../training/focus_store.dart';
+import '../training/habit_deck.dart';
+import '../training/remediation.dart' show RemedyKind, remediesFor;
 import '../training/today.dart';
 import '../training/training_controller.dart';
 import 'insights_actions.dart';
-import 'insights_charts.dart' show BoardAction, MiniBoard;
+import 'insights_charts.dart' show BoardAction, MiniBoard, shortDate;
 import 'insights_focus.dart' show RateBars, focusStat;
 import 'insights_parts.dart';
 import 'insights_setup.dart';
@@ -349,32 +350,90 @@ class _FocusCard extends StatelessWidget {
                     'your last ${plural(recent.games, 'game')}.',
           style: muted,
         ),
-        const SizedBox(height: Space.md),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.xs,
-          children: [
-            if (active == null && store != null)
-              OutlinedButton(
-                onPressed: () => store.start(stat, ins.reviewedGames),
-                child: const Text('Pin this habit'),
-              ),
-            OutlinedButton(
-              onPressed: stat.events.isEmpty
-                  ? null
-                  : () => _drill(context, stat),
-              child: const Text(_drillLabel),
-            ),
-          ],
+        // Follows Your blunders: they share the positions.
+        ListenableBuilder(
+          listenable: Listenable.merge([s.training.blunders]),
+          builder: (context, _) {
+            final deck = InsightsActions.deck(s, stat);
+            final n = math.min(todayDrillPositions, deck.ready);
+            final quickFix = n > 0
+                ? null
+                : remediesFor(stat.habit)
+                      .where((r) => r.kind == RemedyKind.quickFix)
+                      .firstOrNull;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: Space.sm),
+                Row(
+                  children: [
+                    if (n == 0 && !deck.isEmpty) ...[
+                      Icon(Icons.check_circle, size: 18, color: p.green),
+                      const SizedBox(width: Space.sm),
+                    ],
+                    Expanded(child: Text(deckLine(deck, DateTime.now()))),
+                  ],
+                ),
+                const SizedBox(height: Space.md),
+                Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.xs,
+                  children: [
+                    if (active == null && store != null)
+                      OutlinedButton(
+                        onPressed: () => store.start(stat, ins.reviewedGames),
+                        child: const Text('Pin this habit'),
+                      ),
+                    if (n > 0 || deck.resting.isNotEmpty)
+                      OutlinedButton(
+                        onPressed: () => InsightsActions.drill(
+                          context,
+                          stat,
+                          limit: todayDrillPositions,
+                        ),
+                        child: Text(
+                          n > 0
+                              ? 'Do ${plural(n, 'habit drill')}'
+                              : 'Practise anyway',
+                        ),
+                      ),
+                    if (quickFix != null)
+                      OutlinedButton(
+                        onPressed: () =>
+                            InsightsActions.remedy(context, stat, quickFix),
+                        child: Text(quickFix.label),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
   }
+}
 
-  static const _drillLabel = 'Do $todayDrillPositions habit drills';
-
-  void _drill(BuildContext context, HabitStat stat) =>
-      InsightsActions.drill(context, stat, limit: todayDrillPositions);
+/// What a habit's positions are waiting for, in one line.
+String deckLine(HabitDeck deck, DateTime now) {
+  if (deck.isEmpty) return 'No positions to drill in your reviewed games yet.';
+  if (deck.ready > 0) {
+    return [
+      if (deck.retry.isNotEmpty) '${deck.retry.length} to retry',
+      if (deck.fresh.isNotEmpty) '${deck.fresh.length} new',
+      if (deck.review.isNotEmpty) '${deck.review.length} due again',
+      if (deck.resting.isNotEmpty) '${deck.resting.length} resting',
+      if (deck.known > 0) '${deck.known} known',
+    ].join(' · ');
+  }
+  final next = deck.next;
+  if (next == null) return 'All caught up until your next games';
+  final day = sameDay(next, now)
+      ? 'later today'
+      : sameDay(next, DateTime(now.year, now.month, now.day + 1))
+      ? 'tomorrow'
+      : shortDate(next.toLocal());
+  return 'All caught up · next one $day';
 }
 
 // --- the training queue -------------------------------------------------------
@@ -404,7 +463,7 @@ class _TrainingQueue extends StatelessWidget {
           ? null
           : Text('About $minutes min', style: _muted(context)),
       children: [
-        if (blunders != null && blunders.length > 0)
+        if (blunders != null && (blunders.length > 0 || solved > 0))
           _Task(
             title: 'Your blunders',
             detail: due == 0

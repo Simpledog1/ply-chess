@@ -21,6 +21,7 @@ import '../../training/training_store.dart';
 import '../board/feedback_board.dart';
 import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
+import '../import_export.dart' show snackKnown;
 import '../opening_trainer_screen.dart';
 import '../services.dart';
 import '../shortcuts.dart';
@@ -273,7 +274,7 @@ class _BlunderCard extends StatelessWidget {
   }
 }
 
-/// Positions missed in a habit drill, brought back until they stick.
+/// Habit-drill positions that are no blunders, brought back until they stick.
 class _HabitQueueCard extends StatelessWidget {
   const _HabitQueueCard();
 
@@ -292,8 +293,8 @@ class _HabitQueueCard extends StatelessWidget {
         title: const Text('Habit positions'),
         subtitle: Text(
           due.isNotEmpty
-              ? '${due.length} of ${blunders.habitLength} positions you '
-                    'missed in a habit drill, to try again.'
+              ? '${due.length} of ${blunders.habitLength} other positions '
+                    'from your habit drills, to try again.'
               : 'All ${blunders.habitLength} done for now.',
         ),
         trailing: FilledButton(

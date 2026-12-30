@@ -16,6 +16,7 @@ import '../training/training_controller.dart' show MoveFeedback;
 import 'analysis_controller.dart';
 import 'board/feedback_board.dart';
 import 'analyze_screen.dart' show PuzzleAnalysisScreen;
+import 'import_export.dart' show snackKnown;
 import 'services.dart';
 import 'shortcuts.dart';
 import 'training/game_context_card.dart';
@@ -527,7 +528,8 @@ class _Panel extends StatelessWidget {
         decoration: p.cardBox(),
         child: Text(
           '${d.right} right first time · ${d.wrong} missed · '
-          '${d.skipped} skipped',
+          '${d.skipped} skipped'
+          '${d.known == 0 ? '' : ' · ${d.known} known already'}',
           style: theme.textTheme.titleSmall,
         ),
       ),
@@ -717,6 +719,19 @@ class _Panel extends StatelessWidget {
             }),
             TextButton(onPressed: d.skip, child: const Text('Skip')),
           ],
+          if (d.canRetire && !d.checking)
+            Tooltip(
+              message:
+                  'Never ask this position again, here or in Your blunders',
+              child: TextButton(
+                onPressed: () {
+                  s._player?.cancel();
+                  s.update(() => s._player = null);
+                  snackKnown(context, d.know());
+                },
+                child: const Text('I know this'),
+              ),
+            ),
           if (answered && !missed) ...[
             if (!d.passed)
               OutlinedButton.icon(
@@ -770,6 +785,10 @@ class _DrillStrip extends StatelessWidget {
       DrillMark.skipped => (
         (classColor(context, MoveClass.forced), Icons.skip_next),
         'skipped',
+      ),
+      DrillMark.known => (
+        (classColor(context, MoveClass.forced), Icons.done_all),
+        'known already',
       ),
       DrillMark.todo => (null, current ? 'now' : 'to come'),
     };

@@ -260,7 +260,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await settle(tester);
     await tapMove(tester, 'g1', 'f3');
-    expect(blunders.due.single.box, 0);
+    expect(blunders.due.single.missed, isTrue);
   });
 
   testWidgets('a mistake solved first try comes back later', (tester) async {
