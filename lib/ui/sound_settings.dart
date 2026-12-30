@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../audio/sounds.dart';
@@ -37,7 +39,10 @@ class SoundSettings extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 56,
+                    width: math.max(
+                      56,
+                      MediaQuery.textScalerOf(context).scale(36),
+                    ),
                     child: Text(
                       '${(value * 100).round()}%',
                       textAlign: TextAlign.end,

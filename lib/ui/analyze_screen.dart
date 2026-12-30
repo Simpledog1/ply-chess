@@ -637,12 +637,17 @@ class _PanelState extends State<_Panel> {
               Container(
                 padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
                 decoration: p.cardBox(),
-                child: const Row(
-                  children: [
-                    Expanded(child: _GameTitle()),
-                    _IconRow(),
-                  ],
-                ),
+                child: crowded(context)
+                    ? const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [_GameTitle(), _IconRow()],
+                      )
+                    : const Row(
+                        children: [
+                          Expanded(child: _GameTitle()),
+                          _IconRow(),
+                        ],
+                      ),
               ),
               const SizedBox(height: 8),
               const LoadCard(),

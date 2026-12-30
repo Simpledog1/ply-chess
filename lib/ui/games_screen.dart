@@ -1,4 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Piece, Role, Side;
+
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
@@ -345,16 +348,18 @@ class _AccuracyPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 40,
-              child: PlyComparisonBar(
-                fraction: accuracy / 100,
-                color: chartColor(context),
+            if (!crowded(context)) ...[
+              SizedBox(
+                width: 40,
+                child: PlyComparisonBar(
+                  fraction: accuracy / 100,
+                  color: chartColor(context),
+                ),
               ),
-            ),
-            const SizedBox(width: Space.sm),
+              const SizedBox(width: Space.sm),
+            ],
             SizedBox(
-              width: 34,
+              width: math.max(34, MediaQuery.textScalerOf(context).scale(30)),
               child: Text(
                 '${accuracy.toStringAsFixed(0)}%',
                 textAlign: TextAlign.end,
@@ -401,8 +406,12 @@ class _GameTile extends StatelessWidget {
     return ListTile(
       onTap: () => s.review(g),
       leading: _ResultAvatar(g),
-      title: Text(g.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle, maxLines: 2),
+      title: Text(
+        g.title,
+        maxLines: crowded(context) ? 2 : 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(subtitle, maxLines: crowded(context) ? 4 : 2),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -216,9 +216,13 @@ class _CollectionBar extends StatelessWidget {
           ChoiceChip(
             key: Key('collection-${c.id}'),
             label: Text(
-              'Collection ${c.number}'
-              '${c.currentCycle == null ? '' : ' · cycle ${c.currentCycle!.number}, '
-                        '${c.currentCycle!.done}/${c.size}'}',
+              [
+                'Collection ${c.number}',
+                if (c.currentCycle case final cycle?)
+                  // Without the cycle, it fits a phone at large text.
+                  '${crowded(context) ? '' : 'cycle ${cycle.number}, '}'
+                      '${cycle.done}/${c.size}',
+              ].join(' · '),
             ),
             selected: !adding && c.id == current.id,
             onSelected: (_) => onSelect(c),

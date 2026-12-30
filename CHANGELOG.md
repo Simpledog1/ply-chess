@@ -13,7 +13,10 @@
   same everywhere (`29 Dec 2026`), and the square names in Know the board are
   easy to read.
 - With large text, the side menu keeps its labels whole, the player bars and
-  habit rows no longer overflow, and Analyze's tabs and ratings table fit.
+  habit rows no longer overflow, and Analyze's tabs, ratings table and
+  eval bar score fit.
+- On a narrow screen, habit and phase names in Insights show in full, and every
+  screen fits a phone at twice the text size.
 - The licences page names the Stockfish file your version really ships.
 
 ### Added

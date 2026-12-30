@@ -486,6 +486,12 @@ Color classColor(BuildContext context, MoveClass c) {
   };
 }
 
+/// Whether the text is too large for the window to keep things side by side:
+/// a phone at about twice the text size. Rows are stacked then.
+bool crowded(BuildContext context) =>
+    MediaQuery.sizeOf(context).width <
+    MediaQuery.textScalerOf(context).scale(240);
+
 /// WCAG contrast ratio of two colours.
 double contrastRatio(Color a, Color b) {
   final x = a.computeLuminance(), y = b.computeLuminance();

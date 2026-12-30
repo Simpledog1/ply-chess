@@ -32,27 +32,39 @@ class OpeningsSection extends StatelessWidget {
           const Hairline(),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    o.opening,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Text(
+            child: Builder(
+              builder: (context) {
+                final errors = Text(
                   '${plural(o.errors, 'error')} in ${plural(o.games, 'game')}',
                   style: muted,
-                ),
-                TextButton(
+                );
+                final train = TextButton(
                   onPressed: () => s.openTraining(
                     TrainingPage.openings,
                     OpeningFocus(o.side, o.opening.split(':').first.trim()),
                   ),
                   child: const Text('Train opening'),
-                ),
-              ],
+                );
+                if (crowded(context)) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [Text(o.opening), errors, train],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        o.opening,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    errors,
+                    train,
+                  ],
+                );
+              },
             ),
           ),
         ],

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/material.dart';
 
@@ -82,7 +84,10 @@ class OverviewCards extends StatelessWidget {
             (ins.count(c) / n).toStringAsFixed(1),
             style: tabular(theme.textTheme.headlineSmall),
           ),
-          Text(label, style: muted),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, style: muted),
+          ),
         ],
       ),
     );
@@ -148,6 +153,7 @@ class OverviewCards extends StatelessWidget {
       children: [
         const SizedBox(height: Space.xs),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final MapEntry(key: c, value: label) in errorKinds.entries)
               errors(c, label),
@@ -262,6 +268,7 @@ class PhasesSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: Space.sm),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final ph in Phase.values)
                 Expanded(
@@ -281,13 +288,23 @@ class PhasesSection extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: Space.sm),
-                      Text(
-                        ph.name[0].toUpperCase() + ph.name.substring(1),
-                        style: theme.textTheme.titleSmall,
+                      // Shrunk rather than broken when the column is too
+                      // narrow for them.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          ph.name[0].toUpperCase() + ph.name.substring(1),
+                          maxLines: 1,
+                          style: theme.textTheme.titleSmall,
+                        ),
                       ),
-                      Text(
-                        '${ins.phaseMoves[ph]} moves',
-                        style: tabular(muted),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${ins.phaseMoves[ph]} moves',
+                          maxLines: 1,
+                          style: tabular(muted),
+                        ),
                       ),
                       if (best != null)
                         Text(
@@ -351,9 +368,11 @@ class WeaknessesSection extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(width: Space.xs),
-                Text(
-                  '$games of $minGamesForInsights games for a verdict',
-                  style: tabular(muted),
+                Expanded(
+                  child: Text(
+                    '$games of $minGamesForInsights games for a verdict',
+                    style: tabular(muted),
+                  ),
                 ),
               ],
             ),
@@ -404,6 +423,19 @@ class WeaknessTile extends StatelessWidget {
     final small = tabular(theme.textTheme.bodySmall?.copyWith(color: p.muted));
     final t = Services.of(context).training;
     final puzzles = puzzlesForWeakness(w.title, t.stats.firstExposures);
+    final title = Text(w.title, style: theme.textTheme.titleSmall);
+    final bar = SizedBox(
+      width: 96,
+      child: LinearProgressIndicator(
+        value: (w.sample / minSampleMoves).clamp(0, 1),
+        minHeight: 6,
+        color: chartColor(context),
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
+    final sample = w.sample >= minSampleMoves
+        ? '${w.sample} moves'
+        : '${w.sample}/$minSampleMoves';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -412,34 +444,36 @@ class WeaknessTile extends StatelessWidget {
           if (ev == Evidence.insufficient)
             Tooltip(
               message: w.description,
-              child: Row(
-                children: [
-                  Icon(_icons[w.title], size: 18, color: p.muted),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    child: Text(w.title, style: theme.textTheme.titleSmall),
-                  ),
-                  SizedBox(
-                    width: 96,
-                    child: LinearProgressIndicator(
-                      value: (w.sample / minSampleMoves).clamp(0, 1),
-                      minHeight: 6,
-                      color: chartColor(context),
-                      borderRadius: BorderRadius.circular(3),
+              child: crowded(context)
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        title,
+                        Row(
+                          children: [
+                            bar,
+                            const SizedBox(width: Space.sm),
+                            Expanded(child: Text(sample, style: small)),
+                          ],
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Icon(_icons[w.title], size: 18, color: p.muted),
+                        const SizedBox(width: Space.md),
+                        Expanded(child: title),
+                        bar,
+                        SizedBox(
+                          width: 76,
+                          child: Text(
+                            sample,
+                            textAlign: TextAlign.end,
+                            style: small,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  SizedBox(
-                    width: 76,
-                    child: Text(
-                      w.sample >= minSampleMoves
-                          ? '${w.sample} moves'
-                          : '${w.sample}/$minSampleMoves',
-                      textAlign: TextAlign.end,
-                      style: small,
-                    ),
-                  ),
-                ],
-              ),
             )
           else ...[
             Tooltip(
@@ -554,6 +588,7 @@ class LearningSection extends StatelessWidget {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    final scale = MediaQuery.textScalerOf(context).scale;
     final lessons = ins.lessons.entries.toList()
       ..sort((a, b) => b.value.$2.compareTo(a.value.$2));
     return InsightsSection(
@@ -577,8 +612,8 @@ class LearningSection extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 24,
+                    width: math.max(44, scale(32)),
+                    height: math.max(24, scale(20)),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: ins.isRecurring(e.key)
@@ -587,7 +622,9 @@ class LearningSection extends StatelessWidget {
                               MoveClass.mistake,
                             ).withValues(alpha: 0.18)
                           : p.raised,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(
+                        math.max(12, scale(10)),
+                      ),
                     ),
                     child: Text(
                       '${e.value.$1}×',

@@ -81,6 +81,7 @@ class _CyclePath extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
     final theme = Theme.of(context);
+    final below = crowded(context);
     Widget stage(int n) {
       final cy = c.cycle(n);
       final done = cy?.status == CycleStatus.completed;
@@ -92,61 +93,70 @@ class _CyclePath extends StatelessWidget {
           ? theme.colorScheme.primary
           : null;
       final started = sum != null && sum.attempted > 0;
-      return Expanded(
-        child: Container(
-          margin: EdgeInsets.only(left: n == 1 ? 0 : Space.sm),
-          padding: const EdgeInsets.all(Space.md),
-          decoration: p.cardBox(accent: color),
-          child: Row(
-            children: [
-              PlyRadialGauge(
-                value: started ? (sum.firstTryRate ?? 0) / 100 : 0,
-                color: PlyPalette.of(context).green,
-                size: 44,
-                child: Icon(
-                  done
-                      ? Icons.check
-                      : current
-                      ? Icons.play_arrow
-                      : Icons.lock_outline,
-                  size: 18,
-                  color: color ?? p.muted,
-                ),
+      return Container(
+        margin: n == 1
+            ? EdgeInsets.zero
+            : below
+            ? const EdgeInsets.only(top: Space.sm)
+            : const EdgeInsets.only(left: Space.sm),
+        padding: const EdgeInsets.all(Space.md),
+        decoration: p.cardBox(accent: color),
+        child: Row(
+          children: [
+            PlyRadialGauge(
+              value: started ? (sum.firstTryRate ?? 0) / 100 : 0,
+              color: PlyPalette.of(context).green,
+              size: 44,
+              child: Icon(
+                done
+                    ? Icons.check
+                    : current
+                    ? Icons.play_arrow
+                    : Icons.lock_outline,
+                size: 18,
+                color: color ?? p.muted,
               ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Cycle $n', style: theme.textTheme.titleSmall),
+            ),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Cycle $n', style: theme.textTheme.titleSmall),
+                  Text(
+                    started
+                        ? '${_pct(sum.firstTryRate)} first try'
+                        : current
+                        ? 'Not started'
+                        : 'Opens after cycle ${n - 1}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (started)
                     Text(
-                      started
-                          ? '${_pct(sum.firstTryRate)} first try'
-                          : current
-                          ? 'Not started'
-                          : 'Opens after cycle ${n - 1}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    if (started)
-                      Text(
-                        '${_time(sum.averageTime)} average',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: p.muted,
-                        ),
+                      '${_time(sum.averageTime)} average',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.muted,
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
 
+    if (below) {
+      return Column(
+        children: [for (var n = 1; n <= c.plannedCycles; n++) stage(n)],
+      );
+    }
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (var n = 1; n <= c.plannedCycles; n++) stage(n)],
+        children: [
+          for (var n = 1; n <= c.plannedCycles; n++) Expanded(child: stage(n)),
+        ],
       ),
     );
   }

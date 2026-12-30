@@ -382,7 +382,12 @@ class _Edges extends StatelessWidget {
         ?.copyWith(color: p.muted);
     final white = orientation == Side.white;
     Widget label(String text) => Expanded(
-      child: Center(child: Text(text, style: style)),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text, style: style),
+        ),
+      ),
     );
     return Row(
       children: [

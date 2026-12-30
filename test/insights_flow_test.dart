@@ -133,6 +133,30 @@ HabitStat stat(
 
 final shotKey = GlobalKey();
 
+/// The words on screen that are broken across two lines.
+List<String> brokenWords(WidgetTester tester) {
+  final broken = <String>[];
+  void visit(RenderObject o) {
+    if (o is RenderParagraph) {
+      final text = o.text.toPlainText(includePlaceholders: false);
+      // A longer "word" is a path or a link, which has to break.
+      for (final m in RegExp(r'\p{L}{2,18}', unicode: true).allMatches(text)) {
+        final tops = {
+          for (final b in o.getBoxesForSelection(
+            TextSelection(baseOffset: m.start, extentOffset: m.end),
+          ))
+            b.top.round(),
+        };
+        if (tops.length > 1 && !text.contains(r'\')) broken.add(m[0]!);
+      }
+    }
+    o.visitChildrenForSemantics(visit);
+  }
+
+  visit(tester.binding.rootElement!.renderObject!);
+  return broken;
+}
+
 void main() {
   late Directory dir;
   setUpAll(loadRealFonts);
@@ -220,6 +244,60 @@ void main() {
   }
 
   final tenGames = [for (var i = 0; i < 10; i++) reflexGame(i)];
+
+  testWidgets('every screen fits a phone at twice the text size', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final o = await open(
+      tester,
+      games: [...tenGames, for (var i = 0; i < 6; i++) missedMate(i)],
+      size: const Size(390, 844),
+      app: true,
+      collection: true,
+    );
+    final s = o.s;
+    final screens = <String, void Function()>{
+      'today': () => s.go(todayTab),
+      'games': () => s.go(gamesTab),
+      'insights': () => s.go(insightsTab),
+      'settings': () => s.go(settingsTab),
+      'puzzles': () => s.openTraining(TrainingPage.puzzles),
+      'openings': () => s.openTraining(TrainingPage.openings),
+      'endgames': () => s.openTraining(TrainingPage.endgames),
+      'library': s.openLibrary,
+      'board': () => s.openBoard(null),
+      'analyze': () => s.review(s.store.games.first),
+    };
+    for (final MapEntry(key: name, value: show) in screens.entries) {
+      show();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      // Down the screen's tallest list, a page at a time.
+      ScrollPosition? list;
+      for (final e in find.byType(Scrollable).hitTestable().evaluate()) {
+        final p = ((e as StatefulElement).state as ScrollableState).position;
+        if (p.axis == Axis.vertical &&
+            p.maxScrollExtent > (list?.maxScrollExtent ?? 0)) {
+          list = p;
+        }
+      }
+      while (true) {
+        expect(tester.takeException(), isNull, reason: name);
+        expect(brokenWords(tester), isEmpty, reason: name);
+        if (list == null || list.pixels >= list.maxScrollExtent) break;
+        list.jumpTo(
+          (list.pixels + list.viewportDimension * 0.9).clamp(
+            0,
+            list.maxScrollExtent,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+  });
 
   group('the report', () {
     testWidgets('names the habit with its numbers and offers the drill', (

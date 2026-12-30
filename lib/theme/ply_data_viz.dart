@@ -116,7 +116,12 @@ class PlyRadialGauge extends StatelessWidget {
         value.clamp(0.0, 1.0),
         (v) => CustomPaint(
           painter: _GaugePainter(v, color, track),
-          child: Center(child: child),
+          child: Center(
+            child: SizedBox(
+              width: size * 0.8,
+              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+            ),
+          ),
         ),
       ),
     );
@@ -243,19 +248,25 @@ class _PlyDonutChartState extends State<PlyDonutChart> {
                   _trackColor(context),
                 ),
                 child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PlyFigure(
-                        shown == null
-                            ? widget.figure
-                            : '${(shown.value / math.max(1, _total) * 100).round()}',
+                  child: SizedBox.square(
+                    dimension: widget.size * 0.76,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PlyFigure(
+                            shown == null
+                                ? widget.figure
+                                : '${(shown.value / math.max(1, _total) * 100).round()}',
+                          ),
+                          Text(
+                            shown?.label.toLowerCase() ?? widget.caption,
+                            style: muted,
+                          ),
+                        ],
                       ),
-                      Text(
-                        shown?.label.toLowerCase() ?? widget.caption,
-                        style: muted,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -434,24 +445,34 @@ class PlyComparisonBar extends StatelessWidget {
       ),
     );
     if (label == null) return bar;
+    final noteStyle = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(label!)),
-              Text(value, style: theme.textTheme.labelLarge),
-              if (note.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Text(
-                  note,
-                  style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
-                ),
+          if (crowded(context)) ...[
+            Text(label!),
+            Wrap(
+              spacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (value.isNotEmpty)
+                  Text(value, style: theme.textTheme.labelLarge),
+                if (note.isNotEmpty) Text(note, style: noteStyle),
               ],
-            ],
-          ),
+            ),
+          ] else
+            Row(
+              children: [
+                Expanded(child: Text(label!)),
+                Text(value, style: theme.textTheme.labelLarge),
+                if (note.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  Text(note, style: noteStyle),
+                ],
+              ],
+            ),
           const SizedBox(height: Space.xs),
           bar,
         ],

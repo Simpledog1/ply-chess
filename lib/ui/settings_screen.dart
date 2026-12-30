@@ -13,6 +13,7 @@ import 'appearance_section.dart';
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
 import 'dates.dart';
+import '../theme/ply_theme.dart' show crowded;
 import 'services.dart';
 import 'shortcuts.dart';
 import 'sound_settings.dart';
@@ -362,25 +363,39 @@ class _ThresholdSlider extends StatelessWidget {
   final ValueChanged<double> onChanged;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: Row(
-      children: [
-        SizedBox(width: 120, child: Text(label)),
-        Expanded(
-          child: Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: (max - min).round(),
-            label: '${value.round()}',
-            onChanged: (v) => onChanged(v.roundToDouble()),
-          ),
-        ),
-        SizedBox(width: 36, child: Text('${value.round()}%')),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final slider = Slider(
+      value: value.clamp(min, max),
+      min: min,
+      max: max,
+      divisions: (max - min).round(),
+      label: '${value.round()}',
+      onChanged: (v) => onChanged(v.roundToDouble()),
+    );
+    final percent = Text('${value.round()}%');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: crowded(context)
+          ? Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(label)),
+                    percent,
+                  ],
+                ),
+                slider,
+              ],
+            )
+          : Row(
+              children: [
+                SizedBox(width: 120, child: Text(label)),
+                Expanded(child: slider),
+                SizedBox(width: 36, child: percent),
+              ],
+            ),
+    );
+  }
 }
 
 /// Starts the bundled engine and runs a short search, so it can be verified

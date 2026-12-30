@@ -209,39 +209,44 @@ class RateBars extends StatelessWidget {
         for (final (i, (label, rate, color)) in rows.indexed)
           Padding(
             padding: EdgeInsets.only(top: i == 0 ? 0 : Space.xs),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: scale(labelWidth),
-                  child: Text(label, style: muted),
-                ),
-                Expanded(
-                  child: PlyComparisonBar(
-                    fraction: rate,
-                    marker: reference,
-                    color: color,
+            child: crowded(context)
+                ? _stacked(context, i, muted)
+                : Row(
+                    children: [
+                      SizedBox(
+                        width: scale(labelWidth),
+                        child: Text(label, style: muted),
+                      ),
+                      Expanded(
+                        child: PlyComparisonBar(
+                          fraction: rate,
+                          marker: reference,
+                          color: color,
+                        ),
+                      ),
+                      SizedBox(
+                        width: scale(44),
+                        child: Text(
+                          pct(rate),
+                          textAlign: TextAlign.end,
+                          style: muted,
+                        ),
+                      ),
+                      if (rows.length > 1)
+                        SizedBox(
+                          width: scale(62),
+                          child: i == rows.length - 1
+                              ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: PlyDeltaBadge(
+                                    from: rows.first.$2,
+                                    to: rate,
+                                  ),
+                                )
+                              : null,
+                        ),
+                    ],
                   ),
-                ),
-                SizedBox(
-                  width: scale(44),
-                  child: Text(
-                    pct(rate),
-                    textAlign: TextAlign.end,
-                    style: muted,
-                  ),
-                ),
-                if (rows.length > 1)
-                  SizedBox(
-                    width: scale(62),
-                    child: i == rows.length - 1
-                        ? Align(
-                            alignment: Alignment.centerRight,
-                            child: PlyDeltaBadge(from: rows.first.$2, to: rate),
-                          )
-                        : null,
-                  ),
-              ],
-            ),
           ),
         if (reference != null)
           Padding(
@@ -251,6 +256,26 @@ class RateBars extends StatelessWidget {
               style: muted,
             ),
           ),
+      ],
+    );
+  }
+
+  /// One row with its name and figures above the bar.
+  Widget _stacked(BuildContext context, int i, TextStyle? muted) {
+    final (label, rate, color) = rows[i];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: Space.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('$label ${pct(rate)}', style: muted),
+            if (rows.length > 1 && i == rows.length - 1)
+              PlyDeltaBadge(from: rows.first.$2, to: rate),
+          ],
+        ),
+        PlyComparisonBar(fraction: rate, marker: reference, color: color),
       ],
     );
   }

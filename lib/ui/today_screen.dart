@@ -175,71 +175,76 @@ class _LatestGame extends StatelessWidget {
       fullDate(game.date),
     ].join(' · ');
     final bulk = s.bulk;
+    // The button beside it does the same for the keyboard.
+    final board = ExcludeSemantics(
+      child: HoverRegion(
+        builder: (context, hovered) => MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => s.review(game),
+            child: MiniBoard(
+              position: game.game.positionAt(ply),
+              orientation: me ?? Side.white,
+              size: 128,
+              lastMove: game.game.lastMoveAt(ply),
+              active: hovered,
+              actions: const [BoardAction('Review')],
+            ),
+          ),
+        ),
+      ),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          opponent == null ? game.title : 'vs. $opponent',
+          maxLines: crowded(context) ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: Space.xs),
+        Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (color == null)
+              Text(result, style: theme.textTheme.titleSmall)
+            else
+              _Badge(result, color),
+            Text(facts, style: _muted(context)),
+            if (a != null &&
+                focus != null &&
+                showsHabit(a.habits, focus.habit, focus.key))
+              _Badge(
+                'Focus habit: ${focus.habit.label}',
+                classColor(context, MoveClass.mistake),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.md),
+        FilledButton(
+          onPressed: () => s.review(game),
+          child: const Text('Review game'),
+        ),
+      ],
+    );
     return InsightsSection(
       title: 'Latest game',
       children: [
-        Row(
-          children: [
-            // The button beside it does the same for the keyboard.
-            ExcludeSemantics(
-              child: HoverRegion(
-                builder: (context, hovered) => MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => s.review(game),
-                    child: MiniBoard(
-                      position: game.game.positionAt(ply),
-                      orientation: me ?? Side.white,
-                      size: 128,
-                      lastMove: game.game.lastMoveAt(ply),
-                      active: hovered,
-                      actions: const [BoardAction('Review')],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: Space.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    opponent == null ? game.title : 'vs. $opponent',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: Space.xs),
-                  Wrap(
-                    spacing: Space.sm,
-                    runSpacing: Space.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (color == null)
-                        Text(result, style: theme.textTheme.titleSmall)
-                      else
-                        _Badge(result, color),
-                      Text(facts, style: _muted(context)),
-                      if (a != null &&
-                          focus != null &&
-                          showsHabit(a.habits, focus.habit, focus.key))
-                        _Badge(
-                          'Focus habit: ${focus.habit.label}',
-                          classColor(context, MoveClass.mistake),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: Space.md),
-                  FilledButton(
-                    onPressed: () => s.review(game),
-                    child: const Text('Review game'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        if (crowded(context)) ...[
+          board,
+          const SizedBox(height: Space.md),
+          details,
+        ] else
+          Row(
+            children: [
+              board,
+              const SizedBox(width: Space.lg),
+              Expanded(child: details),
+            ],
+          ),
         if (bulk != null && bulk.running) ...[
           const SizedBox(height: Space.md),
           BulkProgress(bulk: bulk),

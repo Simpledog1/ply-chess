@@ -45,7 +45,9 @@ class InsightsSection extends StatelessWidget {
       title,
       style: titleStyle ?? Theme.of(context).textTheme.titleMedium,
     );
-    final hang = action != null;
+    // With no room beside the title, the button goes below it.
+    final below = action != null && crowded(context);
+    final hang = action != null && !below;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.only(
@@ -74,10 +76,15 @@ class InsightsSection extends StatelessWidget {
                       : Tooltip(message: about!, child: heading),
                 ),
                 ?trailing,
-                ?action,
+                if (!below) ?action,
               ],
             ),
           ),
+          if (below)
+            Padding(
+              padding: const EdgeInsets.only(left: Space.lg - Space.md),
+              child: action,
+            ),
           for (final child in children)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.lg),

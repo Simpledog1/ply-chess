@@ -16,29 +16,33 @@ class TrendChart extends StatelessWidget {
   /// (date, accuracy, opponent) of each game.
   final List<(DateTime, double, String?)> points;
 
-  static const _height = 172.0;
-
-  /// The right side is kept free for the latest value.
-  static const _insets = EdgeInsets.fromLTRB(40, 12, 62, 8);
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final label = theme.textTheme.labelSmall!.copyWith(color: p.muted);
     final values = [for (final t in points) t.$2];
+    // The room for the labels grows with the text size. The right side is
+    // kept free for the latest value.
+    final grow = math.max(1.0, MediaQuery.textScalerOf(context).scale(1));
+    final height = 152 + 20 * grow;
+    final insets = EdgeInsets.fromLTRB(
+      12 + 28 * grow,
+      12 * grow,
+      18 + 44 * grow,
+      8 * grow,
+    );
     // Round bounds, so the gridlines read as whole tens.
     final lo = math.max(0, ((values.reduce(math.min) - 5) / 10).floor() * 10);
     final hi = math.min(100, ((values.reduce(math.max) + 2) / 10).ceil() * 10);
     double part(num v) => (v - lo) / (hi - lo);
-    double y(num v) =>
-        _insets.top + (_height - _insets.vertical) * (1 - part(v));
+    double y(num v) => insets.top + (height - insets.vertical) * (1 - part(v));
     final grid = [lo, (lo + hi) / 2, hi];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: _height,
+          height: height,
           child: Stack(
             children: [
               Positioned.fill(
@@ -54,7 +58,7 @@ class TrendChart extends StatelessWidget {
                       if (values.length <= 40 || i == values.length - 1)
                         (i, chartColor(context)),
                   ],
-                  insets: _insets,
+                  insets: insets,
                   tooltip: (i) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -79,23 +83,23 @@ class TrendChart extends StatelessWidget {
               for (final v in grid)
                 Positioned(
                   left: 0,
-                  top: y(v) - 7,
+                  top: y(v) - 7 * grow,
                   child: IgnorePointer(
                     child: Text('${v.round()}%', style: label),
                   ),
                 ),
               Positioned(
                 right: 0,
-                top: (y(values.last) - 11).clamp(0, _height - 22),
+                top: (y(values.last) - 11 * grow).clamp(0, height - 22 * grow),
                 child: IgnorePointer(
                   child: Container(
                     key: const ValueKey('latest accuracy'),
-                    height: 22,
+                    height: 22 * grow,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: p.raised,
-                      borderRadius: BorderRadius.circular(11),
+                      borderRadius: BorderRadius.circular(11 * grow),
                       border: Border.all(color: p.line),
                     ),
                     child: Text(
@@ -111,12 +115,17 @@ class TrendChart extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.only(left: _insets.left, right: _insets.right),
+          padding: EdgeInsets.only(left: insets.left, right: insets.right),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(shortDate(points.first.$1), style: label),
-              Text(shortDate(points.last.$1), style: label),
+              for (final t in [points.first, points.last])
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(shortDate(t.$1), style: label),
+                  ),
+                ),
             ],
           ),
         ),
