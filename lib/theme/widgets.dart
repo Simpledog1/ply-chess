@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'ply_theme.dart';
@@ -147,7 +149,7 @@ class PlyTabs<T> extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onSelected(value),
                   child: Container(
-                    height: 32,
+                    height: _tabHeight(context, 32),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       border: Border(
@@ -174,6 +176,10 @@ class PlyTabs<T> extends StatelessWidget {
     );
   }
 }
+
+/// A tab's height: [base] up to 150% text, then as tall as its label needs.
+double _tabHeight(BuildContext context, double base) =>
+    math.max(base, MediaQuery.textScalerOf(context).scale(26) - 11);
 
 /// The light-surface form of [PlyTabs]: a darker track with a white pill,
 /// edged, under the chosen tab.
@@ -210,7 +216,7 @@ class _TabTrack<T> extends StatelessWidget {
                   borderRadius: BorderRadius.circular(controlRadius),
                   onTap: () => onSelected(value),
                   child: Container(
-                    height: 28,
+                    height: _tabHeight(context, 28),
                     alignment: Alignment.center,
                     decoration: value == selected
                         ? BoxDecoration(
