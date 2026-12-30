@@ -8,6 +8,12 @@
   progress from Ply; the old folder stays as a backup. The installer replaces
   Ply and its shortcuts.
 
+### Tidied
+- Card titles and their buttons line up on Today and Insights, dates read the
+  same everywhere (`29 Dec 2026`), and the square names in Know the board are
+  easy to read.
+- The licences page names the Stockfish file your version really ships.
+
 ### Added
 - **Habit drills no longer repeat what you just solved.** They ask positions
   you missed first, then new ones, then those due again. A clean solve rests a

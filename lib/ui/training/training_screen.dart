@@ -247,6 +247,7 @@ class _BlunderCard extends StatelessWidget {
     final next = blunders.nextDue;
     return _Card(
       child: ListTile(
+        contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.psychology_alt_outlined),
         title: Text(
           today > 0
@@ -290,6 +291,7 @@ class _HabitQueueCard extends StatelessWidget {
     ];
     return _Card(
       child: ListTile(
+        contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.track_changes),
         title: const Text('Habit positions'),
         subtitle: Text(

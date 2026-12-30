@@ -85,7 +85,7 @@ class _MissedTacticsSectionState extends State<MissedTacticsSection> {
         ?.copyWith(color: PlyPalette.of(context).muted);
     return InsightsSection(
       title: 'Missed tactics to review',
-      trailing: TextButton(
+      action: TextButton(
         onPressed: ins.missedTactics.isEmpty
             ? null
             : () => InsightsActions.drillTactics(context, missed),
@@ -111,7 +111,7 @@ class _MissedTacticsSectionState extends State<MissedTacticsSection> {
           ],
         ),
         if (missed.length > _few)
-          TextButton.icon(
+          OutlinedButton.icon(
             onPressed: () => setState(() => _all = !_all),
             icon: Icon(_all ? Icons.expand_less : Icons.expand_more, size: 18),
             label: Text(_all ? 'Show fewer' : 'View all (${missed.length})'),

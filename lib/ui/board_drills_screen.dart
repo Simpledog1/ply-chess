@@ -477,8 +477,10 @@ class _Grid extends StatelessWidget {
                   child: Text(
                     s.name,
                     style: TextStyle(
-                      color: isLightSquare(s) ? dark : light,
-                      fontWeight: FontWeight.w700,
+                      color: contrastRatio(darkInk, base) >= 4.5
+                          ? darkInk
+                          : Colors.white,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 )

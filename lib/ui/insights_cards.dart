@@ -467,7 +467,7 @@ class WeaknessTile extends StatelessWidget {
           if (ev == Evidence.recurring && themesForWeakness(w.title).isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: () => InsightsActions.trainThemes(
                   context,
                   themesForWeakness(w.title),

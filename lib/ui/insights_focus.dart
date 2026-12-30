@@ -3,7 +3,6 @@ import 'package:flutter/material.dart' hide Focus;
 import '../analysis/habit_copy.dart';
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
-import '../analysis/review.dart' show MoveClass;
 import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/focus_store.dart';
@@ -58,22 +57,20 @@ class FocusHero extends StatelessWidget {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
-    Widget panel(List<Widget> children, {bool accent = false}) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(Space.lg),
-      decoration: p.panelBox(
-        accent: accent ? classColor(context, MoveClass.mistake) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
+    // The label is quiet: the habit's own sentence is the headline.
+    Widget panel(
+      List<Widget> children, {
+      String title = 'Current focus',
+      TextButton? action,
+    }) => InsightsSection(
+      title: title,
+      titleStyle: muted,
+      action: action,
+      children: children,
     );
 
     if (ins.reviewedGames < minGamesForInsights) {
       return panel([
-        Text('Current focus', style: muted),
-        const SizedBox(height: Space.xs),
         Text(
           '${ins.reviewedGames} of $minGamesForInsights games reviewed',
           style: tabular(theme.textTheme.titleMedium),
@@ -104,8 +101,6 @@ class FocusHero extends StatelessWidget {
             (h) => h.evidence(ins.reviewedGames) == Evidence.recurring,
           );
           return panel([
-            Text('Current focus', style: muted),
-            const SizedBox(height: Space.xs),
             Text(
               resolved
                   ? '${focus!.history.last.habit.label} is resolved'
@@ -129,34 +124,26 @@ class FocusHero extends StatelessWidget {
             if (r.kind != RemedyKind.ownDrill) r,
         ];
         final n = s.events.length;
-        return panel([
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  active != null
-                      ? (progress?.state == FocusState.improved
-                            ? 'Current focus · improving'
-                            : 'Current focus')
-                      : resolved
-                      ? '${focus!.history.last.habit.label} is resolved. '
-                            'Suggested next focus'
-                      : 'Suggested focus',
-                  style: muted,
-                ),
-              ),
-              if (active != null)
-                TextButton(
-                  onPressed: focus!.drop,
-                  child: const Text('Switch focus'),
-                )
-              else if (focus != null)
-                TextButton(
-                  onPressed: () => focus!.start(s, ins.reviewedGames),
-                  child: const Text('Set as focus'),
-                ),
-            ],
-          ),
+        final title = active != null
+            ? (progress?.state == FocusState.improved
+                  ? 'Current focus · improving'
+                  : 'Current focus')
+            : resolved
+            ? '${focus!.history.last.habit.label} is resolved. '
+                  'Suggested next focus'
+            : 'Suggested focus';
+        final action = active != null
+            ? TextButton(
+                onPressed: focus!.drop,
+                child: const Text('Switch focus'),
+              )
+            : focus != null
+            ? TextButton(
+                onPressed: () => focus!.start(s, ins.reviewedGames),
+                child: const Text('Set as focus'),
+              )
+            : null;
+        return panel(title: title, action: action, [
           Text(habitHeadline(s), style: theme.textTheme.titleMedium),
           const SizedBox(height: Space.xs),
           Text(habitRateLine(s), style: tabular(muted)),
@@ -188,7 +175,7 @@ class FocusHero extends StatelessWidget {
                 ),
             ],
           ),
-        ], accent: true);
+        ]);
       },
     );
   }

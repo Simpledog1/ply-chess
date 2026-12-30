@@ -348,7 +348,10 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
       listenable: bulk,
       builder: (context, _) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.lg,
+          vertical: Space.md,
+        ),
         decoration: p.panelBox(),
         child: bulk.running
             ? BulkProgress(bulk: bulk)

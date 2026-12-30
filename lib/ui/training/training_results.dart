@@ -133,7 +133,6 @@ class _LeechCard extends StatelessWidget {
     if (n == 0) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return _Card(
-      accent: theme.colorScheme.primary,
       child: Row(
         children: [
           Expanded(

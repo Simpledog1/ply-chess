@@ -143,6 +143,9 @@ class NavRail extends StatelessWidget {
                   IconButton(
                     tooltip: 'Settings',
                     isSelected: tab == settingsTab,
+                    style: IconButton.styleFrom(
+                      backgroundColor: tab == settingsTab ? p.raised : null,
+                    ),
                     onPressed: () => s.go(settingsTab),
                     icon: const Icon(Icons.settings_outlined),
                     selectedIcon: const Icon(Icons.settings),

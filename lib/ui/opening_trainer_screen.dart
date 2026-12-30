@@ -397,7 +397,10 @@ class _OpeningTrainerScreenState extends State<OpeningTrainerScreen> {
                 style: muted,
               )
             else if (_games == null)
-              FilledButton.icon(
+              // The main action only while there is nothing to drill yet.
+              (r != null && r.count > 0
+                  ? OutlinedButton.icon
+                  : FilledButton.icon)(
                 onPressed: _loading ? null : _load,
                 icon: const Icon(Icons.download, size: 18),
                 label: Text(

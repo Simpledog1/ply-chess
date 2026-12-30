@@ -314,7 +314,7 @@ class _FocusCard extends StatelessWidget {
     final recent = recentHabit(ins.gameHabits, stat.habit, stat.key);
     return InsightsSection(
       title: active == null ? 'Suggested habit to work on' : 'Your focus habit',
-      trailing: TextButton(
+      action: TextButton(
         onPressed: () => s.go(insightsTab),
         child: const Text('See in Insights'),
       ),
