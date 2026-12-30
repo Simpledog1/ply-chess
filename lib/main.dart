@@ -194,11 +194,14 @@ Future<void> main() async {
 Stream<LicenseEntry> bundledLicenses() async* {
   final gpl3 = await rootBundle.loadString('assets/licenses/GPL-3.0.txt');
   final gpl2 = await rootBundle.loadString('assets/licenses/GPL-2.0.txt');
+  final stockfish = Platform.isWindows
+      ? 'stockfish-windows-x86-64-universal'
+      : 'stockfish-android-arm64-universal';
   yield LicenseEntryWithLineBreaks(
     ['Stockfish 19'],
     '''
 Stockfish 19, a UCI chess engine. Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS file).
-kiv bundles the unmodified official binary "stockfish-android-arm64-universal" from
+kiv bundles the unmodified official binary "$stockfish" from
 https://github.com/official-stockfish/Stockfish/releases/tag/sf_19 . The complete corresponding
 source code is available at that release (tag sf_19) and is included in the release archive.
 Stockfish is free software under the GNU General Public License version 3.
