@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -84,7 +85,9 @@ List<PageEntry> extraPages(Services s) => [
     ),
 ];
 
-const navRailWidth = 72.0;
+/// The rail's width: wider only when large text needs it for its labels.
+double navRailWidth(BuildContext context) =>
+    math.max(72, MediaQuery.textScalerOf(context).scale(46) + 20);
 
 /// Desktop navigation: branding and the sections down the left edge, which
 /// leaves the whole window height to the board. Extras and Settings sit
@@ -125,7 +128,7 @@ class NavRail extends StatelessWidget {
         return Material(
           color: p.sidebar,
           child: SizedBox(
-            width: navRailWidth,
+            width: navRailWidth(context),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
               child: Column(
@@ -295,6 +298,7 @@ class _RailButton extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       item.label,
+                      maxLines: 1,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: color,
                         fontWeight: selected
