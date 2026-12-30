@@ -38,6 +38,12 @@ class PuzzleSession {
   /// 1-based position in the cycle (or calibration) and its length.
   final int number;
   final int total;
+
+  /// Whether this is the last puzzle of a Woodpecker cycle.
+  bool get endsCycle => kind == SessionKind.collection && number == total;
+
+  /// The end of the cycle has been heard.
+  bool cycleHeard = false;
   final DateTime startedAt;
   final Stopwatch clock;
 
@@ -640,7 +646,11 @@ class TrainingController extends ChangeNotifier {
         s.message = s.solver.firstTryCorrect
             ? 'Puzzle solved!'
             : 'Puzzle solved (with help).';
-        _sound(Sfx.solved, after: pieceSound(before, move));
+        s.cycleHeard = s.endsCycle;
+        _sound(
+          s.endsCycle ? Sfx.cycle : Sfx.solved,
+          after: pieceSound(before, move),
+        );
         _finish(s);
       case MoveVerdict.wrong:
         _showWrong(s, before, move, expectedUci);
@@ -838,6 +848,7 @@ class TrainingController extends ChangeNotifier {
       s.shownMove = null;
       s.solutionArrow = null;
       s.busy = false;
+      _endCycle(s);
       return;
     }
     s.busy = true;
@@ -895,7 +906,16 @@ class TrainingController extends ChangeNotifier {
     _reply?.cancel();
     s.message = 'Skipped.';
     _finish(s, skipped: true);
+    _endCycle(s);
     notifyListeners();
+  }
+
+  /// Sounds the end of a cycle whose last puzzle was not solved: that is
+  /// heard once, after the solution has been shown.
+  void _endCycle(PuzzleSession s) {
+    if (!s.endsCycle || s.cycleHeard) return;
+    s.cycleHeard = true;
+    _sound(Sfx.cycle);
   }
 
   void _finish(PuzzleSession s, {bool skipped = false}) {

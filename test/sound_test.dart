@@ -1,13 +1,17 @@
 // Sounds: which sound each chess event makes, the generated audio, and the
 // service (settings, no overlap or doubles, failures, persistence).
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart' hide File;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'no_engine.dart';
+import 'training_test.dart' show starterCsv;
 
+import 'package:ply/audio/recorded.dart';
 import 'package:ply/audio/sound_service.dart';
 import 'package:ply/audio/sounds.dart';
 import 'package:ply/audio/synth.dart';
@@ -15,6 +19,7 @@ import 'package:ply/chess/chess_game.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
+import 'package:ply/training/recommender.dart';
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
@@ -44,13 +49,41 @@ class FakeAudio implements AudioBackend {
   ];
 }
 
+/// The app's own files, read from the project folder.
+class DiskAssets extends CachingAssetBundle {
+  /// Pretends these files were lost.
+  bool missing = false;
+
+  @override
+  Future<ByteData> load(String key) async {
+    if (missing) throw StateError('no $key');
+    return ByteData.sublistView(await File(key).readAsBytes());
+  }
+}
+
+/// Every finished recording: theme, event, take, and its WAV file.
+Iterable<(SoundTheme, Sfx, int, Uint8List)> recordings() sync* {
+  for (final theme in SoundTheme.values.skip(1)) {
+    for (final sfx in Sfx.values) {
+      for (var i = 0; i < takesOf(sfx); i++) {
+        final file = File(soundAsset(theme, sfx, i));
+        yield (theme, sfx, i, file.readAsBytesSync());
+      }
+    }
+  }
+}
+
 Sfx soundOf(String fen, String uci) =>
     moveSound(Chess.fromSetup(Setup.parseFen(fen)), Move.parse(uci)!);
+
+double peakOf(Float64List s) =>
+    s.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
 
 void main() {
   late Directory dir;
   late Settings settings;
   late FakeAudio audio;
+  late DiskAssets assets;
   var now = DateTime(2026);
   late SoundService sound;
 
@@ -63,6 +96,7 @@ void main() {
       settings,
       audio,
       clock: () => now = now.add(const Duration(seconds: 1)),
+      assets: assets = DiskAssets(),
     );
   });
   tearDown(() => dir.deleteSync(recursive: true));
@@ -84,61 +118,115 @@ void main() {
     expect(soundOf('7k/8/5K2/8/6Q1/8/8/8 w - - 0 1', 'g4g6'), Sfx.draw);
   });
 
-  test('every theme makes a short, audible, distinct WAV per sound', () {
+  test('every theme has a short, audible, distinct WAV per sound', () {
     final seen = <String>{};
-    for (final theme in SoundTheme.values) {
-      for (final sfx in Sfx.values) {
-        final wav = wavFor(theme, sfx);
-        expect(String.fromCharCodes(wav, 0, 4), 'RIFF');
-        final s = synthesize(theme, sfx);
-        final peak = s.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
-        expect(peak, inInclusiveRange(0.05, 0.9), reason: '$theme $sfx');
-        expect(s.length / sampleRate, lessThan(1.0), reason: '$theme $sfx');
-        seen.add('${wav.length} ${wav.skip(44).take(4000).join()}');
-      }
+    void check(String name, Uint8List wav, double longest) {
+      final header = ByteData.sublistView(wav);
+      expect(String.fromCharCodes(wav, 0, 4), 'RIFF');
+      expect(header.getUint16(20, Endian.little), 1, reason: '$name PCM');
+      expect(header.getUint16(22, Endian.little), 1, reason: '$name mono');
+      expect(header.getUint32(24, Endian.little), sampleRate, reason: name);
+      expect(header.getUint16(34, Endian.little), 16, reason: '$name 16-bit');
+      expect(String.fromCharCodes(wav, 36, 40), 'data', reason: name);
+      final s = samplesOf(wav);
+      expect(peakOf(s), inInclusiveRange(0.05, 0.9), reason: name);
+      expect(s.length / sampleRate, lessThan(longest), reason: name);
+      seen.add('${wav.length} ${wav.skip(44).take(4000).join()}');
     }
-    expect(seen.length, SoundTheme.values.length * Sfx.values.length);
+
+    for (final sfx in Sfx.values) {
+      if (sfx != Sfx.cycle) check('board $sfx', boardWav(sfx), 1);
+    }
+    for (final (theme, sfx, take, wav) in recordings()) {
+      final piece = takesOf(sfx) > 1;
+      check('${theme.name} $sfx $take', wav, piece ? 0.5 : 2.75);
+    }
+    // Four themes of 4 moves, 3 captures, 2 castlings and 9 signals.
+    expect(seen.length, 11 + 4 * 18);
   });
 
-  double peakOf(Float64List s) =>
-      s.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
+  test('Board plays its solved sound at the end of a cycle', () {
+    expect(boardWav(Sfx.cycle), boardWav(Sfx.solved));
+    expect(
+      boardWav(Sfx.cycle, after: Sfx.move),
+      boardWav(Sfx.solved, after: Sfx.move),
+    );
+  });
 
   test('every sound is level, starts at once and ends in silence', () {
-    for (final theme in SoundTheme.values) {
-      for (final sfx in Sfx.values) {
-        final s = synthesize(theme, sfx);
-        final reason = '${theme.name} ${sfx.name}';
-        // Within half a dB of the event's level, in every theme.
-        expect(
-          loudness(s),
-          closeTo(loudnessTargets[sfx]!, 0.5),
-          reason: reason,
-        );
-        expect(peakOf(s), lessThanOrEqualTo(0.9), reason: reason);
-        // Audible within 6 ms: no silent lead-in that would feel like lag.
-        final onset = s.indexWhere((v) => v.abs() > peakOf(s) * 0.05);
-        expect(onset, lessThan(sampleRate * 6 ~/ 1000), reason: reason);
-        // No cut-off tail (under -40 dB of full scale at the very end).
-        expect(
-          peakOf(s.sublist(s.length - 44)),
-          lessThan(0.01),
-          reason: reason,
-        );
-      }
+    void check(String reason, Sfx sfx, Float64List s) {
+      // Within half a dB of the event's level, in every theme.
+      expect(loudness(s), closeTo(loudnessTargets[sfx]!, 0.5), reason: reason);
+      expect(peakOf(s), lessThanOrEqualTo(0.9), reason: reason);
+      // Audible within 6 ms: no silent lead-in that would feel like lag.
+      final onset = s.indexWhere((v) => v.abs() > peakOf(s) * 0.05);
+      expect(onset, lessThan(sampleRate * 6 ~/ 1000), reason: reason);
+      // No cut-off tail (under -40 dB of full scale at the very end).
+      expect(peakOf(s.sublist(s.length - 44)), lessThan(0.01), reason: reason);
+    }
+
+    for (final sfx in Sfx.values) {
+      check('board ${sfx.name}', sfx, synthesize(sfx));
+    }
+    for (final (theme, sfx, take, wav) in recordings()) {
+      check('${theme.name} ${sfx.name} $take', sfx, samplesOf(wav));
     }
   });
 
   test('a pair plays the first sound, then the second, without clipping', () {
-    for (final theme in SoundTheme.values) {
-      final move = synthesize(theme, Sfx.move);
-      final pair = synthesize(theme, Sfx.correct, after: Sfx.move);
-      expect(pair.length, greaterThan(synthesize(theme, Sfx.correct).length));
+    void check(Float64List move, Float64List verdict, Float64List pair) {
+      expect(pair.length, greaterThan(verdict.length));
       expect(peakOf(pair), lessThanOrEqualTo(0.9));
       // Up to the second sound's start it is the move alone.
       final gap = sampleRate * 80 ~/ 1000;
-      final scale = peakOf(pair.sublist(0, gap)) / peakOf(move.sublist(0, gap));
-      expect(pair[100], closeTo(move[100] * scale, 1e-9));
+      final head = math.min(gap, move.length);
+      final scale =
+          peakOf(pair.sublist(0, head)) / peakOf(move.sublist(0, head));
+      expect(pair[100], closeTo(move[100] * scale, 1e-3));
     }
+
+    check(
+      synthesize(Sfx.move),
+      synthesize(Sfx.correct),
+      synthesize(Sfx.correct, after: Sfx.move),
+    );
+    for (final theme in SoundTheme.values.skip(1)) {
+      final move = File(soundAsset(theme, Sfx.move, 0)).readAsBytesSync();
+      final right = File(soundAsset(theme, Sfx.correct, 0)).readAsBytesSync();
+      check(
+        samplesOf(move),
+        samplesOf(right),
+        samplesOf(joinWavs(move, right, Sfx.correct)),
+      );
+    }
+  });
+
+  test('a recorded theme never plays the same take twice in a row', () async {
+    settings.soundTheme = SoundTheme.piano;
+    for (var i = 0; i < 40; i++) {
+      await sound.play(Sfx.move);
+    }
+    final names = [for (final p in audio.played) p.$1];
+    expect(names, hasLength(40));
+    expect(names.toSet(), {for (var i = 1; i < 5; i++) 'piano_move$i.wav'});
+    for (var i = 1; i < names.length; i++) {
+      expect(names[i], isNot(names[i - 1]));
+    }
+    // Real takes, so the notes stay in tune.
+    expect(audio.speeds.toSet(), {1.0});
+  });
+
+  test('a missing recording is silent, never made up', () async {
+    settings.soundTheme = SoundTheme.piano;
+    assets.missing = true;
+    await sound.preload();
+    await sound.play(Sfx.move);
+    await sound.play(Sfx.correct, after: Sfx.move);
+    expect(audio.loaded, isEmpty);
+    expect(audio.played, isEmpty);
+    assets.missing = false; // and it is tried again
+    await sound.play(Sfx.move);
+    expect(audio.played, hasLength(1));
   });
 
   test('a muted category drops out of a pair', () async {
@@ -165,6 +253,14 @@ void main() {
     }
   });
 
+  test('preload reads every take of a recorded theme', () async {
+    settings.soundTheme = SoundTheme.stone;
+    await sound.preload();
+    expect(audio.loaded, hasLength(18));
+    await sound.play(Sfx.move);
+    expect(audio.loaded, hasLength(18));
+  });
+
   test('preload builds every sound of the theme once', () async {
     await sound.preload();
     expect(audio.loaded, hasLength(Sfx.values.length));
@@ -176,7 +272,7 @@ void main() {
   test('Board check rings and mate keeps falling after a move is over', () {
     // Share of a sound's energy that comes after its first 100 ms.
     double late(Sfx sfx) {
-      final s = synthesize(SoundTheme.board, sfx);
+      final s = synthesize(sfx);
       double sum(int a) => s.sublist(a).fold(0.0, (e, v) => e + v * v);
       return sum(sampleRate ~/ 10) / sum(0);
     }
@@ -185,10 +281,7 @@ void main() {
     expect(late(Sfx.check), greaterThan(late(Sfx.move)));
     // The toppling king: most of checkmate is the fall, not the move.
     expect(late(Sfx.mate), greaterThan(0.4));
-    expect(
-      synthesize(SoundTheme.board, Sfx.mate).length,
-      greaterThan(sampleRate * 9 ~/ 10),
-    );
+    expect(synthesize(Sfx.mate).length, greaterThan(sampleRate * 9 ~/ 10));
   });
 
   test(
@@ -202,14 +295,29 @@ void main() {
     },
   );
 
+  test('the synthesized themes of old settings become recorded ones', () async {
+    for (final (old, now) in [
+      ('electronic', SoundTheme.stone),
+      ('retro', SoundTheme.strings),
+      ('futuristic', SoundTheme.clockwork),
+      ('piano', SoundTheme.piano),
+    ]) {
+      File('${dir.path}/settings.json')
+          .writeAsStringSync('{"soundTheme":"$old"}');
+      final again = Settings(dir);
+      await again.load();
+      expect(again.soundTheme, now);
+    }
+  });
+
   test('volume, theme and the master and category switches apply', () async {
     settings.soundVolume = 0.5;
     settings.effectVolume = 0.5;
     await sound.play(Sfx.move);
     expect(audio.played.single, ('board_move.wav', 0.25));
-    settings.soundTheme = SoundTheme.retro;
+    settings.soundTheme = SoundTheme.strings;
     await sound.play(Sfx.move);
-    expect(audio.played.last.$1, 'retro_move.wav');
+    expect(audio.played.last.$1, matches(r'^strings_move[1-4]\.wav$'));
     settings.mutedSounds = {SoundCategory.moves};
     await sound.play(Sfx.capture);
     await sound.play(Sfx.check); // a different category still plays
@@ -326,4 +434,61 @@ void main() {
     // Let the attempt reach the disk before the folder is removed.
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });
+
+  test(
+    'the last puzzle of a cycle sounds the cycle, however it ends',
+    () async {
+      final catalogue = PuzzleCatalogue(dir);
+      await catalogue.load(starterCsv: starterCsv);
+      final t = TrainingController(
+        catalogue: catalogue,
+        store: TrainingStore(dir),
+        sound: sound,
+        replyDelay: const Duration(milliseconds: 1),
+        wrongDelay: const Duration(milliseconds: 1),
+        stepDelay: const Duration(milliseconds: 1),
+      );
+      Future<void> wait() async {
+        do {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        } while (t.session!.busy);
+      }
+
+      Future<void> solve() async {
+        while (!t.session!.over) {
+          final s = t.session!;
+          t.play(Move.parse(s.puzzle.moves[s.solver.index])!);
+          await wait();
+        }
+      }
+
+      int cycles() => audio.names.where((n) => n.endsWith('cycle')).length;
+      await t.createProfile(source: RatingSource.lichess, rating: 1400);
+      final ends = <Future<void> Function()>[
+        solve,
+        () async => t.skip(),
+        () async => t.showSolution(),
+      ];
+      for (final (i, end) in ends.indexed) {
+        await t.createCollection(
+          CollectionPlan(
+            puzzles: catalogue.all.skip(i * 2).take(2).toList(),
+            center: 1400,
+            halfWidth: 200,
+            general: 2,
+            targeted: 0,
+            targetThemes: const [],
+          ),
+        );
+        t.nextInCycle();
+        await solve();
+        expect(cycles(), i, reason: 'the first puzzle only sounds solved');
+        t.nextInCycle();
+        await end();
+        await wait();
+        expect(cycles(), i + 1);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    },
+  );
 }

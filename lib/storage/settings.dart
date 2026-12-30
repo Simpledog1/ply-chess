@@ -223,7 +223,7 @@ class Settings extends ChangeNotifier {
           j[k] is num ? (j[k] as num).toDouble().clamp(0.0, 1.0) : fallback;
       soundVolume = volume('soundVolume', soundVolume);
       effectVolume = volume('effectVolume', effectVolume);
-      soundTheme = byName(SoundTheme.values, 'soundTheme', soundTheme);
+      soundTheme = SoundTheme.named(j['soundTheme']) ?? soundTheme;
       mutedSounds = {
         for (final c in SoundCategory.values)
           if (j['mutedSounds'] case final List m when m.contains(c.name)) c,

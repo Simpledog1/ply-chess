@@ -1,9 +1,9 @@
-/// kiv's sounds are generated here, so they need no audio files and work
-/// offline. The default Board theme is "wood and mallet": pieces, check,
+/// The Board theme is generated here, so it needs no audio files; the other
+/// themes are recordings (see recorded.dart). Board is "wood and mallet": pieces, check,
 /// promotion and checkmate are made from a cleaned-up recording of a real
 /// wooden tap; the draw and puzzle cues are a soft struck wooden bar in one
 /// key, D major.
-/// Every sound of every theme is then set to a measured loudness.
+/// Every sound is then set to a measured loudness.
 library;
 
 import 'dart:convert';
@@ -14,77 +14,6 @@ import 'sounds.dart';
 import 'wood_tap.dart';
 
 const sampleRate = 44100;
-
-/// One note or tap: start time (s), pitch (Hz), length (s), loudness 0–1.
-typedef _Hit = (double at, double hz, double len, double amp);
-
-/// What happens in each sound. Right answers rise, wrong ones fall, bigger
-/// events are longer.
-List<_Hit> _melody(Sfx s) => switch (s) {
-  Sfx.move => [(0, 330, 0.09, 0.8)],
-  Sfx.capture => [(0, 240, 0.08, 1), (0.028, 470, 0.09, 0.8)],
-  Sfx.castle => [(0, 300, 0.08, 0.8), (0.11, 360, 0.09, 0.8)],
-  Sfx.promote => [
-    (0, 440, 0.12, 0.7),
-    (0.08, 554, 0.12, 0.7),
-    (0.16, 740, 0.22, 0.8),
-  ],
-  Sfx.check => [(0, 520, 0.1, 0.85), (0.08, 700, 0.18, 0.95)],
-  Sfx.mate => [
-    (0, 523, 0.18, 0.9),
-    (0.14, 415, 0.18, 0.9),
-    (0.28, 262, 0.5, 1),
-  ],
-  Sfx.draw => [(0, 370, 0.18, 0.7), (0.2, 370, 0.3, 0.6)],
-  Sfx.correct => [(0, 587, 0.1, 0.65), (0.075, 880, 0.2, 0.75)],
-  Sfx.wrong => [(0, 233, 0.14, 0.7), (0.12, 175, 0.26, 0.7)],
-  Sfx.hint => [(0, 988, 0.16, 0.35)],
-  Sfx.solved => [
-    (0, 523, 0.14, 0.7),
-    (0.09, 659, 0.14, 0.7),
-    (0.18, 784, 0.14, 0.75),
-    (0.27, 1047, 0.42, 0.85),
-  ],
-};
-
-double _wave(SoundTheme theme, double hz, double t, double len) {
-  final phase = 2 * math.pi * hz * t;
-  switch (theme) {
-    case SoundTheme.board:
-      throw StateError('the Board theme is built by _board');
-    case SoundTheme.electronic:
-      return math.sin(phase) * math.exp(-t * 16);
-    case SoundTheme.piano:
-      return (math.sin(phase) +
-              0.5 * math.sin(2 * phase) * math.exp(-t * 6) +
-              0.25 * math.sin(3 * phase) * math.exp(-t * 10)) *
-          math.exp(-t * 7);
-    case SoundTheme.retro:
-      return (math.sin(phase) >= 0 ? 0.5 : -0.5) * (t < len * 0.8 ? 1 : 0.3);
-    case SoundTheme.futuristic:
-      // A downward glide with a touch of frequency modulation.
-      final glide = 2 * math.pi * hz * (t * 1.5 - t * t / (len * 2));
-      return math.sin(glide + 2.2 * math.sin(glide * 1.5)) * math.exp(-t * 11);
-  }
-}
-
-Float64List _tones(SoundTheme theme, Sfx sfx) {
-  final hits = _melody(sfx);
-  final end = hits.map((h) => h.$1 + h.$3).reduce(math.max) + 0.03;
-  final out = Float64List((end * sampleRate).round());
-  for (final (at, hz, len, amp) in hits) {
-    final start = (at * sampleRate).round();
-    final count = (len * sampleRate).round();
-    for (var i = 0; i < count && start + i < out.length; i++) {
-      final t = i / sampleRate;
-      final v = _wave(theme, hz, t, len);
-      // Fade the first millisecond and the last eight so nothing clicks.
-      final edge = math.min(1.0, math.min(i / 44, (count - i) / 353));
-      out[start + i] += v * amp * edge;
-    }
-  }
-  return out;
-}
 
 // ---- Board theme: wood and mallet -----------------------------------------
 
@@ -329,7 +258,7 @@ Float64List _board(Sfx sfx) {
       final out = buffer(0.4);
       _mallet(out, 0, _a5, 0.2, 0.09, bright: 0.5);
       return out;
-    case Sfx.solved:
+    case Sfx.solved || Sfx.cycle:
       final out = buffer(0.85);
       _mallet(out, 0, _d5, 0.28, 0.07);
       _mallet(out, 0.08, _fs5, 0.28, 0.07);
@@ -355,6 +284,7 @@ const loudnessTargets = <Sfx, double>{
   Sfx.wrong: -19,
   Sfx.hint: -23,
   Sfx.solved: -17,
+  Sfx.cycle: -17,
 };
 
 /// The highest any sample goes (−1 dB).
@@ -419,20 +349,22 @@ Float64List _level(Float64List out, Sfx sfx, {bool softClip = false}) {
   return out;
 }
 
-/// The samples of [sfx] in [theme], each between −1 and 1. With [after],
-/// that sound comes first and [sfx] follows it: the piece landing, then the
+/// The samples of Board's [sfx], each between −1 and 1. With [after], that
+/// sound comes first and [sfx] follows it: the piece landing, then the
 /// verdict on the move; or your move, then the reply.
-Float64List synthesize(SoundTheme theme, Sfx sfx, {Sfx? after}) {
-  final clip =
-      theme == SoundTheme.board &&
-      (sfx == Sfx.check || sfx == Sfx.promote || sfx == Sfx.mate);
+Float64List synthesize(Sfx sfx, {Sfx? after}) {
+  // Board has no cycle sound of its own: it plays the solved one.
+  if (sfx == Sfx.cycle) sfx = Sfx.solved;
   final own = _level(
-    theme == SoundTheme.board ? _board(sfx) : _tones(theme, sfx),
+    _board(sfx),
     sfx,
-    softClip: clip,
+    softClip: sfx == Sfx.check || sfx == Sfx.promote || sfx == Sfx.mate,
   );
-  if (after == null) return own;
-  final lead = synthesize(theme, after);
+  return after == null ? own : mixPair(synthesize(after), own, sfx);
+}
+
+/// [lead], then [own], the sound of [sfx], right behind it.
+Float64List mixPair(Float64List lead, Float64List own, Sfx sfx) {
   final gap =
       (sampleRate * (sfx.category == SoundCategory.puzzles ? 0.08 : 0.22))
           .round();
@@ -450,9 +382,12 @@ Float64List synthesize(SoundTheme theme, Sfx sfx, {Sfx? after}) {
   return out;
 }
 
-/// [synthesize] as a 16-bit mono WAV file.
-Uint8List wavFor(SoundTheme theme, Sfx sfx, {Sfx? after}) {
-  final samples = synthesize(theme, sfx, after: after);
+/// Board's [sfx] as a WAV file (see [synthesize]).
+Uint8List boardWav(Sfx sfx, {Sfx? after}) =>
+    wavBytes(synthesize(sfx, after: after));
+
+/// [samples] as a 16-bit mono WAV file.
+Uint8List wavBytes(Float64List samples) {
   final data = samples.length * 2;
   final bytes = ByteData(44 + data);
   void text(int at, String s) {

@@ -146,6 +146,42 @@ class SoundSettings extends StatelessWidget {
                                       : null,
                                   child: Text(label),
                                 ),
+                              MenuAnchor(
+                                menuChildren: [
+                                  for (final (label, sfx) in const [
+                                    ('Castling', Sfx.castle),
+                                    ('Promotion', Sfx.promote),
+                                    ('Checkmate', Sfx.mate),
+                                    ('Draw', Sfx.draw),
+                                    ('Right move', Sfx.correct),
+                                    ('Wrong move', Sfx.wrong),
+                                    ('Hint', Sfx.hint),
+                                    ('Cycle complete', Sfx.cycle),
+                                  ])
+                                    MenuItemButton(
+                                      // Stays open, to compare several.
+                                      closeOnActivate: false,
+                                      onPressed: on
+                                          ? () => s.sound?.preview(t, sfx)
+                                          : null,
+                                      child: Text(label),
+                                    ),
+                                ],
+                                builder: (context, menu, _) => TextButton(
+                                  key: Key('more-sounds-${t.name}'),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Space.sm,
+                                    ),
+                                  ),
+                                  onPressed: on
+                                      ? () => menu.isOpen
+                                            ? menu.close()
+                                            : menu.open()
+                                      : null,
+                                  child: const Text('More'),
+                                ),
+                              ),
                             ],
                           ),
                         ],
