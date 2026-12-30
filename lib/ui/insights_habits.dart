@@ -144,10 +144,20 @@ class HabitRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  // With room for them, the columns grow with the text size.
+                  // Narrow: the name has a line of its own, the numbers go
+                  // below it. The columns grow with the text size.
                   final wide = c.maxWidth >= scale(640);
-                  double col(double w) =>
-                      c.maxWidth >= scale(400) ? scale(w) : w;
+                  final narrow = c.maxWidth < scale(400);
+                  final name = Text(
+                    habitTitle(stat),
+                    maxLines: narrow ? null : 1,
+                    overflow: narrow ? null : TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  );
+                  final rates = '${pct(stat.rate)} vs ${pct(stat.compRate)}';
+                  final games = plural(stat.games, 'game');
                   return Row(
                     children: [
                       Icon(
@@ -157,14 +167,23 @@ class HabitRow extends StatelessWidget {
                       ),
                       const SizedBox(width: Space.xs),
                       Expanded(
-                        child: Text(
-                          habitTitle(stat),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        child: narrow
+                            ? Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: Space.xs,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    name,
+                                    Text(
+                                      '$rates · $games',
+                                      style: numbers?.copyWith(color: p.muted),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : name,
                       ),
                       if (wide) ...[
                         SizedBox(
@@ -176,7 +195,7 @@ class HabitRow extends StatelessWidget {
                           ),
                         ),
                         SizedBox(
-                          width: col(72),
+                          width: scale(72),
                           child: Align(
                             alignment: Alignment.centerRight,
                             child: PlyDeltaBadge(
@@ -186,22 +205,24 @@ class HabitRow extends StatelessWidget {
                           ),
                         ),
                       ],
-                      SizedBox(
-                        width: col(96),
-                        child: Text(
-                          '${pct(stat.rate)} vs ${pct(stat.compRate)}',
-                          textAlign: TextAlign.end,
-                          style: numbers,
+                      if (!narrow) ...[
+                        SizedBox(
+                          width: scale(96),
+                          child: Text(
+                            rates,
+                            textAlign: TextAlign.end,
+                            style: numbers,
+                          ),
                         ),
-                      ),
-                      SizedBox(
-                        width: col(70),
-                        child: Text(
-                          plural(stat.games, 'game'),
-                          textAlign: TextAlign.end,
-                          style: numbers?.copyWith(color: p.muted),
+                        SizedBox(
+                          width: scale(70),
+                          child: Text(
+                            games,
+                            textAlign: TextAlign.end,
+                            style: numbers?.copyWith(color: p.muted),
+                          ),
                         ),
-                      ),
+                      ],
                       TextButton(
                         onPressed: () => InsightsActions.drill(context, stat),
                         child: const Text('Fix'),
@@ -409,28 +430,50 @@ class _GatheringListState extends State<GatheringList> {
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(26, 3, 4, 3),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              habitTitle(s),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-          SizedBox(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // Narrow: the name has a line of its own, as in [HabitRow].
+          final narrow =
+              c.maxWidth < MediaQuery.textScalerOf(context).scale(374);
+          final name = Text(
+            habitTitle(s),
+            maxLines: narrow ? null : 1,
+            overflow: narrow ? null : TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall,
+          );
+          final bar = SizedBox(
             width: 96,
             child: PlyComparisonBar(
               fraction: g.fraction,
               color: chartColor(context),
             ),
-          ),
-          SizedBox(
-            width: 150,
-            child: Text(g.text, textAlign: TextAlign.end, style: muted),
-          ),
-        ],
+          );
+          if (narrow) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                name,
+                Row(
+                  children: [
+                    bar,
+                    const SizedBox(width: Space.sm),
+                    Expanded(child: Text(g.text, style: muted)),
+                  ],
+                ),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: name),
+              bar,
+              SizedBox(
+                width: 150,
+                child: Text(g.text, textAlign: TextAlign.end, style: muted),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
