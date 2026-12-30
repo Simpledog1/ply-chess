@@ -87,14 +87,21 @@ class EvalBar extends StatelessWidget {
                     // Label sits at the end of the side that is ahead.
                     top: whiteAhead == whiteAtBottom ? null : 4,
                     bottom: whiteAhead == whiteAtBottom ? 4 : null,
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: whiteAhead ? black : white,
+                    // Shrunk when it is too wide: a cut score reads as
+                    // another score.
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: whiteAhead ? black : white,
+                          ),
+                        ),
                       ),
                     ),
                   ),
