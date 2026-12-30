@@ -23,11 +23,4 @@ void main() {
     expect(clearlyLower(5, 100, 34, 100), isTrue); // 5% vs 34%
     expect(clearlyLower(30, 100, 34, 100), isFalse);
   });
-
-  test('Wilson interval brackets the rate', () {
-    final (lo, hi) = wilson(10, 40);
-    expect(lo, lessThan(0.25));
-    expect(hi, greaterThan(0.25));
-    expect(wilson(0, 0), (0.0, 1.0));
-  });
 }

@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 
 import '../../analysis/eval.dart';
+import '../../theme/ply_theme.dart' show controlRadius;
 
 /// Vertical bar showing White's winning chances; White's share is drawn on
 /// the side of the board where White sits. The score sits at the end of the
@@ -50,13 +51,13 @@ class EvalBar extends StatelessWidget {
       child: Container(
         width: width,
         foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(controlRadius),
           border: Border.all(
             color: light ? const Color(0x66000000) : const Color(0x00000000),
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(controlRadius),
           child: LayoutBuilder(
             builder: (context, c) {
               final h = c.maxHeight;

@@ -473,7 +473,7 @@ class _ClassTable extends StatelessWidget {
             : 'Show ${_playerName(a.game, s)}\'s next ${c.label.toLowerCase()} '
                   'move',
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(panelRadius),
           onTap: n == 0 ? null : () => next(c, s),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),

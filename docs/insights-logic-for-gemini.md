@@ -14,7 +14,7 @@ Source files (all under `lib/`):
 | `analysis/review_runner.dart` | Runs Stockfish over every position of one game |
 | `analysis/review.dart` | Classifies each move (best, mistake, ...), tags, phases, accuracy |
 | `analysis/lessons.dart` | Turns errors into named learning points |
-| `analysis/stats.dart` | Fisher's exact test, Wilson interval, "clearly higher / lower" |
+| `analysis/stats.dart` | Fisher's exact test, "clearly higher / lower" |
 | `analysis/habits.dart` | The 13 habit detectors and their aggregation |
 | `analysis/habit_copy.dart` | Wording for habits (every number comes from the stats) |
 | `analysis/insights.dart` | The six weaknesses, per-game cache, the report |

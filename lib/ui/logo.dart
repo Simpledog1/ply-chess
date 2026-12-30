@@ -6,9 +6,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 /// (`test/make_icon_test.dart`).
 const kivBishop = 'assets/brand/kiv-bishop.svg';
 
-/// The bishop beside the name.
-const kivLockup = 'assets/brand/kiv-logo-horizontal.svg';
-
 class KivMark extends StatelessWidget {
   const KivMark({super.key, required this.size});
   final double size;

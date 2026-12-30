@@ -225,7 +225,7 @@ class _SectionBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: p.background,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(panelRadius),
       ),
       child: Text(
         title,
@@ -257,7 +257,7 @@ class _NumberField extends StatelessWidget {
       padding: const EdgeInsets.only(left: 10),
       decoration: BoxDecoration(
         color: p.background,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(panelRadius),
       ),
       child: Row(
         children: [
@@ -529,7 +529,7 @@ Future<void> showShareGame(BuildContext context) {
         padding: const EdgeInsets.fromLTRB(10, 8, 4, 4),
         decoration: BoxDecoration(
           color: p.raised,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(panelRadius),
         ),
         child: multiline
             ? Column(

@@ -598,7 +598,7 @@ class _ChessBoardState extends State<ChessBoard>
                   _dragPos = null;
                 }),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(controlRadius),
                   child: Stack(clipBehavior: Clip.none, children: children),
                 ),
               ),

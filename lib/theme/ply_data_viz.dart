@@ -541,7 +541,7 @@ class PlyShareBar extends StatelessWidget {
         if (s.value > 0) s,
     ];
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(controlRadius),
       child: Row(
         children: [
           for (final (i, s) in shown.indexed) ...[

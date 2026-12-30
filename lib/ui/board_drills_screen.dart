@@ -438,7 +438,7 @@ class _Grid extends StatelessWidget {
     final dark = colors?.dark ?? BoardColors.dark;
     final white = orientation == Side.white;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(controlRadius),
       child: Column(
         children: [
           for (var row = 0; row < 8; row++)

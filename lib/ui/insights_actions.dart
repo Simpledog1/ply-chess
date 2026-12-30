@@ -9,6 +9,7 @@ import '../training/recommender.dart' show weakThemes;
 import '../training/training_controller.dart';
 import '../training/weakness_themes.dart';
 import 'habit_drill_screen.dart';
+import 'import_export.dart' show snack;
 import 'services.dart';
 import 'training/training_screen.dart' as training show trainThemes;
 
@@ -18,9 +19,6 @@ const fixDrillPositions = 8;
 /// What the buttons of the Insights screen do: they open a drill or a trainer
 /// built from the player's own games.
 abstract final class InsightsActions {
-  static void _say(BuildContext context, String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
   /// The positions where [stat] fired, ready to drill.
   static List<HabitPosition> positions(
     Services s,
@@ -40,7 +38,7 @@ abstract final class InsightsActions {
       openHabitDrill(context, list);
       return;
     }
-    _say(
+    snack(
       context,
       deck.known > 0
           ? 'You know all of these. New ones come from your next games.'
@@ -77,7 +75,7 @@ abstract final class InsightsActions {
       for (final m in missed) (m.game, m.review.ply),
     ], limit: missed.length);
     if (list.isEmpty) {
-      _say(context, 'No missed tactic has a better move saved to drill.');
+      snack(context, 'No missed tactic has a better move saved to drill.');
       return;
     }
     // One picked by hand is opened whatever its schedule says.
@@ -119,7 +117,7 @@ abstract final class InsightsActions {
       case RemedyKind.quickFix:
         final t = s.training;
         if (!t.catalogue.loaded) {
-          _say(context, 'The puzzle library is still loading.');
+          snack(context, 'The puzzle library is still loading.');
           return;
         }
         final puzzles = quickFixPuzzles(
@@ -129,7 +127,7 @@ abstract final class InsightsActions {
           rating: quickFixRating(t.profile, s.store.games),
         );
         if (puzzles.isEmpty || !t.startQuickFix(puzzles)) {
-          _say(context, 'The puzzle library has nothing for this habit yet.');
+          snack(context, 'The puzzle library has nothing for this habit yet.');
           return;
         }
         s.openTraining();

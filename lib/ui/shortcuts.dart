@@ -338,7 +338,7 @@ class _Cap extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.raised,
         border: Border.all(color: p.edge),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(controlRadius),
       ),
       child: Text(
         label,

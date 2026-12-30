@@ -19,16 +19,6 @@ double higherRatePValue(int h1, int n1, int h0, int n0) {
   return p.clamp(0.0, 1.0);
 }
 
-/// Wilson score interval for [hits] out of [n] (95%), as (low, high).
-(double, double) wilson(int hits, int n, {double z = 1.96}) {
-  if (n == 0) return (0, 1);
-  final p = hits / n;
-  final d = 1 + z * z / n;
-  final c = (p + z * z / (2 * n)) / d;
-  final h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
-  return (math.max(0, c - h), math.min(1, c + h));
-}
-
 /// Whether a rate is clearly higher than a comparison rate: it must be at
 /// least [ratio] times as high and unlikely to be chance (p <= [alpha]).
 bool clearlyHigher(

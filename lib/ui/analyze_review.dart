@@ -375,14 +375,14 @@ class _WhatIfMove extends StatelessWidget {
         message: m == null ? 'Not rated yet' : m.cls.label,
         child: InkWell(
           key: current ? currentKey : null,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(panelRadius),
           onTap: () => a.goTo(index + 1),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
             decoration: current
                 ? BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(panelRadius),
                   )
                 : null,
             child: MoveText(

@@ -208,7 +208,7 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
                 child: DecoratedBox(
                   position: DecorationPosition.foreground,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(controlRadius),
                     border: Border.all(
                       color:
                           frameColor?.withValues(alpha: 0.85) ??

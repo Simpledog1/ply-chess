@@ -209,7 +209,7 @@ class _GameTile extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(panelRadius),
                 ),
                 child: Text(
                   res,

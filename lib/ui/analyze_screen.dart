@@ -555,7 +555,7 @@ class _Title extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.error,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(controlRadius),
     ),
     child: Text(
       title,
@@ -1287,7 +1287,7 @@ class _MoveList extends StatelessWidget {
         child: Tooltip(
           message: mr == null ? '' : mr.cls.label,
           child: InkWell(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(panelRadius),
             onTap: () => a.goToGame(i + 1),
             child: box,
           ),
