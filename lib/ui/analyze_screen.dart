@@ -305,7 +305,7 @@ class _BoardArea extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         const barW = 24.0, gap = 4.0;
-        final tab = players ? 46.0 : 0.0;
+        final tab = players ? _PlayerTab.heightFor(context) : 0.0;
         final double fit = math.max(
           160.0,
           math.min(
@@ -432,6 +432,20 @@ class _PlayerTab extends StatelessWidget {
   final Side side;
   final double height;
 
+  static const _picture = 38.0;
+
+  /// Rounded up, as the height of a line of text is.
+  static double _scaled(BuildContext context, double size) =>
+      MediaQuery.textScalerOf(context).scale(size).ceilToDouble();
+
+  /// The captured pieces' row grows with the text, for the points beside them.
+  static double _capturedHeight(BuildContext context) =>
+      math.max(17, _scaled(context, 17));
+
+  /// Room for the name above the captured pieces, whatever the text size.
+  static double heightFor(BuildContext context) =>
+      8 + math.max(_picture, _scaled(context, 21) + _capturedHeight(context));
+
   @override
   Widget build(BuildContext context) {
     final s = Services.of(context);
@@ -461,7 +475,7 @@ class _PlayerTab extends StatelessWidget {
       children: [
         PlayerAvatar(
           image: s.profiles?.avatarOf(profile),
-          size: height - 8,
+          size: _picture,
           highlight: me,
         ),
         const SizedBox(width: Space.sm),
@@ -502,7 +516,7 @@ class _PlayerTab extends StatelessWidget {
                 ],
               ),
               SizedBox(
-                height: 17,
+                height: _capturedHeight(context),
                 child: Row(
                   children: [
                     for (final e in edge.extra.entries)

@@ -12,6 +12,8 @@
 - Card titles and their buttons line up on Today and Insights, dates read the
   same everywhere (`29 Dec 2026`), and the square names in Know the board are
   easy to read.
+- With large text, the side menu keeps its labels whole and the player bars and
+  habit rows no longer overflow.
 - The licences page names the Stockfish file your version really ships.
 
 ### Added
