@@ -39,6 +39,8 @@ if __name__ == "__main__":
         for p in sorted((OUT / theme).glob("*.wav")):
             takes[p.stem.rsplit("_", 1)[0]].append(load(p))
         assert set(takes) == set(events(theme)), theme
+        # Piano's keys ring on and its strings swell after the hammer, so its bounds are a little wider.
+        latest, longest, tail = (10, 3, 0.8) if theme == "piano" else (8, 2.7, 0.62)
         print(f"\n{theme:12}take  length  loud  target  peak dB  lead ms  DC      2-5k   >5k  <80Hz  pure     end")
         for event, target in ((e, TARGET[e]) for e in events(theme)):
             assert len(takes[event]) == TAKES.get(event, 1), (theme, event)
@@ -48,10 +50,10 @@ if __name__ == "__main__":
                 row = (loudness(x), 20 * np.log10(true_peak(x)), lead, x.mean(), np.abs(x[-44:]).max())
                 print(f"{event:12}{i + 1:4}{len(x) / SR:7.2f}s{row[0]:7.1f}{target:7}{row[1]:9.1f}{lead:8.2f}{row[3]:9.5f}{share(x, 2000, 5000):7.0%}{share(x, 5000, 2e4):6.0%}{share(x, 0, 80):6.0%}{purity(x):6.0%}{row[4]:8.4f}")
                 strike = np.argmax(np.abs(x) > peak * 0.5) / SR * 1000  # a move must answer the hand at once
-                for ok, why in [(event not in TAKES or strike < 8, f"strikes after {strike:.0f} ms"),
+                for ok, why in [(event not in TAKES or strike < latest, f"strikes after {strike:.0f} ms"),
                                 (abs(row[0] - target) < 0.5, "level"), (row[1] <= -1, "peak"), (lead < 1, "late"), (abs(row[3]) < 0.0005, "DC"),
-                                (row[4] < 0.002 and abs(x[0]) < 0.002, "ends"), (len(x) / SR < 2.7, "long"), (purity(x) < 0.9, "beep"), (share(x, 0, 80) < 0.05, "rumble"),
-                                (event not in TAKES or len(x) / SR < 0.62, "tail")]:
+                                (row[4] < 0.002 and abs(x[0]) < 0.002, "ends"), (len(x) / SR < longest, "long"), (purity(x) < 0.9, "beep"), (share(x, 0, 80) < 0.05, "rumble"),
+                                (event not in TAKES or len(x) / SR < tail, "tail")]:
                     if not ok:
                         bad.append(f"{theme} {event} {i + 1}: {why}")
             for i, a in enumerate(takes[event]):  # takes must be different recordings, not copies

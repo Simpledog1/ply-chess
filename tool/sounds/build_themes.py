@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from dsp import CEILING, SR, band, bell, loudness, midi, onset, peak_pitch, pitch, read, speed, true_peak
+from dsp import CEILING, SR, band, bell, loudness, midi, onset, pitch, read, speed, true_peak
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = Path(os.environ.get("KIV_SOUND_SRC", Path(__file__).with_name("originals")))
@@ -73,41 +73,7 @@ def hit(file, at, length, semitones=0.0, low=80, high=7000, tau=None, hold=0.02,
     return level(shape(x, hold=hold if tau else None, tau=tau or 0, fade=fade))
 
 
-VCSL, VSCO = "vcsl/", "vsco/"
-PIANO = VCSL + "Chordophones/Zithers/Upright Piano, Knight/"
-# file, note names and how far they lie below the real pitch (octaves)
-KIT = {
-    "soft": (PIANO + "Sustains/", r"Player_vl1_rr1_(.*)\.wav", 1),
-    "firm": (PIANO + "Sustains/", r"Player_vl2_rr1_(.*)\.wav", 1),
-    "vibes": (VCSL + "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets/", r"Vibes_soft_(..)_", 1),
-    "glock": (VCSL + "Idiophones/Struck Idiophones/Glockenspiel/", r"glock_medium_(..)_", 1),
-    "harp": (VSCO + "Strings/Harp/", r"KSHarp_(..)_", 0),
-    "cello": (VSCO + "Strings/Cello Section/pizzT/", r"pizzT_(?!D4|F4|E3)(..)_v1_RR1", 1),  # those three have no clear pitch
-    "lyre": ("cithara/Samples/muted_finger/", r"cithara_(.*?)_muted_finger_rr(?P<take>\d)", 0),
-    "nail": ("cithara/Samples/muted_nail/", r"cithara_(.*?)_muted_nail_rr(?P<take>\d)", 0),
-}
-
-
-def note(kind, name, hold=None, tau=0.3, length=2.0, low=60, high=9000, take=1, near=None):
-    """A real recorded note. `near` asks for the recording of a neighbouring note, for another real take."""
-    folder, pattern, octaves = KIT[kind]
-    want = midi(name)
-    found = []
-    for file in LOGGED:
-        m = file.startswith(folder) and re.match(pattern, file[len(folder):])
-        if m and int(m.groupdict().get("take") or take) == take:
-            found.append((midi(m[1]) + 12 * octaves, file))
-    key, file = min(found, key=lambda k: abs(k[0] - (midi(near) if near else want)))
-    x = recording(file)
-    real = key
-    if kind not in ("lyre", "nail"):  # damped plucks are knocks with a hint of pitch, too short to measure closely
-        real, sure = (peak_pitch if kind == "glock" else pitch)(x, key)
-        assert sure > 0.6 and abs(real - key) < 0.45, f"{file}: {real - key:+.2f} {sure:.2f}"
-    assert abs(want - real) <= MOST + 0.2, f"{kind} {name}: {want - real:+.1f} semitones from {file}"
-    x = band(speed(x[:int((length + 0.6) * SR * 1.13)], want - real), low, high)
-    if kind in ("lyre", "nail"):  # from the string's snap, not the finger settling on it, which would feel like lag
-        x = x[max(0, onset(x, 0.6) - int(0.003 * SR)):]
-    return level(shape(x, hold=hold, tau=tau, length=length, fade=min(0.25, length * 0.3)))
+VCSL = "vcsl/"
 
 
 def mix(*layers):
@@ -117,11 +83,6 @@ def mix(*layers):
         i = int(at * SR)
         out[i:i + len(x)] += x * 10 ** (db / 20)
     return out
-
-
-def chord(kind, names, at=0.0, db=0.0, roll=0.012, **shape_of):
-    """Notes one after another, `roll` seconds apart, the way fingers land."""
-    return [(at + i * roll, db - 0.6 * (i % 2), note(kind, n, **shape_of)) for i, n in enumerate(names)]
 
 
 def master(x, event, high, dip):
@@ -146,89 +107,162 @@ def master(x, event, high, dip):
     return y * min(1, CEILING / true_peak(y))
 
 
-# ---- Piano: an upright with its wooden action ------------------------------------------------------------------
+# ---- Piano: one warm, felted upright ------------------------------------------------------------------------------
+# F major with an added ninth; check is the C7 that wants to go home to it. Every key is a whole key press: the hammer
+# and the string, then the damper falls and the recorded key release follows. Nothing else is laid under it.
 
-TAP = "freesound/556387_tap.wav"  # the wooden board tap kiv already ships for Board
+KNIGHT = VCSL + "Chordophones/Zithers/Upright Piano, Knight/"  # its files are named an octave below the real pitch
+EDGE = -6  # dB on the hammer's clack
 
 
-def knock(db_high=1800, semitones=0.0):
-    return hit(TAP, 0.02, 0.09, semitones, 90, db_high, tau=0.02, hold=0.012)
+def knight(folder, want, near=None):
+    """The recording of the real note nearest to `want`, or of `near`, and the note it was played on."""
+    found = [(midi(m[1]) + 12, file) for file in LOGGED if file.startswith(KNIGHT) and (m := re.match(folder + r"_rr1_(.*)\.wav", file[len(KNIGHT):]))]
+    at, file = min(found, key=lambda k: abs(k[0] - (midi(near) if near else want)))
+    assert abs(want - at) <= 1, f"{want} from {file}"  # never more than a semitone away
+    return at, file
+
+
+def press(name, layer, hold, tau, release=-12, edge=EDGE, near=None):
+    """One key held for `hold` seconds. Layer 1 is soft, layer 2 firm; `release` is the key's own noise against the note."""
+    want = midi(name)
+    at, file = knight(f"Sustains/Player_vl{layer}", want, near)
+    real, sure = pitch(recording(file), at)
+    assert sure > 0.6 and abs(real - at) < 0.45, file
+    x = speed(recording(file)[:int((hold + tau * 8 + 0.3) * SR)], want - real)
+    x = level(x[max(0, onset(x, 0.05) - int(0.0004 * SR)):])
+    n = int(0.03 * SR)
+    strike = np.zeros(len(x))
+    strike[:n] = 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n))
+    x = x + (10 ** (edge / 20) - 1) * strike * band(x, 900)
+    x *= np.exp(-np.maximum(np.arange(len(x)) / SR - hold, 0) / tau)
+    at, file = knight("Releases/Player_rel", want)
+    y = speed(recording(file), want - at)[:int(0.45 * SR)].copy()  # the string still rings in it, so it is tuned too
+    y = level(y)
+    k = int(0.002 * SR)
+    y[:k] *= np.linspace(0, 1, k)
+    y *= np.exp(-np.arange(len(y)) / SR / 0.13)
+    return mix((0, 0, x[:int((hold + tau * 7) * SR)]), (hold, release, y))
+
+
+def pedal_up():
+    """The sustain pedal let go."""
+    x = recording(KNIGHT + "Pedal/Off/Player_PedOff_002.wav")
+    x = x[max(0, onset(x, 0.3) - int(0.004 * SR)):][:int(0.35 * SR)].copy()
+    x[:80] *= np.linspace(0, 1, 80)
+    return level(band(x * np.exp(-np.arange(len(x)) / SR / 0.09), 70, 2500))
 
 
 def piano(event):
-    low = dict(hold=0.05, tau=0.045, length=0.45, high=8000)
-    ring = dict(hold=0.45, tau=0.28, length=1.9)
-    mid = dict(hold=0.22, tau=0.13, length=1.1)
-    if event == "move":  # one key, four hammers: F4 from four different recordings
-        return [mix((0, -5, knock(1700, s)), (0.001, 0, note(k, "F4", near=n, **low)))
-                for k, n, s in [("firm", "F4", 0), ("firm", "G4", -.4), ("soft", "F4", .3), ("firm", "D#4", -.2)]]
+    def one(name, layer=1):
+        return mix((0, 0, press(name, layer, .16, .06)))
+
+    def taken(low, high):  # a firm low key with a soft fifth over it
+        return mix((0, 0, press(low, 2, .13, .055, edge=-2)), (.003, -6, press(high, 1, .12, .05)))
+
+    def step(a, b, gap):
+        return mix((0, 0, press(a, 1, .12, .05)), (gap, 0, press(b, 1, .15, .055)))
+
+    if event == "move":
+        return [one("A3"), one("G3"), one("C4"), one("A3", 2)]
     if event == "capture":
-        return [mix((0, -2, knock(2200, s)), (0.001, 0, note(k, "F3", near=n, **low)), (0.004, -3, note(k, "C4", near=m, **low)))
-                for k, n, m, s in [("firm", "F3", "C#4", -1), ("soft", "G3", "B3", -.6), ("firm", "D#3", "B3", -1.4)]]
-    if event == "castle":
-        return [mix((0, -5, knock()), (0, 0, note(a, "F4", near=n, **low)), (gap, -6, knock(1700, -.8)), (gap, -1, note(b, "C4", **low)))
-                for a, b, n, gap in [("soft", "firm", "F4", .125), ("firm", "soft", "G4", .115)]]
-    if event == "promote":
-        return [mix((0, -5, knock()), *chord("soft", ["F4", "A4", "C5"], .02, 0, .075, **mid), (.25, 1, note("firm", "F5", **mid)))]
-    if event == "check":  # open and unresolved: it asks for an answer
-        return [mix((0, -5, knock()), *chord("firm", ["C4", "A#4", "E5"], 0, 0, .008, hold=.2, tau=.14, length=1.0))]
-    if event == "mate":
-        return [mix((0, 0, knock(2200, -1.5)), *chord("firm", ["D3", "A#3", "F4"], 0, 0, .012, **mid), *chord("firm", ["F3", "C4", "A4", "C5", "F5"], .30, 1, .018, **ring))]
-    if event == "draw":  # the same open chord twice: neither side moves on
-        return [mix(*chord("soft", ["F3", "C4", "G4"], 0, 0, .014, **mid), *chord("soft", ["F3", "C4", "G4"], .36, -3, .018, **(ring | dict(hold=.3))))]
-    if event == "correct":
-        return [mix((0, 0, note("soft", "C5", **mid)), (.085, 1, note("soft", "F5", **mid)))]
-    if event == "wrong":  # two low damped keys, a step down
-        d = dict(hold=.07, tau=.055, length=.5, high=2600)
-        return [mix((0, 0, note("soft", "D4", **d)), (.13, 0, note("soft", "C4", **d)), (.13, -9, knock(1200, -1)))]
+        return [taken("F3", "C4"), taken("D3", "A3"), taken("G3", "D4")]
+    if event == "castle":  # the king settles, the rook answers
+        return [step("F3", "C4", .15), step("F3", "A3", .14)]
+    # The cues are played like the moves: short felted keys, one gesture each, no rolled chords and no tunes.
+    def key(name, at=0.0, db=0.0, layer=1, hold=.14, tau=.06, edge=EDGE):
+        return (at, db, press(name, layer, hold, tau, edge=edge))
+
+    if event == "promote":  # a key, and the same key an octave up
+        return [mix(key("F3", 0, -1, 2), key("F4", .12, 0, 1, .2, .08, edge=0))]
+    if event == "check":  # two firm keys at once, close enough to rub
+        return [mix(key("G3", 0, 0, 2, .2, .08, edge=0), key("A3", .004, -1, 2, .2, .08, edge=0))]
+    if event == "mate":  # the lowest keys, held until they die away
+        return [mix(key("F3", 0, 0, 2, .7, .16, edge=-2), key("C3", .012, 0, 2, .7, .16, edge=-3), (.78, -10, pedal_up()))]
+    if event == "draw":  # the same key twice
+        return [mix(key("C4"), key("C4", .26))]
+    if event == "correct":  # quick and up
+        return [mix(key("C4", 0, -3, 1, .07, .04), key("F4", .09, 0, 1, .16, .07, edge=-2))]
+    if event == "wrong":  # a low key twice, half muted
+        return [mix(key("G3", 0, 0, 1, .06, .04, -9), key("F3", .15, 0, 1, .08, .045, -9))]
     if event == "hint":
-        return [mix((0, 0, note("soft", "C6", hold=.14, tau=.12, length=.8, high=6000)))]
-    if event == "solved":
-        return [mix((0, -3, note("soft", "F3", **ring)), *chord("soft", ["A4", "C5", "F5"], .03, 0, .085, **(ring | dict(hold=.32))))]
-    return [mix(*chord("firm", ["A#3", "F4", "D5"], 0, 0, .02, **mid), *chord("firm", ["C4", "G4", "E5"], .30, 0, .02, **mid),
-                *chord("firm", ["F3", "C4", "A4", "F5"], .62, 1, .03, **(ring | dict(hold=.6, tau=.3, length=1.9))), (.80, -2, note("soft", "A5", **ring)))]
+        return [mix(key("C5", 0, 0, 1, .1, .05))]
+    if event == "solved":  # two quick keys onto a held pair
+        return [mix(key("F3", 0, -3, 1, .07, .04), key("C4", .09, -2, 1, .07, .04), key("F4", .18, 0, 1, .32, .11, edge=-3), key("A4", .183, -3, 1, .32, .11))]
+    return [mix(key("F3", 0, -3, 1, .07, .04), key("C4", .09, -2, 1, .07, .04), key("F4", .18, -1, 1, .14, .06),
+                key("F3", .56, 0, 2, .7, .16, edge=-2), key("C4", .566, -3, 1, .7, .16), key("A4", .572, -4, 1, .7, .16), (1.34, -11, pedal_up()))]
 
 
-# ---- Strings: muted lyre, harp and plucked cellos ---------------------------------------------------------------
+def warm(x, event, high, dip):
+    """The master of Piano: low-mids up, clack down, a longer fade, and no rounding of peaks."""
+    x = bell(bell(band(x, 60, high), 280, 2), 2600, dip)
+    x = x[max(0, onset(x, 0.02) - int(0.0004 * SR)):]
+    heard = np.abs(x) > np.abs(x).max() * 0.0012
+    x = x[:len(x) - int(np.argmax(heard[::-1]))].copy()
+    k = min(len(x) // 3, int(0.06 * SR))
+    fade = 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, k))
+    x[:16] *= np.linspace(0, 1, 16)
+    x[-k:] *= fade
+    x -= x.mean() * np.concatenate([np.linspace(0, 1, 40), np.ones(len(x) - 40 - k), fade])
+    x *= 10 ** ((TARGET[event] - loudness(x)) / 20)
+    return x * min(1, CEILING / true_peak(x))
 
 
-def strings(event):
-    damp = dict(hold=.06, tau=.05, length=.5, high=6500)
-    ring = dict(hold=.4, tau=.3, length=1.9)
-    mid = dict(hold=.2, tau=.14, length=1.0)
+# ---- Marble: polished marble set down on marble, and nothing else ---------------------------------------------------
+# What says "marble" is one very sharp contact, a faint cool ring between 500 and 2000 Hz and a tiny second touch: no thud
+# under it and no hiss over it. The cues are not music either: rhythm, and how bright or dull the contact is, tell them apart.
 
-    def pluck(name, take):  # the nail's snap on top of the finger's tone, both real plucks of that string
-        return mix((0, -6, note("lyre", name, take=take, **damp)), (0, 0, note("nail", name, take=take, low=200, **damp)))
+PIECE = "freesound/593486_preview.mp3"
+STRIKES = [3.081, 2.161, .911, .189, 3.923, 5.266, 6.535, 10.256]  # where its hits are; 5 and 7 are the brightest
 
-    if event == "move":  # one lyre string, four real plucks
-        return [mix((0, 0, pluck("E4", t))) for t in (1, 2, 3, 4)]
-    if event == "capture":
-        return [mix((0, 0, note("nail", "B4", take=t, **damp)), (.006, 1, note("cello", "E3", near=n, hold=.06, tau=.05, length=.5))) for t, n in [(1, "E3"), (2, "D3"), (3, "F3")]]
+
+def marble(event):
+    def strike(i, s=0.0, drop=9, ring=.08, low=480, high=2100, length=.16):
+        """One contact as recorded; what follows, the marble's own bounce included, sinks to a ring `drop` dB below it."""
+        x = recording(PIECE)[int((STRIKES[i] - .03) * SR):int((STRIKES[i] + length + .03) * SR)]
+        x = band(speed(x, s), low, high, order=3)
+        x = x[max(0, onset(x, .3) - 30):][:int(length * SR)]
+        after = (np.arange(len(x)) / SR - .004).clip(0)
+        x = x * 10 ** (-drop * (1 - np.exp(-after / .005)) / 20) * np.exp(-after / ring)
+        x = band(np.tanh(2.2 * x / np.abs(x).max()), low / 2)  # the very tip rounded here, so that the master need not
+        return level(shape(x, fade=.03))
+
+    def bright(i, s=2.0, **how):  # the hard polished edge
+        return strike(i, s, **{"low": 800, "high": 3000, "ring": .1, **how})
+
+    def dull(i, s=-1.0, **how):  # the heavy underside
+        return strike(i, s, **{"low": 300, "high": 1100, **how})
+
+    if event == "move":
+        return [mix((0, 0, strike(i, s))) for i, s in [(0, .3), (1, .6), (2, -1.2), (3, 0)]]
+    if event == "capture":  # marble knocks marble, and lands
+        return [mix((0, -2, strike(i, 1)), (.016, 0, strike(j, -1.5, 7, .08))) for i, j in [(5, 0), (7, 2), (6, 1)]]
     if event == "castle":
-        return [mix((0, 0, pluck("E4", t)), (g, 0, pluck("B4", t))) for t, g in [(1, .12), (3, .11)]]
-    if event == "promote":
-        return [mix((0, -3, pluck("E4", 2)), *chord("harp", ["E4", "B4", "E5", "G#5"], .03, 0, .06, **mid))]
-    if event == "check":  # a firm double pluck
-        return [mix((0, 0, note("cello", "B2", hold=.12, tau=.08, length=.7)), (0, 0, note("harp", "B4", hold=.06, tau=.05, length=.4)),
-                    (.10, 1, note("harp", "F#5", **mid)), (.10, 0, note("harp", "B4", near="A4", **mid)))]
-    if event == "mate":  # a full strum over the lowest cello string
-        return [mix((0, 2, note("cello", "E2", hold=.6, tau=.3, length=1.7)), *chord("harp", ["E3", "B3", "E4", "G#4", "B4", "E5"], .02, 0, .042, **ring))]
-    if event == "draw":
-        return [mix(*chord("harp", ["B3", "F#4"], 0, 0, .02, **mid), *chord("harp", ["B3", "F#4"], .32, -3, .02, **mid))]
-    if event == "correct":
-        return [mix((0, 0, note("harp", "B4", **mid)), (.08, 1, note("harp", "E5", **mid)))]
-    if event == "wrong":
-        d = dict(hold=.09, tau=.06, length=.5)
-        return [mix((0, 0, note("cello", "C#3", **d)), (.13, 0, note("cello", "A2", **d)))]
-    if event == "hint":
-        return [mix((0, 0, note("harp", "B5", hold=.12, tau=.12, length=.7)))]
-    if event == "solved":
-        return [mix(*chord("harp", ["E4", "F#4", "G#4", "B4", "E5"], 0, 0, .055, **ring))]
-    return [mix((0, 0, note("cello", "A2", hold=.3, tau=.12, length=.9)), *chord("harp", ["A3", "E4", "C#5"], .01, 0, .04, **mid),
-                (.42, 1, note("cello", "E2", hold=.8, tau=.35, length=2.0)), *chord("harp", ["E3", "B3", "E4", "G#4", "B4", "E5", "G#5"], .44, 0, .055, **(ring | dict(hold=.7, length=2.2))))]
+        return [mix((0, -1, strike(i, -.5)), (g, 0, strike(j, .5))) for i, j, g in [(0, 1, .105), (2, 0, .095)]]
+    if event == "promote":  # a full landing that rings on, with its second touch
+        return [mix((0, 0, strike(0, 1, 7, .12, high=2400, length=.3)), (.034, -6, bright(5, 1)), (.13, -3, bright(7, 2, length=.25)))]
+    if event == "check":  # one bright, hard contact
+        return [mix((0, 0, bright(7, 2, drop=7, high=2500, length=.25)), (.038, -7, bright(5, 0, high=2500, length=.25)))]
+    if event == "mate":  # the king goes over: a knock, then it lands and settles, each touch sooner and softer
+        return [mix((0, -3, bright(6, 1)), (.02, 0, dull(0, -2, drop=6, ring=.12, high=1600, length=.3)), (.24, -1, strike(2, -2, 7, .1)),
+                    (.37, -6, strike(1, -1)), (.45, -10, strike(3, 0)), (.50, -14, strike(0, 1)))]
+    if event == "draw":  # two equal touches
+        return [mix((0, 0, strike(0, -1, 8, .1)), (.24, 0, strike(2, -1, 8, .1)))]
+    if event == "correct":  # quick and up
+        return [mix((0, -3, strike(1, 0)), (.085, 0, bright(5, 2)))]
+    if event == "wrong":  # slower and down
+        return [mix((0, 0, strike(2, -.5, 14, .04, 350, 1300)), (.14, 0, dull(0, -2, drop=14, ring=.04, high=900)))]
+    if event == "hint":  # a fingertip
+        return [mix((0, 0, bright(7, 1, drop=8)))]
+    if event == "solved":  # three, climbing
+        return [mix((0, -3, strike(0, -2)), (.095, -2, strike(1, 1)), (.19, 0, bright(5, 2, drop=7, length=.25)), (.228, -7, bright(7, 2, length=.25)))]
+    # Cycle complete: the three of solved, then the last piece of the set, put down firmly.
+    return [mix((0, -3, strike(0, -2)), (.095, -3, strike(1, 1)), (.19, -2, bright(5, 2)), (.285, -2, bright(7, 2)),
+                (.56, 0, dull(0, -2, drop=6, ring=.12, high=1600, length=.3)), (.576, -2, bright(5, 0, drop=7, length=.3)), (.615, -8, bright(7, 1, length=.25)))]
 
 
-# ---- Stone: Yunzi go stones on a wooden board, a dropped stone, vibraphone -------------------------------------
+# ---- Stone: Yunzi go stones on a wooden board, and a dropped stone --------------------------------------------------
+# No notes: as in Marble, rhythm and how bright or dull a stone lands tell the cues apart.
 
 GO, BOARD, STONE = "freesound/840425_preview.mp3", "freesound/588317_preview.mp3", "freesound/369981.wav"
 
@@ -243,42 +277,43 @@ def stone(event):
     def thud(i, s=0.0):  # only the body of the stone, not the wind around it
         return hit(STONE, [4.594, 13.163, 18.808, 24.512][i], .13, s, 130, 1600, tau=.03, hold=.03)
 
-    def struck(name, at, db=0.0, i=1, **shape_of):  # the bar alone is nearly a pure tone: a pebble lands with it
-        return [(at, db, note("vibes", name, **shape_of)), (at, db - 3, small(i))]
+    def click(i, s=1.0):  # the stone's hard edge
+        return hit(GO, [5.340, 9.240, 14.201, 18.430, 12.717, 23.310][i], .12, s, 500, 2600, tau=.03, hold=.03)
 
-    ring = dict(hold=.5, tau=.3, length=1.9)
-    mid = dict(hold=.2, tau=.15, length=1.0)
+    def firm(b, t, at=0.0, db=0.0, s=-1.0):  # pressed down: the board and the stone's whole body
+        return [(at, db, big(b, s)), (at, db - 3, thud(t, s))]
+
     if event == "move":
         return [mix((0, 0, small(i)), (.001, -4, thud(t, s))) for i, t, s in [(0, 2, 0), (1, 1, .6), (2, 2, -.7), (3, 1, 0)]]
     if event == "capture":  # stone against stone, then the board
         return [mix((0, -3, small(i, 1)), (.022, 0, big(b, -1)), (.022, -2, thud(t, -1))) for i, b, t in [(4, 0, 1), (5, 2, 3), (1, 4, 0)]]
     if event == "castle":
         return [mix((0, 0, small(i)), (0, -4, thud(2)), (g, -1, small(j, -1)), (g, -4, thud(1, -.5))) for i, j, g in [(0, 2, .13), (3, 4, .12)]]
-    if event == "promote":
-        return [mix((0, 0, small(2)), *struck("C5", .10, -1, 0, **mid), *struck("G5", .185, -1, 3, **mid), *struck("C6", .27, 0, 1, **mid))]
-    if event == "check":
-        return [mix((0, -1, big(1)), (0, -5, thud(3)), *chord("vibes", ["D5", "G5"], .01, 0, .006, hold=.22, tau=.14, length=1.0))]
-    if event == "mate":  # a heavy stone set down, and the slab answers
-        return [mix((0, 1, big(2, -2)), (.002, 2, thud(0, -2)), *chord("vibes", ["A3", "E4", "A4", "C5"], .03, 0, .02, **ring), (.26, -5, big(3, -1.5)))]
-    if event == "draw":
-        return [mix((0, -3, small(0)), *chord("vibes", ["G4", "D5"], .0, 0, .01, **mid), (.34, -6, small(3)), *chord("vibes", ["G4", "D5"], .34, -3, .01, **mid))]
-    if event == "correct":
-        return [mix(*struck("E5", 0, 0, 0, **mid), *struck("A5", .09, 1, 3, **mid))]
-    if event == "wrong":
-        d = dict(hold=.08, tau=.06, length=.5)
-        return [mix((0, -5, thud(1)), (0, 0, note("vibes", "D4", **d)), (.13, -5, thud(2, -1)), (.13, 0, note("vibes", "C4", **d)))]
-    if event == "hint":
-        return [mix(*struck("E6", 0, 0, 4, hold=.14, tau=.12, length=.8))]
-    if event == "solved":
-        return [mix(*struck("C5", 0, 0, 0, **ring), *struck("E5", .09, -1, 3, **ring), *struck("B5", .18, -1, 2, **ring), *struck("C6", .27, 0, 1, **ring))]
-    return [mix((0, -3, big(0)), *chord("vibes", ["F4", "A4", "E5"], .0, 0, .03, **mid), (.40, -3, big(2, -1)),
-                *chord("vibes", ["C4", "G4", "B4", "E5", "G5", "C6"], .40, 0, .07, **(ring | dict(hold=.8, length=2.2))))]
+    if event == "promote":  # set down firmly, then the new piece clicks into place
+        return [mix(*firm(3, 2, s=.5), (.115, -1, click(1, 2)), (.15, -7, click(3, 1)))]
+    if event == "check":  # one hard, bright stone
+        return [mix((0, 0, click(4, 2)), (.002, -2, big(1, 1)), (.04, -7, click(2, 1)))]
+    if event == "mate":  # a heavy stone goes over, and settles
+        return [mix(*firm(2, 0, 0, 1, -2), (.20, -2, big(3, -1.5)), (.33, -6, small(0, -1)), (.42, -10, small(2)), (.48, -14, small(3, 1)))]
+    if event == "draw":  # the same stone twice
+        return [mix((0, 0, small(0, -1)), (0, -4, thud(2)), (.24, 0, small(3, -1)), (.24, -4, thud(1)))]
+    if event == "correct":  # quick and up
+        return [mix((0, -3, small(1, -1)), (.085, 0, click(4, 2)))]
+    if event == "wrong":  # slower and down, on the dull side of the stone
+        return [mix((0, 0, thud(1)), (.14, 0, thud(2, -2)))]
+    if event == "hint":  # a fingertip
+        return [mix((0, 0, click(3, 1)))]
+    if event == "solved":  # three, climbing
+        return [mix((0, -3, small(0, -2)), (0, -6, thud(2, -1)), (.095, -2, small(3, .5)), (.19, 0, click(4, 2)), (.225, -8, click(1, 2)))]
+    # Cycle complete: climbing once more, then the last stone is pressed down.
+    return [mix((0, -3, small(0, -2)), (.095, -3, small(3)), (.19, -2, click(1, 1)), (.285, -2, click(4, 2)), *firm(2, 0, .56, 1, -2), (.60, -6, click(2, 1)))]
 
 
-# ---- Clockwork: typewriter, clock, winding spring, desk bell -----------------------------------------------------
+# ---- Clockwork: typewriter, clock, winding spring, camera shutter ------------------------------------------------
+# The machine only: no bells and no notes.
 
 KEYS, WIND, CLOCK = "freesound/204465.wav", "freesound/336608.wav", "freesound/81973.wav"
-SHUTTER, DESK, CHIME = "freesound/151792.wav", "freesound/221515.wav", "freesound/42137.wav"
+SHUTTER = "freesound/151792.wav"
 
 
 def clockwork(event):
@@ -286,74 +321,84 @@ def clockwork(event):
         return hit(KEYS, [.490, 1.063, 1.285, 2.376, 2.661, 3.105, 3.905, 4.547][i], .1, s, 110, high, tau=.022, hold=.022)
 
     def ratchet(i, s=0.0):
-        return hit(WIND, [2.629, 3.757, 3.884, 4.057, 4.311, .408][i], .03, s, 200, 4200, fade=.012)
+        return hit(WIND, [2.629, 3.757, 3.884, 4.057, 4.311, .408][i], .03, s, 200, 2800, fade=.012)
 
     def tick(i):
         return hit(CLOCK, [.979, 1.334, 1.809, 2.165][i], .06, 0, 300, 4200, tau=.012, hold=.022)
 
-    def bellhop(length, tau, s=-.49):  # tuned from 49 cents above A7 to A7
-        return hit(DESK, .265, length, s, 300, 5200, tau=tau, hold=.12, fade=.15)
+    def shut(i, s=-2.0, high=2600):
+        return hit(SHUTTER, [.374, .482][i], .06, s, 120, high, tau=.02, hold=.02)
 
-    def chime(length, tau):  # from after the strike: the recording clips in its first tenth of a second
-        return hit(CHIME, .16, length, 0, 300, 5000, tau=tau, hold=.25, fade=.3)
+    def click(i, s=1.0):  # a key with its hard edge left on
+        return key(i, s, 4200)
 
-    ring = dict(hold=.4, tau=.28, length=1.7, high=7000)
-    mid = dict(hold=.18, tau=.14, length=.9, high=7000)
+    def wind(n, at, step, db):  # the spring, a tooth at a time, getting louder
+        return [(at + k * step, db + k, ratchet(k % 5)) for k in range(n)]
+
     if event == "move":
         return [mix((0, 0, key(i))) for i in (0, 2, 3, 6)]
     if event == "capture":  # two parts of the machine meet
-        return [mix((0, 0, key(i, -1.8)), (.030, -3, hit(SHUTTER, at, .06, -2, 120, 2600, tau=.02, hold=.02)), (.030, -3, key(j, -2, 2200))) for i, at, j in [(1, .374, 4), (4, .482, 5), (7, .374, 0)]]
+        return [mix((0, 0, key(i, -1.8)), (.030, -3, shut(n)), (.030, -3, key(j, -2, 2200))) for i, n, j in [(1, 0, 4), (4, 1, 5), (7, 0, 0)]]
     if event == "castle":
         return [mix((0, 0, key(i)), (g, -1, key(j, -1.6))) for i, j, g in [(0, 5, .125), (3, 7, .115)]]
-    if event == "promote":
-        return [mix(*[(i * .045, -6 + i, ratchet(i)) for i in range(4)], *chord("glock", ["A5", "D6", "F#6"], .16, 0, .07, **mid))]
-    if event == "check":  # the desk bell
-        return [mix((0, -2, key(2)), (.012, -7, bellhop(.8, .12)), *chord("glock", ["A5", "A6"], .012, 0, .004, hold=.14, tau=.12, length=.9, high=4500))]
-    if event == "mate":  # the clock strikes and the spring runs down
-        return [mix((0, 1, key(1, -2)), (.02, 0, chime(1.7, .32)), (.02, -4, note("glock", "D6", **ring)), *[(t, -8 - i, ratchet(i % 5, -i * .3)) for i, t in enumerate((.30, .40, .52, .67, .86))])]
+    if event == "promote":  # wound up, and it catches
+        return [mix(*wind(4, 0, .045, -11), (.19, 0, click(2)), (.19, -3, shut(0, -1)))]
+    if event == "check":  # key and shutter snap together
+        return [mix((0, 0, click(3, 2)), (0, -2, shut(1, 1, 3600)), (.045, -5, click(6, 2)))]
+    if event == "mate":  # the last stroke, and the spring runs down
+        return [mix((0, 1, key(1, -2)), (0, 0, shut(0, -2)), (.03, -2, key(4, -2, 2200)), *[(t, -5 - 1.5 * i, ratchet(i % 5, -i * .3)) for i, t in enumerate((.20, .28, .38, .50, .65, .84))])]
     if event == "draw":  # tick, tock, and nobody wins
-        return [mix(*[(i * .24, 0 if i % 2 == 0 else -1, tick(i)) for i in range(4)], (0, -5, note("glock", "A5", **mid)), (.48, -7, note("glock", "A5", **mid)))]
-    if event == "correct":
-        return [mix((0, -4, ratchet(3)), (0, 0, note("glock", "A5", **mid)), (.085, 1, note("glock", "D6", **mid)))]
+        return [mix(*[(i * .24, 0 if i % 2 == 0 else -1, tick(i)) for i in range(4)])]
+    if event == "correct":  # quick and up
+        return [mix((0, -4, key(0, -1)), (.085, 0, click(3, 2)))]
     if event == "wrong":
         return [mix((0, 0, key(3, -2, 1500)), (.13, 0, key(6, -2, 1100)))]
-    if event == "hint":
-        return [mix((0, -6, ratchet(1)), (.004, 0, note("glock", "A6", near="G6", hold=.12, tau=.12, length=.7, high=6000)))]
-    if event == "solved":
-        return [mix((0, -4, key(5)), *chord("glock", ["D6", "F#6", "A6"], .03, 0, .085, **ring), (.285, 0, note("glock", "D7", **ring)))]
-    return [mix(*[(i * .05, -8 + i, ratchet(i % 5)) for i in range(6)], *chord("glock", ["G5", "B5", "D6"], .32, 0, .06, **mid),
-                *chord("glock", ["A5", "D6", "F#6", "A6", "D7"], .68, 0, .075, **ring), (1.06, -5, bellhop(1.0, .2)))]
+    if event == "hint":  # one tick
+        return [mix((0, 0, tick(0)))]
+    if event == "solved":  # three, climbing
+        return [mix((0, -3, key(0, -2, 2600)), (.095, -2, key(2, 0)), (.19, 0, click(3, 2)), (.19, -6, shut(1, 1, 3600)))]
+    # Cycle complete: wound up all the way, then the carriage goes home.
+    return [mix(*wind(8, 0, .055, -19), (.50, 0, key(1, -2)), (.50, 0, shut(0, -2)), (.53, -2, key(4, -2, 2200)), (.60, -5, click(3, 1)))]
 
 
 # ---- Board: its cues only ----------------------------------------------------------------------------------------
+
+TAP = "freesound/556387_tap.wav"  # the wooden board tap kiv already ships for Board
+
+
+def knock(db_high=1800, semitones=0.0):
+    return hit(TAP, 0.02, 0.09, semitones, 90, db_high, tau=0.02, hold=0.012)
+
 
 CUES = ("draw", "correct", "wrong", "hint", "solved", "cycle")  # its piece sounds come from lib/audio/synth.dart
 
 
 def board(event):
-    """Plucked cello and harp in D major, each landing with the wooden tap the pieces make."""
-    ring = dict(hold=.38, tau=.26, length=1.7, high=6000)
-    mid = dict(hold=.16, tau=.12, length=.9, high=6000)
-    low = dict(hold=.14, tau=.10, length=.8, high=3000)
-    if event == "draw":  # the same open fifth twice: neither up nor down
-        return [mix(*[l for at, db, s in ((0, 0, 0), (.30, -2, -.4)) for l in (
-            (at, db - 7, knock(1700, s)), (at, db, note("cello", "D3", **low)), (at + .004, db - 1, note("harp", "A4", **mid)))])]
-    if event == "correct":
-        return [mix((0, -5, knock(2000)), (0, 0, note("harp", "D5", **mid)), (.08, -9, knock(2200, 1)), (.08, 1, note("harp", "A5", **mid)))]
-    if event == "wrong":  # two muted plucks, falling: clear without scolding
-        d = dict(hold=.07, tau=.05, length=.45, high=1800)
-        return [mix((0, -4, knock(1300, -1)), (0, 0, note("harp", "E4", **d)), (.13, -4, knock(1000, -2)), (.13, 0, note("harp", "C#4", **d)))]
-    if event == "hint":
-        return [mix((0, -8, knock(1800, 1)), (0, 0, note("harp", "A5", hold=.12, tau=.11, length=.7, high=5000)))]
-    if event == "solved":
-        return [mix((0, -5, knock(2000)), (0, -3, note("cello", "D3", **(low | dict(hold=.3, tau=.2, length=1.3)))),
-                    *chord("harp", ["D5", "F#5", "A5"], 0, 0, .08, **mid), (.24, 1, note("harp", "D6", **ring)))]
-    return [mix((0, -4, knock(2000)), (0, 0, note("cello", "G2", **(low | dict(hold=.3)))), *chord("harp", ["G4", "B4", "D5"], .01, 0, .05, **mid),
-                (.44, -3, knock(1800, -1)), (.44, 1, note("cello", "D3", hold=.7, tau=.3, length=1.9, high=3500)),
-                *chord("harp", ["D4", "A4", "D5", "F#5", "A5", "D6"], .46, 0, .065, **(ring | dict(hold=.6, length=2.0))))]
+    """The wooden tap the pieces are made of, and nothing else: rhythm, and how bright or dull the wood is struck."""
+    def plain(s=0.0):
+        return knock(2400, s)
+
+    def bright(s=2.0):
+        return hit(TAP, .02, .09, s, 600, 5000, tau=.025, hold=.014)
+
+    def dull(s=-1.5, high=900):
+        return hit(TAP, .02, .1, s, 80, high, tau=.03, hold=.02)
+
+    if event == "draw":  # the same tap twice
+        return [mix((0, 0, plain(-1)), (0, -3, dull(-1)), (.24, 0, plain(-1.2)), (.24, -3, dull(-1)))]
+    if event == "correct":  # quick and up
+        return [mix((0, -3, plain(-1)), (.085, 0, bright()))]
+    if event == "wrong":  # slower and down
+        return [mix((0, 0, dull(-.5, 1200)), (.14, 0, dull(-2, 800)))]
+    if event == "hint":  # a fingertip
+        return [mix((0, 0, bright(1)))]
+    if event == "solved":  # three, climbing
+        return [mix((0, -3, plain(-2)), (0, -5, dull(-2)), (.095, -2, plain(0)), (.19, 0, bright()))]
+    # Cycle complete: climbing once more, then one firm piece.
+    return [mix((0, -3, plain(-2)), (.095, -3, plain(0)), (.19, -2, bright(1)), (.285, -2, bright(2)), (.56, 1, dull(-2, 1100)), (.56, -1, plain(-1)), (.595, -8, bright(0)))]
 
 
-THEMES = {"board": (board, 7000, -2), "piano": (piano, 9000, -1), "strings": (strings, 9000, -2), "stone": (stone, 7500, -3), "clockwork": (clockwork, 6500, -5)}
+THEMES = {"board": (board, 7000, -2), "piano": (piano, 3800, -3), "marble": (marble, 7000, -2), "stone": (stone, 7500, -3), "clockwork": (clockwork, 6500, -5)}
 
 
 def events(theme):
@@ -380,7 +425,7 @@ if __name__ == "__main__":
         for event in events(theme):
             now = f"{theme}/{event}"
             for i, x in enumerate(make(event)):
-                save(folder / f"{event}_{i + 1}.wav", master(x, event, high, dip))
+                save(folder / f"{event}_{i + 1}.wav", (warm if theme == "piano" else master)(x, event, high, dip))
     if len(sys.argv) == 1:
         (ROOT / "build").mkdir(exist_ok=True)
         (ROOT / "build" / "sound-used.txt").write_text("\n".join(f"{f}\t{' '.join(sorted(e))}" for f, e in sorted(used.items())), encoding="utf8")

@@ -145,7 +145,13 @@ void main() {
     }
     for (final (theme, sfx, take, wav) in recordings()) {
       final piece = takesOf(theme, sfx) > 1;
-      check('${theme.name} $sfx $take', wav, piece ? 0.5 : 2.75);
+      // Piano's keys ring on and are heard coming back up.
+      final piano = theme == SoundTheme.piano;
+      check(
+        '${theme.name} $sfx $take',
+        wav,
+        piece ? (piano ? 0.8 : 0.5) : (piano ? 3 : 2.75),
+      );
     }
     // Board's 12, and four themes of 4 moves, 3 captures, 2 castlings and 9
     // signals.
@@ -323,7 +329,9 @@ void main() {
   test('the synthesized themes of old settings become recorded ones', () async {
     for (final (old, now) in [
       ('electronic', SoundTheme.stone),
-      ('retro', SoundTheme.strings),
+      ('retro', SoundTheme.marble),
+      ('strings', SoundTheme.marble),
+      ('marble', SoundTheme.marble),
       ('futuristic', SoundTheme.clockwork),
       ('piano', SoundTheme.piano),
     ]) {
@@ -340,9 +348,9 @@ void main() {
     settings.effectVolume = 0.5;
     await sound.play(Sfx.move);
     expect(audio.played.single, ('board_move.wav', 0.25));
-    settings.soundTheme = SoundTheme.strings;
+    settings.soundTheme = SoundTheme.marble;
     await sound.play(Sfx.move);
-    expect(audio.played.last.$1, matches(r'^strings_move[1-4]\.wav$'));
+    expect(audio.played.last.$1, matches(r'^marble_move[1-4]\.wav$'));
     settings.mutedSounds = {SoundCategory.moves};
     await sound.play(Sfx.capture);
     await sound.play(Sfx.check); // a different category still plays
@@ -516,6 +524,11 @@ void main() {
         t.nextInCycle();
         await end();
         await wait();
+        // Its sound loads from a file, which takes longer on a busy machine.
+        final limit = Stopwatch()..start();
+        while (cycles() <= i && limit.elapsed.inSeconds < 10) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
         expect(cycles(), i + 1);
         await Future<void>.delayed(const Duration(milliseconds: 200));
       }

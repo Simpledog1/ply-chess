@@ -35,19 +35,20 @@ enum Sfx {
 enum SoundTheme {
   board('Board', 'A real piece set down on a board'),
   piano('Piano', 'Soft keys of an upright piano'),
-  strings('Strings', 'Plucked lyre, harp and cello'),
-  stone('Stone', 'Go stones on a board, vibraphone'),
-  clockwork('Clockwork', 'Typewriter keys, clock and bells');
+  marble('Marble', 'Polished marble set down on marble'),
+  stone('Stone', 'Go stones on a wooden board'),
+  clockwork('Clockwork', 'Typewriter keys, clock and spring');
 
   const SoundTheme(this.label, this.description);
   final String label;
   final String description;
 
   /// The theme saved as [name], under its present or an earlier name. The
-  /// synthesized themes became recorded ones after 1.10.
+  /// synthesized themes became recorded ones after 1.10, and Marble took the
+  /// place of Strings.
   static SoundTheme? named(Object? name) => switch (name) {
     'electronic' => stone,
-    'retro' => strings,
+    'retro' || 'strings' => marble,
     'futuristic' => clockwork,
     _ => values.where((t) => t.name == name).firstOrNull,
   };

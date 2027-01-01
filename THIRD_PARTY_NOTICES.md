@@ -92,19 +92,15 @@ pictures. kiv is not affiliated with either site.
 
 - **Roboto** (Regular, Medium, Bold), copied from the Flutter SDK, Apache
   License 2.0 (`assets/fonts/LICENSE-Roboto.txt`).
-- **Recorded sounds** (the Piano, Strings, Stone and Clockwork themes, and the
+- **Recorded sounds** (the Piano, Marble, Stone and Clockwork themes, and the
   draw and puzzle cues of Board; `assets/sounds`): cut from recordings released under Creative Commons 0:
-  [VCSL](https://github.com/sgossner/VCSL) and
-  [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by
-  Versilian Studios, [Cithara Barbarica](https://github.com/sfzinstruments/cithara-barbarica)
-  by Karoryfer Samples, and Freesound recordings [151792](https://freesound.org/s/151792/) by JamesMontour,
+  [VCSL](https://github.com/sgossner/VCSL) by Versilian Studios, and Freesound recordings [151792](https://freesound.org/s/151792/) by JamesMontour,
   [204465](https://freesound.org/s/204465/) by NHumphrey,
-  [221515](https://freesound.org/s/221515/) by AlaskaRobotics,
   [336608](https://freesound.org/s/336608/) by Anthousai,
   [369981](https://freesound.org/s/369981/) by northern87,
-  [42137](https://freesound.org/s/42137/) by fauxpress,
   [556387](https://freesound.org/s/556387/) by zachrau,
   [588317](https://freesound.org/s/588317/) by billhails2,
+  [593486](https://freesound.org/s/593486/) by Scottrex05,
   [81973](https://freesound.org/s/81973/) by Monkay,
   [840425](https://freesound.org/s/840425/) by Hongsungbock.
   `SOURCES.md` says what each is used for, and
