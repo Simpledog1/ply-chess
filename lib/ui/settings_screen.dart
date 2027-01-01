@@ -267,7 +267,7 @@ class SettingsScreen extends StatelessWidget {
                           'Copyright (c) 2026 Simpledog1. kiv is free software under the GNU General '
                           'Public License version 3 or later and comes with no warranty. It also bundles '
                           'Stockfish, dartchess and the Cburnett pieces under their own GPL licenses. '
-                          'Source: github.com/Simpledog1/ply-chess',
+                          'Source: github.com/Simpledog1/kiv-chess',
                     ),
                   ),
                   const SizedBox(height: 24),

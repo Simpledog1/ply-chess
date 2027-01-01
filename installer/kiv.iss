@@ -13,8 +13,8 @@ AppVersion={#AppVersion}
 AppVerName=kiv {#AppVersion}
 AppPublisher=Simpledog1
 AppCopyright=Copyright (c) 2026 Simpledog1
-AppPublisherURL=https://github.com/Simpledog1/ply-chess
-AppSupportURL=https://github.com/Simpledog1/ply-chess/issues
+AppPublisherURL=https://github.com/Simpledog1/kiv-chess
+AppSupportURL=https://github.com/Simpledog1/kiv-chess/issues
 AppComments=Personal chess analysis with Stockfish.
 ; Per-user install: no administrator rights needed.
 PrivilegesRequired=lowest

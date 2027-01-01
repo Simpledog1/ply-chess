@@ -46,7 +46,7 @@ class HttpReply {
 typedef HttpGet = Future<HttpReply> Function(Uri uri, String accept);
 
 // Tells the sites which app is asking and where to reach its author.
-const _agent = 'kiv (+https://github.com/Simpledog1/ply-chess)';
+const _agent = 'kiv (+https://github.com/Simpledog1/kiv-chess)';
 const _timeout = Duration(seconds: 20);
 
 /// The real HTTP GET (kiv user agent, 20 s timeouts). Tests pass fakes.

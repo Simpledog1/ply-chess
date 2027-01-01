@@ -223,7 +223,7 @@ You can also add your own look in **Settings → Appearance**:
 **You need:** a 64-bit Windows 10 or 11 PC (tested on Windows 11) with about
 150 MB of free space. Stockfish comes with kiv.
 
-### ⬇️ [Download the latest version](https://github.com/Simpledog1/ply-chess/releases/latest)
+### ⬇️ [Download the latest version](https://github.com/Simpledog1/kiv-chess/releases/latest)
 
 1. On that page, under **Assets**, download `kiv-Setup-….exe`.
 2. Run it. It installs just for you and needs no administrator password.
@@ -353,7 +353,7 @@ games. Right-click its icon next to the clock and choose **Quit**, or turn off
 ## About the project
 
 - **Report a problem or suggest something:**
-  [open an issue](https://github.com/Simpledog1/ply-chess/issues). Say what
+  [open an issue](https://github.com/Simpledog1/kiv-chess/issues). Say what
   you did, what happened, and your kiv version (Settings → About).
 - **Source code:** this repository. To build it, see
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
