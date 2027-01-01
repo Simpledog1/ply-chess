@@ -1,9 +1,8 @@
-/// The Board theme is generated here, so it needs no audio files; the other
-/// themes are recordings (see recorded.dart). Board is "wood and mallet": pieces, check,
-/// promotion and checkmate are made from a cleaned-up recording of a real
-/// wooden tap; the draw and puzzle cues are a soft struck wooden bar in one
-/// key, D major.
-/// Every sound is then set to a measured loudness.
+/// Board's piece sounds: move, capture, castling, promotion, check and
+/// checkmate, made here from a recording of a real wooden tap, so they need no
+/// audio files. Its draw and puzzle cues, and every sound of the other themes,
+/// are recordings (see recorded.dart).
+/// Every sound is set to a measured loudness.
 library;
 
 import 'dart:convert';
@@ -90,15 +89,9 @@ void _tap(
   }
 }
 
-/// A damped sine: one resonance of the board or of a wooden bar.
-void _mode(
-  Float64List out,
-  double at,
-  double hz,
-  double amp,
-  double tau, {
-  double attack = 0.001,
-}) {
+/// A damped sine: the low resonance of the board under a move, a capture or
+/// castling.
+void _mode(Float64List out, double at, double hz, double amp, double tau) {
   final start = (at * sampleRate).round();
   final count = (tau * 7 * sampleRate).round();
   for (var i = 0; i < count && start + i < out.length; i++) {
@@ -107,7 +100,7 @@ void _mode(
         amp *
         math.sin(2 * math.pi * hz * t) *
         math.exp(-t / tau) *
-        math.min(1.0, t / attack);
+        math.min(1.0, t / 0.001);
   }
 }
 
@@ -160,25 +153,6 @@ void _woodKnock(
   _ring(out, at, 185 * pitch, 0.25 * amp * weight, 0.018);
   _ring(out, at, 430 * pitch, 0.16 * amp * weight, 0.012);
 }
-
-/// A soft mallet on a wooden bar. The upper partials (tuned as on a marimba)
-/// give the strike and are gone quickly; [bright] 0 mutes them.
-void _mallet(
-  Float64List out,
-  double at,
-  double hz,
-  double amp,
-  double tau, {
-  double bright = 1,
-}) {
-  _mode(out, at, hz, amp, tau, attack: 0.003);
-  _mode(out, at, hz * 3.93, 0.2 * amp * bright, tau / 4);
-  _mode(out, at, hz * 9.2, 0.05 * amp * bright, tau / 10);
-}
-
-// Pitches, Hz (equal temperament).
-const _c4 = 261.63, _e4 = 329.63, _a4 = 440.0;
-const _d5 = 587.33, _fs5 = 739.99, _a5 = 880.0, _d6 = 1174.66;
 
 Float64List _board(Sfx sfx) {
   Float64List buffer(double seconds) =>
@@ -235,36 +209,8 @@ Float64List _board(Sfx sfx) {
         at += gap;
       }
       return out;
-    case Sfx.draw:
-      // Two equal notes: neither up nor down.
-      final out = buffer(0.55);
-      _mallet(out, 0, _a4, 0.4, 0.08);
-      _mallet(out, 0.17, _a4, 0.32, 0.1);
-      return out;
-    case Sfx.correct:
-      final out = buffer(0.42);
-      _mallet(out, 0, _d5, 0.35, 0.06);
-      _mallet(out, 0.075, _a5, 0.4, 0.08);
-      return out;
-    case Sfx.wrong:
-      // Two muted knocks, falling: clear without scolding.
-      final out = buffer(0.36);
-      _tap(out, 0, pitch: 0.7, amp: 0.3);
-      _mallet(out, 0, _e4, 0.45, 0.04, bright: 0.25);
-      _tap(out, 0.11, pitch: 0.6, amp: 0.3);
-      _mallet(out, 0.11, _c4, 0.5, 0.055, bright: 0.25);
-      return out;
-    case Sfx.hint:
-      final out = buffer(0.4);
-      _mallet(out, 0, _a5, 0.2, 0.09, bright: 0.5);
-      return out;
-    case Sfx.solved || Sfx.cycle:
-      final out = buffer(0.85);
-      _mallet(out, 0, _d5, 0.28, 0.07);
-      _mallet(out, 0.08, _fs5, 0.28, 0.07);
-      _mallet(out, 0.16, _a5, 0.3, 0.08);
-      _mallet(out, 0.24, _d6, 0.36, 0.17);
-      return out;
+    case _:
+      throw ArgumentError('$sfx of Board is a recording');
   }
 }
 
@@ -349,12 +295,9 @@ Float64List _level(Float64List out, Sfx sfx, {bool softClip = false}) {
   return out;
 }
 
-/// The samples of Board's [sfx], each between −1 and 1. With [after], that
-/// sound comes first and [sfx] follows it: the piece landing, then the
-/// verdict on the move; or your move, then the reply.
+/// The samples of Board's piece sound [sfx], each between −1 and 1. With [after], that
+/// sound comes first and [sfx] follows it: your move, then the reply.
 Float64List synthesize(Sfx sfx, {Sfx? after}) {
-  // Board has no cycle sound of its own: it plays the solved one.
-  if (sfx == Sfx.cycle) sfx = Sfx.solved;
   final own = _level(
     _board(sfx),
     sfx,

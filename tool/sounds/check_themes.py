@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import fftconvolve
 
-from build_themes import OUT, TARGET, THEMES
+from build_themes import OUT, TARGET, THEMES, events
 from dsp import SR, loudness, true_peak
 
 TAKES = {"move": 4, "capture": 3, "castle": 2}
@@ -38,9 +38,9 @@ if __name__ == "__main__":
         takes = defaultdict(list)
         for p in sorted((OUT / theme).glob("*.wav")):
             takes[p.stem.rsplit("_", 1)[0]].append(load(p))
-        assert set(takes) == set(TARGET), theme
+        assert set(takes) == set(events(theme)), theme
         print(f"\n{theme:12}take  length  loud  target  peak dB  lead ms  DC      2-5k   >5k  <80Hz  pure     end")
-        for event, target in TARGET.items():
+        for event, target in ((e, TARGET[e]) for e in events(theme)):
             assert len(takes[event]) == TAKES.get(event, 1), (theme, event)
             for i, x in enumerate(takes[event]):
                 peak = np.abs(x).max()

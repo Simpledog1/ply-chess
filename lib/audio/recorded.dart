@@ -1,6 +1,6 @@
-/// The recorded themes: Piano, Strings, Stone and Clockwork. Their sounds are
-/// finished WAV files in assets/sounds, cut from real CC0 recordings (see
-/// SOURCES.md). Nothing here makes sound: a missing file means silence.
+/// The recorded sounds: all of Piano, Strings, Stone and Clockwork, and the
+/// draw and puzzle cues of Board. They are finished WAV files in
+/// assets/sounds, cut from real CC0 recordings (see SOURCES.md). Nothing here makes sound: a missing file means silence.
 library;
 
 import 'dart:typed_data';
@@ -8,9 +8,18 @@ import 'dart:typed_data';
 import 'sounds.dart';
 import 'synth.dart' show mixPair, wavBytes;
 
-/// How many recordings of [sfx] each recorded theme has, so a long game does
-/// not repeat one sample. Signals have one.
-int takesOf(Sfx sfx) => switch (sfx) {
+/// Whether [sfx] of [theme] is a recording in assets/sounds. Only Board's
+/// piece sounds are not: they come from synth.dart.
+bool isRecorded(SoundTheme theme, Sfx sfx) =>
+    theme != SoundTheme.board ||
+    sfx == Sfx.draw ||
+    sfx.category == SoundCategory.puzzles;
+
+/// How many takes of [sfx] a theme has, so a long game does not repeat one
+/// sample. Signals have one, and so has Board, which varies the speed of its
+/// piece sounds instead.
+int takesOf(SoundTheme theme, Sfx sfx) => switch (sfx) {
+  _ when theme == SoundTheme.board => 1,
   Sfx.move => 4,
   Sfx.capture => 3,
   Sfx.castle => 2,

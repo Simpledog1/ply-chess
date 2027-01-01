@@ -23,7 +23,8 @@
 - **The sound themes are real recordings now.** Piano is a real upright, and
   Strings, Stone and Clockwork replace Retro, Electronic and Futuristic. Moves
   have several takes, so a long game does not repeat one sound, and finishing a
-  Woodpecker cycle has its own. Board sounds as before.
+  Woodpecker cycle has its own. Board keeps its wooden
+  tap; its draw and puzzle cues are now a real plucked cello and harp.
 - **Habit drills no longer repeat what you just solved.** They ask positions
   you missed first, then new ones, then those due again. A clean solve rests a
   position for 7, 21 and then 60 days, after which it is learned; a miss

@@ -127,8 +127,7 @@ class SoundService {
     final theme = settings.soundTheme;
     try {
       for (final sfx in Sfx.values) {
-        final takes = theme == SoundTheme.board ? 1 : takesOf(sfx);
-        for (var take = 0; take < takes; take++) {
+        for (var take = 0; take < takesOf(theme, sfx); take++) {
           await _load(theme, sfx, take, null, 0);
         }
       }
@@ -140,7 +139,7 @@ class SoundService {
 
   /// The next recording of [sfx]: any but the last one.
   int _take(SoundTheme theme, Sfx sfx) {
-    final takes = theme == SoundTheme.board ? 1 : takesOf(sfx);
+    final takes = takesOf(theme, sfx);
     if (takes == 1) return 0;
     final last = _lastTake[sfx];
     final take = last == null || last >= takes
@@ -156,22 +155,24 @@ class SoundService {
     Sfx? after,
     int afterTake,
   ) async {
-    final board = theme == SoundTheme.board;
     String part(Sfx s, int t) =>
-        board || takesOf(s) == 1 ? s.name : '${s.name}${t + 1}';
+        takesOf(theme, s) == 1 ? s.name : '${s.name}${t + 1}';
     final lead = after == null ? '' : '${part(after, afterTake)}+';
     final name = '${theme.name}_$lead${part(sfx, take)}.wav';
     try {
       return await _loaded.putIfAbsent(name, () async {
-        if (board) return backend.load(name, boardWav(sfx, after: after));
         // A missing recording throws, and [_emit] stays silent: nothing is
         // ever made up in its place.
-        final wav = await _recording(theme, sfx, take);
+        if (after == null) {
+          return backend.load(name, await _wav(theme, sfx, take));
+        }
+        if (!isRecorded(theme, after) && !isRecorded(theme, sfx)) {
+          return backend.load(name, boardWav(sfx, after: after));
+        }
+        final lead = await _wav(theme, after, afterTake);
         return backend.load(
           name,
-          after == null
-              ? wav
-              : joinWavs(await _recording(theme, after, afterTake), wav, sfx),
+          joinWavs(lead, await _wav(theme, sfx, take), sfx),
         );
       });
     } catch (_) {
@@ -180,10 +181,12 @@ class SoundService {
     }
   }
 
-  Future<Uint8List> _recording(SoundTheme theme, Sfx sfx, int take) async =>
-      Uint8List.sublistView(
-        await (assets ?? rootBundle).load(soundAsset(theme, sfx, take)),
-      );
+  Future<Uint8List> _wav(SoundTheme theme, Sfx sfx, int take) async {
+    if (!isRecorded(theme, sfx)) return boardWav(sfx);
+    return Uint8List.sublistView(
+      await (assets ?? rootBundle).load(soundAsset(theme, sfx, take)),
+    );
+  }
 
   Future<void> _emit(SoundTheme theme, Sfx sfx, Sfx? after) async {
     final request = ++_request;

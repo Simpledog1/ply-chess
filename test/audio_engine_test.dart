@@ -24,13 +24,12 @@ void main() {
       final backend = SoloudBackend();
       for (final theme in SoundTheme.values) {
         for (final sfx in Sfx.values) {
-          final board = theme == SoundTheme.board;
-          for (var take = 0; take < (board ? 1 : takesOf(sfx)); take++) {
+          for (var take = 0; take < takesOf(theme, sfx); take++) {
             final s = await backend.load(
               '${theme.name}_${sfx.name}_$take.wav',
-              board
-                  ? boardWav(sfx)
-                  : File(soundAsset(theme, sfx, take)).readAsBytesSync(),
+              isRecorded(theme, sfx)
+                  ? File(soundAsset(theme, sfx, take)).readAsBytesSync()
+                  : boardWav(sfx),
             );
             backend.play(s, 0, speed: 1.02);
           }

@@ -66,6 +66,7 @@ flutter:
     - assets/puzzles/
     - assets/tray.ico
     - assets/brand/
+    - assets/sounds/board/
     - assets/sounds/piano/
     - assets/sounds/strings/
     - assets/sounds/stone/

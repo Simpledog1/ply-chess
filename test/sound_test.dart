@@ -63,9 +63,9 @@ class DiskAssets extends CachingAssetBundle {
 
 /// Every finished recording: theme, event, take, and its WAV file.
 Iterable<(SoundTheme, Sfx, int, Uint8List)> recordings() sync* {
-  for (final theme in SoundTheme.values.skip(1)) {
-    for (final sfx in Sfx.values) {
-      for (var i = 0; i < takesOf(sfx); i++) {
+  for (final theme in SoundTheme.values) {
+    for (final sfx in Sfx.values.where((s) => isRecorded(theme, s))) {
+      for (var i = 0; i < takesOf(theme, sfx); i++) {
         final file = File(soundAsset(theme, sfx, i));
         yield (theme, sfx, i, file.readAsBytesSync());
       }
@@ -75,6 +75,12 @@ Iterable<(SoundTheme, Sfx, int, Uint8List)> recordings() sync* {
 
 Sfx soundOf(String fen, String uci) =>
     moveSound(Chess.fromSetup(Setup.parseFen(fen)), Move.parse(uci)!);
+
+/// The sounds Board makes from its wooden tap.
+final woodSounds = [
+  for (final s in Sfx.values)
+    if (!isRecorded(SoundTheme.board, s)) s,
+];
 
 double peakOf(Float64List s) =>
     s.fold(0.0, (m, v) => v.abs() > m ? v.abs() : m);
@@ -134,23 +140,32 @@ void main() {
       seen.add('${wav.length} ${wav.skip(44).take(4000).join()}');
     }
 
-    for (final sfx in Sfx.values) {
-      if (sfx != Sfx.cycle) check('board $sfx', boardWav(sfx), 1);
+    for (final sfx in woodSounds) {
+      check('board $sfx', boardWav(sfx), 1);
     }
     for (final (theme, sfx, take, wav) in recordings()) {
-      final piece = takesOf(sfx) > 1;
+      final piece = takesOf(theme, sfx) > 1;
       check('${theme.name} $sfx $take', wav, piece ? 0.5 : 2.75);
     }
-    // Four themes of 4 moves, 3 captures, 2 castlings and 9 signals.
-    expect(seen.length, 11 + 4 * 18);
+    // Board's 12, and four themes of 4 moves, 3 captures, 2 castlings and 9
+    // signals.
+    expect(seen.length, 12 + 4 * 18);
   });
 
-  test('Board plays its solved sound at the end of a cycle', () {
-    expect(boardWav(Sfx.cycle), boardWav(Sfx.solved));
-    expect(
-      boardWav(Sfx.cycle, after: Sfx.move),
-      boardWav(Sfx.solved, after: Sfx.move),
-    );
+  test('Board makes only its piece sounds; its cues are recordings', () {
+    expect(woodSounds, [
+      Sfx.move,
+      Sfx.capture,
+      Sfx.castle,
+      Sfx.promote,
+      Sfx.check,
+      Sfx.mate,
+    ]);
+    for (final sfx in Sfx.values) {
+      if (!woodSounds.contains(sfx)) {
+        expect(() => synthesize(sfx), throwsArgumentError);
+      }
+    }
   });
 
   test('every sound is level, starts at once and ends in silence', () {
@@ -165,7 +180,7 @@ void main() {
       expect(peakOf(s.sublist(s.length - 44)), lessThan(0.01), reason: reason);
     }
 
-    for (final sfx in Sfx.values) {
+    for (final sfx in woodSounds) {
       check('board ${sfx.name}', sfx, synthesize(sfx));
     }
     for (final (theme, sfx, take, wav) in recordings()) {
@@ -187,11 +202,13 @@ void main() {
 
     check(
       synthesize(Sfx.move),
-      synthesize(Sfx.correct),
-      synthesize(Sfx.correct, after: Sfx.move),
+      synthesize(Sfx.capture),
+      synthesize(Sfx.capture, after: Sfx.move),
     );
-    for (final theme in SoundTheme.values.skip(1)) {
-      final move = File(soundAsset(theme, Sfx.move, 0)).readAsBytesSync();
+    for (final theme in SoundTheme.values) {
+      final move = isRecorded(theme, Sfx.move)
+          ? File(soundAsset(theme, Sfx.move, 0)).readAsBytesSync()
+          : boardWav(Sfx.move);
       final right = File(soundAsset(theme, Sfx.correct, 0)).readAsBytesSync();
       check(
         samplesOf(move),
@@ -224,6 +241,14 @@ void main() {
     await sound.play(Sfx.correct, after: Sfx.move);
     expect(audio.loaded, isEmpty);
     expect(audio.played, isEmpty);
+    // Board loses its cues too, but not the wooden tap.
+    settings.soundTheme = SoundTheme.board;
+    for (final sfx in Sfx.values) {
+      await sound.play(sfx);
+    }
+    expect(audio.names, [for (final s in woodSounds) s.name]);
+    audio.played.clear();
+    settings.soundTheme = SoundTheme.piano;
     assets.missing = false; // and it is tried again
     await sound.play(Sfx.move);
     expect(audio.played, hasLength(1));

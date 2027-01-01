@@ -1,4 +1,4 @@
-"""Builds kiv's four recorded sound themes from CC0 recordings.
+"""Builds kiv's recorded sounds from CC0 recordings: four whole themes, and the cues of Board.
 
     python tool/sounds/build_themes.py          writes assets/sounds/<theme>/<event>_<take>.wav
 
@@ -324,7 +324,39 @@ def clockwork(event):
                 *chord("glock", ["A5", "D6", "F#6", "A6", "D7"], .68, 0, .075, **ring), (1.06, -5, bellhop(1.0, .2)))]
 
 
-THEMES = {"piano": (piano, 9000, -1), "strings": (strings, 9000, -2), "stone": (stone, 7500, -3), "clockwork": (clockwork, 6500, -5)}
+# ---- Board: its cues only ----------------------------------------------------------------------------------------
+
+CUES = ("draw", "correct", "wrong", "hint", "solved", "cycle")  # its piece sounds come from lib/audio/synth.dart
+
+
+def board(event):
+    """Plucked cello and harp in D major, each landing with the wooden tap the pieces make."""
+    ring = dict(hold=.38, tau=.26, length=1.7, high=6000)
+    mid = dict(hold=.16, tau=.12, length=.9, high=6000)
+    low = dict(hold=.14, tau=.10, length=.8, high=3000)
+    if event == "draw":  # the same open fifth twice: neither up nor down
+        return [mix(*[l for at, db, s in ((0, 0, 0), (.30, -2, -.4)) for l in (
+            (at, db - 7, knock(1700, s)), (at, db, note("cello", "D3", **low)), (at + .004, db - 1, note("harp", "A4", **mid)))])]
+    if event == "correct":
+        return [mix((0, -5, knock(2000)), (0, 0, note("harp", "D5", **mid)), (.08, -9, knock(2200, 1)), (.08, 1, note("harp", "A5", **mid)))]
+    if event == "wrong":  # two muted plucks, falling: clear without scolding
+        d = dict(hold=.07, tau=.05, length=.45, high=1800)
+        return [mix((0, -4, knock(1300, -1)), (0, 0, note("harp", "E4", **d)), (.13, -4, knock(1000, -2)), (.13, 0, note("harp", "C#4", **d)))]
+    if event == "hint":
+        return [mix((0, -8, knock(1800, 1)), (0, 0, note("harp", "A5", hold=.12, tau=.11, length=.7, high=5000)))]
+    if event == "solved":
+        return [mix((0, -5, knock(2000)), (0, -3, note("cello", "D3", **(low | dict(hold=.3, tau=.2, length=1.3)))),
+                    *chord("harp", ["D5", "F#5", "A5"], 0, 0, .08, **mid), (.24, 1, note("harp", "D6", **ring)))]
+    return [mix((0, -4, knock(2000)), (0, 0, note("cello", "G2", **(low | dict(hold=.3)))), *chord("harp", ["G4", "B4", "D5"], .01, 0, .05, **mid),
+                (.44, -3, knock(1800, -1)), (.44, 1, note("cello", "D3", hold=.7, tau=.3, length=1.9, high=3500)),
+                *chord("harp", ["D4", "A4", "D5", "F#5", "A5", "D6"], .46, 0, .065, **(ring | dict(hold=.6, length=2.0))))]
+
+
+THEMES = {"board": (board, 7000, -2), "piano": (piano, 9000, -1), "strings": (strings, 9000, -2), "stone": (stone, 7500, -3), "clockwork": (clockwork, 6500, -5)}
+
+
+def events(theme):
+    return CUES if theme == "board" else TARGET
 
 
 def save(path, x):
@@ -344,7 +376,7 @@ if __name__ == "__main__":
         folder.mkdir(parents=True, exist_ok=True)
         for old in folder.glob("*.wav"):
             old.unlink()
-        for event in TARGET:
+        for event in events(theme):
             now = f"{theme}/{event}"
             for i, x in enumerate(make(event)):
                 save(folder / f"{event}_{i + 1}.wav", master(x, event, high, dip))
