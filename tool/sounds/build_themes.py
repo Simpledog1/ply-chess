@@ -5,6 +5,7 @@
 Every sound is a cut, mixed and filtered recording. There is no oscillator and no noise generator, and a missing or
 changed recording stops the script. The recordings are in tool/sounds/originals, and recordings.csv lists them with
 their pages, licences and checksums. Set KIV_SOUND_SRC to read them from another folder.
+Needs Python 3 with numpy and scipy, and ffmpeg on the PATH.
 """
 import csv
 import hashlib
@@ -381,5 +382,6 @@ if __name__ == "__main__":
             for i, x in enumerate(make(event)):
                 save(folder / f"{event}_{i + 1}.wav", master(x, event, high, dip))
     if len(sys.argv) == 1:
+        (ROOT / "build").mkdir(exist_ok=True)
         (ROOT / "build" / "sound-used.txt").write_text("\n".join(f"{f}\t{' '.join(sorted(e))}" for f, e in sorted(used.items())), encoding="utf8")
         print(len(used), "recordings used")
