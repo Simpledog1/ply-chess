@@ -3,8 +3,8 @@
     python tool/sounds/build_themes.py          writes assets/sounds/<theme>/<event>_<take>.wav
 
 Every sound is a cut, mixed and filtered recording. There is no oscillator and no noise generator, and a missing or
-changed recording stops the script. The recordings are not in the repository: recordings.csv lists them with their
-pages, licences and checksums. Put them in build/sound-src, or set KIV_SOUND_SRC.
+changed recording stops the script. The recordings are in tool/sounds/originals, and recordings.csv lists them with
+their pages, licences and checksums. Set KIV_SOUND_SRC to read them from another folder.
 """
 import csv
 import hashlib
@@ -19,7 +19,7 @@ import numpy as np
 from dsp import CEILING, SR, band, bell, loudness, midi, onset, peak_pitch, pitch, read, speed, true_peak
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = Path(os.environ.get("KIV_SOUND_SRC", ROOT / "build" / "sound-src"))
+SRC = Path(os.environ.get("KIV_SOUND_SRC", Path(__file__).with_name("originals")))
 OUT = ROOT / "assets" / "sounds"
 LOG = Path(__file__).with_name("recordings.csv")
 MOST = 2.05  # semitones: no recording is ever stretched further

@@ -5,6 +5,7 @@ recordings. Every one is dedicated to the
 public domain under [Creative Commons 0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), so none of them
 requires credit; it is given anyway. The licences were read on each source page on 30 December 2026.
 
+The unedited recordings are in `tool/sounds/originals`; they are not part of the installed app.
 `tool/sounds/recordings.csv` lists every file with its page, licence and SHA-256 checksum.
 `tool/sounds/build_themes.py` makes the finished WAV files in `assets/sounds` from them: it cuts, mixes, filters,
 levels and re-pitches (by tape speed, about two semitones at most). It contains no oscillator and no noise
