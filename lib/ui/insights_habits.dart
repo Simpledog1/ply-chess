@@ -196,12 +196,12 @@ class HabitRow extends StatelessWidget {
     final scale = MediaQuery.textScalerOf(context).scale;
     return Material(
       color: open ? p.card : Colors.transparent,
-      borderRadius: BorderRadius.circular(controlRadius),
+      borderRadius: BorderRadius.circular(PlyCorners.of(context).control),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(controlRadius),
+            borderRadius: BorderRadius.circular(PlyCorners.of(context).control),
             onTap: onToggle,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 6, 0, 6),
@@ -456,7 +456,7 @@ class _GatheringListState extends State<GatheringList> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InkWell(
-          borderRadius: BorderRadius.circular(controlRadius),
+          borderRadius: BorderRadius.circular(PlyCorners.of(context).control),
           onTap: () => setState(() => _open = !_open),
           child: Padding(
             padding: const EdgeInsets.symmetric(

@@ -179,7 +179,9 @@ class _MissedTacticsSectionState extends State<MissedTacticsSection> {
               color: PlyPalette.of(context).green,
             )
           : m.review.cls.isError
-          ? ClassBadge(m.review.cls, size: 18)
+          ? MediaQuery.withNoTextScaling(
+              child: ClassBadge(m.review.cls, size: 18),
+            )
           : null,
       title: 'Move ${position.fullmoves}',
       subtitle: m.game.versus,

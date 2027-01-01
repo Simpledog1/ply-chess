@@ -90,92 +90,96 @@ class _InsightsScreenState extends State<InsightsScreen> {
             : OpeningsSection(ins: ins);
         final settingUp =
             s.bulk != null && ins.reviewedGames < minGamesForInsights;
-        return Scaffold(
-          body: SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: insightsPageWidth),
-                // Not a lazy list: charts would draw themselves again each time
-                // they scroll back into view.
-                child: SingleChildScrollView(
-                  padding: insightsPagePadding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (s.insights.working)
-                        const LinearProgressIndicator(minHeight: 2),
-                      Text(
-                        'Insights',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+        return SoftCorners(
+          child: Scaffold(
+            body: SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: insightsPageWidth,
+                  ),
+                  // Not a lazy list: charts would draw themselves again each time
+                  // they scroll back into view.
+                  child: SingleChildScrollView(
+                    padding: insightsPagePadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (s.insights.working)
+                          const LinearProgressIndicator(minHeight: 2),
+                        Text(
+                          'Insights',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      gap,
-                      if (s.bulk != null)
-                        if (settingUp)
-                          const InsightsSetupCard()
-                        else
-                          InsightsUpdateRow(
-                            reviewedGames: ins.reviewedGames,
-                            clockNote:
-                                ins.reviewedGames > 0 && ins.clockGames == 0,
-                          ),
-                      if (s.bulk != null &&
-                          (settingUp || s.settings.profile != null))
                         gap,
-                      if (ins.reviewedGames == 0) ...[
-                        if (s.bulk == null) ...[
-                          _EmptyInsights(
-                            hasGames: s.store.games.isNotEmpty,
-                            hasNames: s.settings.myNames.isNotEmpty,
-                          ),
+                        if (s.bulk != null)
+                          if (settingUp)
+                            const InsightsSetupCard()
+                          else
+                            InsightsUpdateRow(
+                              reviewedGames: ins.reviewedGames,
+                              clockNote:
+                                  ins.reviewedGames > 0 && ins.clockGames == 0,
+                            ),
+                        if (s.bulk != null &&
+                            (settingUp || s.settings.profile != null))
                           gap,
-                        ],
-                        const PinnedSection(),
-                        if (puzzles != null) ...[gap, puzzles],
-                      ] else ...[
-                        FocusHero(
-                          ins: ins,
-                          focus: s.focus,
-                          progress: progress,
-                          onReview: _review,
-                        ),
-                        gap,
-                        if (ins.reviewedGames >= minGamesForInsights) ...[
-                          HabitsSection(
+                        if (ins.reviewedGames == 0) ...[
+                          if (s.bulk == null) ...[
+                            _EmptyInsights(
+                              hasGames: s.store.games.isNotEmpty,
+                              hasNames: s.settings.myNames.isNotEmpty,
+                            ),
+                            gap,
+                          ],
+                          const PinnedSection(),
+                          if (puzzles != null) ...[gap, puzzles],
+                        ] else ...[
+                          FocusHero(
                             ins: ins,
                             focus: s.focus,
-                            expanded: _expanded,
-                            onToggle: _toggle,
-                            rowKeys: _rowKeys,
+                            progress: progress,
+                            onReview: _review,
                           ),
                           gap,
-                        ],
-                        OverviewCards(ins: ins),
-                        gap,
-                        SidePair(
-                          TrendSection(ins: ins),
-                          PhasesSection(ins: ins),
-                        ),
-                        gap,
-                        SidePair(
-                          WeaknessesSection(ins: ins),
-                          LearningSection(ins: ins),
-                        ),
-                        if (puzzles != null && openings != null) ...[
+                          if (ins.reviewedGames >= minGamesForInsights) ...[
+                            HabitsSection(
+                              ins: ins,
+                              focus: s.focus,
+                              expanded: _expanded,
+                              onToggle: _toggle,
+                              rowKeys: _rowKeys,
+                            ),
+                            gap,
+                          ],
+                          OverviewCards(ins: ins),
                           gap,
-                          SidePair(puzzles, openings),
-                        ] else if (puzzles ?? openings case final one?) ...[
+                          SidePair(
+                            TrendSection(ins: ins),
+                            PhasesSection(ins: ins),
+                          ),
                           gap,
-                          one,
+                          SidePair(
+                            WeaknessesSection(ins: ins),
+                            LearningSection(ins: ins),
+                          ),
+                          if (puzzles != null && openings != null) ...[
+                            gap,
+                            SidePair(puzzles, openings),
+                          ] else if (puzzles ?? openings case final one?) ...[
+                            gap,
+                            one,
+                          ],
+                          gap,
+                          MissedTacticsSection(ins: ins),
+                          gap,
+                          const PinnedSection(),
                         ],
-                        gap,
-                        MissedTacticsSection(ins: ins),
-                        gap,
-                        const PinnedSection(),
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

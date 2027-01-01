@@ -52,52 +52,66 @@ class TodayScreen extends StatelessWidget {
         final ins = s.insights.insights;
         final game = latestGame(s.store.games);
         const gap = SizedBox(height: Space.md);
-        return Scaffold(
-          body: SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: insightsPageWidth),
-                child: ListView(
-                  padding: insightsPagePadding,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Today',
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
+        return SoftCorners(
+          child: Scaffold(
+            body: SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: insightsPageWidth,
+                  ),
+                  child: ListView(
+                    padding: insightsPagePadding,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Today',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
-                        // Wide windows have it in the rail.
-                        if (MediaQuery.sizeOf(context).width < desktopWidth)
-                          IconButton(
-                            tooltip: 'Settings',
-                            onPressed: () => s.go(settingsTab),
-                            icon: const Icon(Icons.settings_outlined),
+                          // Wide windows have it in the rail.
+                          if (MediaQuery.sizeOf(context).width < desktopWidth)
+                            IconButton(
+                              tooltip: 'Settings',
+                              onPressed: () => s.go(settingsTab),
+                              icon: const Icon(Icons.settings_outlined),
+                            ),
+                        ],
+                      ),
+                      gap,
+                      if (game != null)
+                        _LatestGame(game)
+                      else if (s.bulk != null)
+                        const InsightsSetupCard(title: 'Get your games')
+                      else
+                        const _NoGames(),
+                      gap,
+                      if (game != null && ins != null)
+                        LayoutBuilder(
+                          builder: (context, c) => SidePair(
+                            _FocusCard(
+                              ins,
+                              // Large text beside the training: no room for columns.
+                              narrow:
+                                  twoColumns(context, c.maxWidth) &&
+                                  c.maxWidth * 0.58 <
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(440),
+                            ),
+                            _TrainingQueue(ins),
+                            flexA: 58,
+                            flexB: 42,
                           ),
-                      ],
-                    ),
-                    gap,
-                    if (game != null)
-                      _LatestGame(game)
-                    else if (s.bulk != null)
-                      const InsightsSetupCard(title: 'Get your games')
-                    else
-                      const _NoGames(),
-                    gap,
-                    if (game != null && ins != null)
-                      SidePair(
-                        _FocusCard(ins),
+                        )
+                      else
                         _TrainingQueue(ins),
-                        flexA: 58,
-                        flexB: 42,
-                      )
-                    else
-                      _TrainingQueue(ins),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -319,7 +333,7 @@ class _Badge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 2),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: BorderRadius.circular(PlyCorners.of(context).pill),
       ),
       child: Text(
         text,
@@ -333,7 +347,8 @@ class _Badge extends StatelessWidget {
 // --- the habit ----------------------------------------------------------------
 
 class _FocusCard extends StatelessWidget {
-  const _FocusCard(this.ins);
+  const _FocusCard(this.ins, {this.narrow = false});
+  final bool narrow;
   final Insights ins;
 
   @override
@@ -390,22 +405,26 @@ class _FocusCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RateBars(reference: stat.compN == 0 ? null : stat.compRate, [
-                if (active == null)
-                  (
-                    'All ${plural(ins.reviewedGames, 'game')}',
-                    stat.rate,
-                    p.muted,
-                  )
-                else
-                  (focusStartLabel, active.baselineRate, p.muted),
-                if (recent.exposed > 0)
-                  (
-                    '$last (${recent.hits} of ${recent.exposed})',
-                    recent.hits / recent.exposed,
-                    chartColor(context),
-                  ),
-              ]),
+              RateBars(
+                narrow: narrow,
+                reference: stat.compN == 0 ? null : stat.compRate,
+                [
+                  if (active == null)
+                    (
+                      'All ${plural(ins.reviewedGames, 'game')}',
+                      stat.rate,
+                      p.muted,
+                    )
+                  else
+                    (focusStartLabel, active.baselineRate, p.muted),
+                  if (recent.exposed > 0)
+                    (
+                      '$last (${recent.hits} of ${recent.exposed})',
+                      recent.hits / recent.exposed,
+                      chartColor(context),
+                    ),
+                ],
+              ),
               if (recent.exposed == 0)
                 Text(
                   'It could not come up in your last '

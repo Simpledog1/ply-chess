@@ -346,7 +346,7 @@ class _Page extends StatelessWidget {
     final t = _watch(context);
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
-    return Scaffold(
+    final page = Scaffold(
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -400,6 +400,7 @@ class _Page extends StatelessWidget {
         ),
       ),
     );
+    return wide ? SoftCorners(child: page) : page;
   }
 }
 
@@ -421,7 +422,7 @@ class _Card extends StatelessWidget {
       child: Material(
         color: p.panel,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(panelRadius),
+          borderRadius: BorderRadius.circular(PlyCorners.of(context).panel),
           side: BorderSide(color: p.line),
         ),
         clipBehavior: Clip.antiAlias,
@@ -548,6 +549,9 @@ class _SetupState extends State<_Setup> {
               key: ValueKey(_source),
               initialValue: _source,
               isExpanded: true,
+              borderRadius: BorderRadius.circular(
+                PlyCorners.of(context).control,
+              ),
               // Grows with the text instead of cutting it off.
               itemHeight: null,
               style: theme.textTheme.bodyMedium,
@@ -798,7 +802,7 @@ class _WrongMovePicker extends StatelessWidget {
       return Material(
         color: on ? tint.fill : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(controlRadius),
+          borderRadius: BorderRadius.circular(PlyCorners.of(context).tile),
           side: BorderSide(
             color: on ? tint.edge.withValues(alpha: 0.6) : Colors.transparent,
           ),
@@ -885,7 +889,7 @@ class _HintsSwitch extends StatelessWidget {
         child: MergeSemantics(
           child: InkWell(
             canRequestFocus: false,
-            borderRadius: BorderRadius.circular(controlRadius),
+            borderRadius: BorderRadius.circular(PlyCorners.of(context).control),
             onTap: () => onChanged(!value),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1409,10 +1413,13 @@ class _StatTiles extends StatelessWidget {
       message: t.tooltip,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(Space.sm),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
         decoration: BoxDecoration(
-          color: p.background,
-          borderRadius: BorderRadius.circular(controlRadius),
+          color: p.card,
+          borderRadius: BorderRadius.circular(PlyCorners.of(context).tile),
           border: Border.all(color: p.line),
         ),
         child: Column(
@@ -1451,10 +1458,19 @@ class _StatTiles extends StatelessWidget {
         children: [for (final t in tiles) tile(t)],
       );
     }
-    return Row(
+    Widget row(Iterable<_Tile> tiles) => Row(
       spacing: Space.sm,
       children: [for (final t in tiles) Expanded(child: tile(t))],
     );
+    // Narrow: the range gets a line of its own.
+    if (MediaQuery.sizeOf(context).width <
+        MediaQuery.textScalerOf(context).scale(480)) {
+      return Column(
+        spacing: Space.sm,
+        children: [tile(tiles.first), row(tiles.skip(1))],
+      );
+    }
+    return row(tiles);
   }
 }
 

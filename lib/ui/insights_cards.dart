@@ -42,13 +42,18 @@ class OverviewCards extends StatelessWidget {
     Widget errors(MoveClass c, String label) => Expanded(
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(5),
+          DecoratedBox(
             decoration: BoxDecoration(
               color: classColor(context, c).withValues(alpha: 0.16),
               shape: BoxShape.circle,
             ),
-            child: ClassBadge(c, size: 26),
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              // The circle does not grow, so its symbol must not either.
+              child: MediaQuery.withNoTextScaling(
+                child: ClassBadge(c, size: 26),
+              ),
+            ),
           ),
           const SizedBox(height: Space.sm),
           Text(
@@ -126,14 +131,17 @@ class OverviewCards extends StatelessWidget {
       ],
     );
 
-    final errorsPanel = InsightsSection(
+    final total = Text(
+      '${(errorKinds.keys.fold(0, (sum, c) => sum + ins.count(c)) / n).toStringAsFixed(1)}'
+      ' total / game',
+      style: tabular(muted),
+    );
+    // [below]: under the title, where both do not fit on one line.
+    InsightsSection errorsPanel({required bool below}) => InsightsSection(
       title: 'Errors per game',
-      trailing: Text(
-        '${(errorKinds.keys.fold(0, (sum, c) => sum + ins.count(c)) / n).toStringAsFixed(1)}'
-        ' total / game',
-        style: tabular(muted),
-      ),
+      trailing: below ? null : total,
       children: [
+        if (below) total,
         const SizedBox(height: Space.xs),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,28 +158,35 @@ class OverviewCards extends StatelessWidget {
       ],
     );
 
-    final panels = [accuracyPanel, resultsPanel, errorsPanel];
+    Widget beside(List<Widget> panels) => IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.md,
+        children: [for (final panel in panels) Expanded(child: panel)],
+      ),
+    );
     return LayoutBuilder(
-      builder: (context, c) => c.maxWidth < 800
-          ? Column(
-              children: [
-                for (final (i, panel) in panels.indexed) ...[
-                  if (i > 0) const SizedBox(height: Space.md),
-                  panel,
-                ],
-              ],
-            )
-          : IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, panel) in panels.indexed) ...[
-                    if (i > 0) const SizedBox(width: Space.md),
-                    Expanded(child: panel),
-                  ],
-                ],
-              ),
-            ),
+      builder: (context, c) {
+        final scale = MediaQuery.textScalerOf(context).scale;
+        final three = twoColumns(context, c.maxWidth);
+        // Large text: two rings beside each other, the errors below them.
+        final two = !three && c.maxWidth >= math.max(800, scale(400));
+        final width = three ? (c.maxWidth - 2 * Space.md) / 3 : c.maxWidth;
+        final errors = errorsPanel(below: width < 2 * Space.lg + scale(200));
+        if (three) return beside([accuracyPanel, resultsPanel, errors]);
+        return Column(
+          spacing: Space.md,
+          children: [
+            if (two)
+              beside([accuracyPanel, resultsPanel])
+            else ...[
+              accuracyPanel,
+              resultsPanel,
+            ],
+            errors,
+          ],
+        );
+      },
     );
   }
 }
@@ -693,7 +708,9 @@ class LearningSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
               decoration: BoxDecoration(
                 color: hovered ? p.text.withValues(alpha: 0.05) : null,
-                borderRadius: BorderRadius.circular(controlRadius),
+                borderRadius: BorderRadius.circular(
+                  PlyCorners.of(context).control,
+                ),
               ),
               child: Row(
                 children: [

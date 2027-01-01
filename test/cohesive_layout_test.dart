@@ -14,6 +14,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ply/analysis/bulk_review.dart';
 import 'package:ply/analysis/eval.dart';
+import 'package:ply/analysis/habit_copy.dart' show pct;
+import 'package:ply/analysis/habits.dart';
 import 'package:ply/analysis/review.dart';
 import 'package:ply/chess/chess_game.dart';
 import 'package:ply/main.dart';
@@ -124,6 +126,65 @@ SavedGame mated(int i) {
   );
 }
 
+/// A long game in which Ann can punish [gifts] errors, lets the first [missed]
+/// of them go, and goes wrong in [slips] of the other moves while better.
+SavedGame gifts(int i, {int gifts = 2, int missed = 0, int slips = 0}) {
+  final cp = <int>[], best = <int, String>{};
+  for (var k = 0; k < gifts; k++) {
+    final miss = k < missed;
+    // An even position, Black errs, and White punishes it or does not.
+    cp.addAll([0, 0, 200, miss ? 0 : 200]);
+    best[cp.length - 3] = 'd7d5';
+    if (miss) best[cp.length - 2] = 'd2d4';
+    // Then White stays better for three moves, or slips.
+    for (var n = 0; n < 3 && !miss; n++) {
+      final slip = n == 2 && k >= gifts - slips;
+      cp.addAll([200, slip ? 0 : 200]);
+      if (slip) best[cp.length - 2] = 'd2d4';
+    }
+  }
+  cp.add(0);
+  const shuffle = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+  final moves = [
+    for (var k = 0; k < cp.length - 1; k++)
+      '${k.isEven ? '${k ~/ 2 + 1}. ' : ''}${shuffle[k % 4]}',
+  ].join(' ');
+  final date = DateTime(2026, 12, 1).add(Duration(days: i));
+  final g = ChessGame.fromPgn('''
+[White "Ann"]
+[Black "rival_$i"]
+[Result "0-1"]
+[TimeControl "600"]
+[UTCDate "${date.year}.${date.month}.${date.day.toString().padLeft(2, '0')}"]
+
+$moves 0-1''');
+  return SavedGame(
+    id: 'g$i',
+    pgn: g.toPgn(),
+    addedAt: date,
+    myColor: Side.white,
+    review: fake(g, cp, best: best),
+  );
+}
+
+/// Twenty games with a habit that is rare: 3 of 22 times lately.
+final lowRate = [
+  for (var i = 0; i < 20; i++)
+    gifts(
+      i,
+      gifts: i % 5 == 0 ? 3 : 2,
+      missed: const {1, 3, 4, 6, 8, 12, 15, 18}.contains(i) ? 1 : 0,
+      slips: const {2, 7, 9, 11, 14, 17, 19}.contains(i) ? 1 : 0,
+    ),
+];
+
+/// That habit, as it was when it became the focus: 11 of 50 times.
+final lowRateStart = HabitStat(
+  habit: HabitId.missedPunish,
+  exposed: 50,
+  hits: 11,
+);
+
 final shotKey = GlobalKey();
 
 void main() {
@@ -161,6 +222,7 @@ void main() {
     bool weakForks = false,
     int seen = 0,
     bool pinned = true,
+    HabitStat? focusOn,
     Size size = const Size(1400, 1000),
     double scale = 1,
     ThemeMode theme = ThemeMode.dark,
@@ -210,6 +272,7 @@ void main() {
         if (collection) await training.createCollection(plan(50));
       }
       focus = FocusStore(dir, () => DateTime.utc(2026, 12, 10));
+      if (focusOn != null) await focus.start(focusOn, 20);
     });
     final spy = SpyReviewer(store);
     final s = Services(
@@ -383,6 +446,43 @@ void main() {
   }
 
   group('Today', () {
+    testWidgets('a rare habit is drawn on a 0–40% scale, with its baseline', (
+      tester,
+    ) async {
+      await open(tester, saved: lowRate, focusOn: lowRateStart);
+      expect(find.text('Not punishing blunders'), findsOneWidget);
+      final bars = tester
+          .widgetList<PlyComparisonBar>(
+            find.descendant(
+              of: find
+                  .ancestor(
+                    of: find.text('Your focus habit'),
+                    matching: find.byType(InsightsSection),
+                  )
+                  .first,
+              matching: find.byType(PlyComparisonBar),
+            ),
+          )
+          .toList();
+      expect([for (final b in bars) b.ceiling], [0.4, 0.4]);
+      expect([for (final b in bars) pct(b.fraction)], ['22%', '14%']);
+      expect([for (final b in bars) pct(b.marker!)], ['6%', '6%']);
+      expect(find.text('Last 10 games (3 of 22)'), findsOneWidget);
+      expect(find.text('0–40%'), findsOneWidget);
+      expect(find.text('6% other moves'), findsOneWidget);
+      expect(find.text('8 pts'), findsOneWidget);
+      // The caption keeps to one line, also beside the training.
+      for (final scale in [1.0, 1.25, 1.5, 2.0]) {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await rest(tester);
+        expect(
+          tester.getSize(find.text('6% other moves')).height,
+          tester.getSize(find.text('0–40%')).height,
+          reason: 'text $scale',
+        );
+      }
+    });
+
     testWidgets('the hero: result, accuracy, key moments, one main button', (
       tester,
     ) async {
@@ -428,6 +528,88 @@ void main() {
       expect(find.text('1 of 2 done'), findsOneWidget);
       expect(find.text('12/12'), findsOneWidget);
     });
+  });
+
+  testWidgets('the sizes are equal parts of one rounded bar', (tester) async {
+    for (final builder in [false, true]) {
+      final app = await open(tester, profile: builder);
+      app.s.openTraining();
+      for (final (size, scale) in const [
+        (Size(1400, 1000), 1.0),
+        (Size(1400, 1000), 1.5),
+        (Size(1400, 1000), 2.0),
+        (Size(390, 844), 1.0),
+        (Size(390, 844), 2.0),
+      ]) {
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await rest(tester);
+        final bar = find.byType(PlySegments<int>);
+        final parts = find.descendant(of: bar, matching: find.byType(Material));
+        expect(parts, findsNWidgets(3));
+        final rects = [for (var i = 0; i < 3; i++) tester.getRect(parts.at(i))];
+        for (final r in rects.skip(1)) {
+          expect(
+            r.height,
+            moreOrLessEquals(rects.first.height),
+            reason: '$size',
+          );
+          expect(r.width, moreOrLessEquals(rects.first.width), reason: '$size');
+        }
+        // Corners around one centre: the frame's are larger by the inset.
+        final frame =
+            tester
+                    .widget<Container>(
+                      find
+                          .descendant(of: bar, matching: find.byType(Container))
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration;
+        final outer = (frame.borderRadius! as BorderRadius).topLeft.x;
+        final part =
+            tester.widget<Material>(parts.first).shape!
+                as RoundedRectangleBorder;
+        final inner = (part.borderRadius as BorderRadius).topLeft.x;
+        final inset = rects.first.left - tester.getRect(bar).left;
+        expect(inner, moreOrLessEquals(outer - inset));
+        expect(outer, inInclusiveRange(12, 16));
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('only the card screens have soft corners', (tester) async {
+    final app = await open(tester, collection: true);
+    PlyCorners at(Finder f) => PlyCorners.of(tester.element(f.first));
+    expect(at(find.text('Latest game')), PlyCorners.soft);
+    app.s.go(insightsTab);
+    await rest(tester);
+    expect(at(find.text('Detected habits')), PlyCorners.soft);
+    app.s.openTraining(); // the dashboard of a collection
+    await rest(tester);
+    expect(at(find.text('Puzzle Training')), PlyCorners.standard);
+    app.s.go(gamesTab);
+    await rest(tester);
+    expect(at(find.text('Import')), PlyCorners.standard);
+    app.s.go(settingsTab);
+    await rest(tester);
+    expect(at(find.text('Settings')), PlyCorners.standard);
+  });
+
+  testWidgets('the difficulty has a line of its own on a phone', (
+    tester,
+  ) async {
+    final app = await open(tester, weakForks: true);
+    app.s.openTraining();
+    for (final (width, own) in [(1400.0, false), (390.0, true)]) {
+      tester.view.physicalSize = Size(width, 1000);
+      await rest(tester);
+      Rect at(String label) => tester.getRect(find.text(label).first);
+      final gap = at('General').top - at('Difficulty').bottom;
+      expect(gap > 0, own, reason: '$width');
+      expect(at('General').top, at('Targeted').top);
+    }
   });
 
   group('Puzzle Training', () {
@@ -495,6 +677,35 @@ void main() {
   });
 
   group('Insights', () {
+    testWidgets('the three figures go on fewer columns with large text', (
+      tester,
+    ) async {
+      final app = await open(tester);
+      app.s.go(insightsTab);
+      for (final (size, scale, columns) in const [
+        (Size(1400, 1000), 1.0, 3),
+        (Size(1400, 1000), 1.5, 3),
+        (Size(1400, 1000), 2.0, 2),
+        (Size(390, 844), 1.0, 1),
+      ]) {
+        tester.view.physicalSize = size;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await rest(tester);
+        await whole(tester);
+        final cards = [
+          for (final t in ['Average accuracy', 'Results', 'Errors per game'])
+            section(tester, t),
+        ];
+        final top = cards.where((r) => r.top == cards.first.top).length;
+        expect(top, columns, reason: '$size, text $scale');
+        expect(cards.last.right, section(tester, 'Detected habits').right);
+        // The title keeps to one line, and the total to the card.
+        final title = tester.getRect(find.text('Errors per game'));
+        expect(title.height, lessThan(30 * scale));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
     testWidgets('a failed update can be retried or closed', (tester) async {
       final app = await open(tester);
       app.s.go(insightsTab);
@@ -657,7 +868,18 @@ void main() {
           int solved = 0,
           bool profile = true,
           bool collection = false,
+          bool rare = false,
         }) async {
+          // Each state starts from an empty folder.
+          final old = dir;
+          addTearDown(() {
+            try {
+              old.deleteSync(recursive: true);
+            } on FileSystemException {
+              // Still in use: the OS clears it later.
+            }
+          });
+          dir = Directory.systemTemp.createTempSync('ply_cohesive');
           await tester.pumpWidget(const SizedBox());
           return open(
             tester,
@@ -668,11 +890,15 @@ void main() {
             profile: profile,
             collection: collection,
             weakForks: true,
+            saved: rare ? lowRate : null,
+            focusOn: rare ? lowRateStart : null,
           );
         }
 
         await start(solved: 6, collection: true);
         await shot('today_in_progress');
+        await start(solved: 6, collection: true, rare: true);
+        await shot('today_low_rate');
         await start(solved: 12, collection: true);
         await shot('today_1_of_2_done');
         var app = await start(profile: false);

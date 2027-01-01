@@ -211,11 +211,15 @@ const focusStartLabel = 'At focus start';
 /// The last row says how far it has moved from the first; below the bars
 /// stand the end of the scale and your rate in other moves.
 class RateBars extends StatelessWidget {
-  const RateBars(this.rows, {super.key, this.reference});
+  const RateBars(this.rows, {super.key, this.reference, this.narrow = false});
   final List<(String label, double rate, Color color)> rows;
 
   /// Your rate in other moves, marked on every bar.
   final double? reference;
+
+  /// Whether the card is too narrow for the names beside the bars, which a
+  /// small window always is.
+  final bool narrow;
 
   static const _label = 148.0, _value = 40.0, _delta = 72.0;
 
@@ -227,7 +231,7 @@ class RateBars extends StatelessWidget {
     );
     // The columns grow with the text size.
     final scale = MediaQuery.textScalerOf(context).scale;
-    final stacked = MediaQuery.sizeOf(context).width < scale(560);
+    final stacked = narrow || MediaQuery.sizeOf(context).width < scale(560);
     final ceiling = barCeiling([for (final r in rows) r.$2, ?reference]);
     final foot = PlyBarScale(
       ceiling: ceiling,

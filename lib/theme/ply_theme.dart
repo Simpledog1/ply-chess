@@ -22,7 +22,86 @@ const controlRadius = 4.0;
 const panelRadius = 6.0;
 
 /// Corners of the small boards inside cards.
-const miniBoardRadius = 8.0;
+const miniBoardRadius = 10.0;
+
+/// The corner radii of a screen. Most use [standard]; the card screens
+/// (Today, Puzzle Training's set-up and builder, Insights) are [soft].
+class PlyCorners extends ThemeExtension<PlyCorners> {
+  const PlyCorners({
+    required this.panel,
+    required this.tile,
+    required this.control,
+    required this.pill,
+  });
+
+  static const standard = PlyCorners(
+    panel: panelRadius,
+    tile: controlRadius,
+    control: controlRadius,
+    pill: controlRadius,
+  );
+  static const soft = PlyCorners(panel: 16, tile: 12, control: 10, pill: 99);
+
+  /// Cards; then tiles, chosen rows and banners inside them; then buttons and
+  /// fields; then small badges, round at both ends.
+  final double panel, tile, control, pill;
+
+  static PlyCorners of(BuildContext context) =>
+      Theme.of(context).extension<PlyCorners>() ?? standard;
+
+  @override
+  PlyCorners copyWith() => this;
+
+  @override
+  PlyCorners lerp(PlyCorners? other, double t) => t < 0.5 ? this : other!;
+}
+
+/// Gives the screen below it the [PlyCorners.soft] corners, Material's own
+/// buttons, fields, chips and menus included.
+class SoftCorners extends StatelessWidget {
+  const SoftCorners({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const corners = PlyCorners.soft;
+    final t = Theme.of(context);
+    final radius = BorderRadius.circular(corners.control);
+    final shape = WidgetStatePropertyAll<OutlinedBorder>(
+      RoundedRectangleBorder(borderRadius: radius),
+    );
+    final fields = t.inputDecorationTheme;
+    InputBorder? round(InputBorder? b) =>
+        b is OutlineInputBorder ? b.copyWith(borderRadius: radius) : b;
+    return Theme(
+      data: t.copyWith(
+        extensions: [...t.extensions.values, corners],
+        filledButtonTheme: FilledButtonThemeData(
+          style: t.filledButtonTheme.style?.copyWith(shape: shape),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: t.outlinedButtonTheme.style?.copyWith(shape: shape),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: t.textButtonTheme.style?.copyWith(shape: shape),
+        ),
+        iconButtonTheme: IconButtonThemeData(
+          style: t.iconButtonTheme.style?.copyWith(shape: shape),
+        ),
+        segmentedButtonTheme: SegmentedButtonThemeData(
+          style: t.segmentedButtonTheme.style?.copyWith(shape: shape),
+        ),
+        inputDecorationTheme: fields.copyWith(
+          border: round(fields.border),
+          enabledBorder: round(fields.enabledBorder),
+          focusedBorder: round(fields.focusedBorder),
+        ),
+        chipTheme: t.chipTheme.copyWith(shape: const StadiumBorder()),
+      ),
+      child: child,
+    );
+  }
+}
 
 /// Digits of equal width, so evaluations and counts never shift.
 const tabularFigures = [FontFeature.tabularFigures()];
@@ -113,19 +192,21 @@ class PlyPalette extends ThemeExtension<PlyPalette> {
       contrastRatio(muted, surface) >= 4.5 ? muted : text;
 
   /// A side panel or page section: flat, with a hairline edge.
-  BoxDecoration panelBox({Color? accent}) => _box(panel, accent);
+  BoxDecoration panelBox({Color? accent, double radius = panelRadius}) =>
+      _box(panel, accent, radius);
 
   /// A block raised inside a panel.
-  BoxDecoration cardBox({Color? accent}) => _box(card, accent);
+  BoxDecoration cardBox({Color? accent}) => _box(card, accent, panelRadius);
 
   /// [accent] marks the box with a thin left bar.
-  BoxDecoration _box(Color color, Color? accent) => BoxDecoration(
-    color: color,
-    borderRadius: BorderRadius.circular(panelRadius),
-    border: accent == null
-        ? Border.all(color: line)
-        : AccentBorder(line, accent),
-  );
+  BoxDecoration _box(Color color, Color? accent, double radius) =>
+      BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: accent == null
+            ? Border.all(color: line)
+            : AccentBorder(line, accent),
+      );
 
   static PlyPalette of(BuildContext context) {
     final t = Theme.of(context);

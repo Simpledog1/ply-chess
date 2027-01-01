@@ -54,7 +54,8 @@ class InsightsSection extends StatelessWidget {
         top: hang ? Space.lg - _hang : Space.lg,
         bottom: Space.lg,
       ),
-      decoration: PlyPalette.of(context).panelBox(),
+      decoration: PlyPalette.of(context)
+          .panelBox(radius: PlyCorners.of(context).panel),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: spread

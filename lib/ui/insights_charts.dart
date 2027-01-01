@@ -172,6 +172,20 @@ class TrendChart extends StatelessWidget {
   }
 }
 
+/// The middle of a [MiniBoard]'s 1 px border.
+class _InsideBorder extends CustomClipper<RRect> {
+  const _InsideBorder();
+
+  @override
+  RRect getClip(Size size) =>
+      BorderRadius.circular(miniBoardRadius)
+          .toRRect(Offset.zero & size)
+          .deflate(0.5);
+
+  @override
+  bool shouldReclip(_InsideBorder old) => false;
+}
+
 /// A small, framed, read-only board. While [active] it lifts off the page and
 /// shows [actions] along its foot.
 class MiniBoard extends StatelessWidget {
@@ -229,7 +243,8 @@ class MiniBoard extends StatelessWidget {
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: radius,
+            // Half under the border, so no square shows outside it.
+            clipper: const _InsideBorder(),
             child: IgnorePointer(
               child: ChessBoard(
                 position: position,
@@ -272,7 +287,7 @@ class BoardAction extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 3),
       decoration: BoxDecoration(
         color: own ? p.raised : scheme.primary,
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: BorderRadius.circular(PlyCorners.of(context).pill),
         border: Border.all(color: own ? p.edge : scheme.primary),
       ),
       child: Text(
@@ -344,7 +359,7 @@ class PositionCard extends StatelessWidget {
         builder: (context, hovered) => Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(panelRadius),
+            borderRadius: BorderRadius.circular(miniBoardRadius),
             onTap: onTap,
             child: Padding(
               padding: size == null ? const EdgeInsets.all(6) : EdgeInsets.zero,

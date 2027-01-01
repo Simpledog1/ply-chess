@@ -116,7 +116,7 @@ class _InsightsSetupCardState extends State<InsightsSetupCard> {
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
-          decoration: p.panelBox(),
+          decoration: p.panelBox(radius: PlyCorners.of(context).panel),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -391,7 +391,7 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
                 horizontal: Space.lg,
                 vertical: Space.sm,
               ),
-              decoration: p.panelBox(),
+              decoration: p.panelBox(radius: PlyCorners.of(context).panel),
               child: bulk.running
                   ? BulkProgress(bulk: bulk)
                   : Column(
@@ -456,7 +456,7 @@ class _ErrorBanner extends StatelessWidget {
         padding: const EdgeInsets.only(left: Space.lg, right: Space.xs),
         decoration: BoxDecoration(
           color: red.fill,
-          borderRadius: BorderRadius.circular(panelRadius),
+          borderRadius: BorderRadius.circular(PlyCorners.of(context).tile),
           border: Border.all(color: red.edge.withValues(alpha: 0.5)),
         ),
         child: Row(

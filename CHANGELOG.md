@@ -15,6 +15,7 @@
   your rate in other moves marked and named on the spot.
 - Today shows your focus habit beside today's training, which says how much is
   done and keeps a finished queue as a quiet green bar.
+- These screens have softly rounded cards, buttons, badges and boards.
 - Puzzle Training sets up in one view, with the time a day for each size, and
   shows what cycle 1 will hold before you start it.
 - In Insights a failed update can be retried or closed, puzzle themes sit

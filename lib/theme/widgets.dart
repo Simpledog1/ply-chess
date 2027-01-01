@@ -73,7 +73,7 @@ class PlyPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 2),
       decoration: BoxDecoration(
         color: t.fill,
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: BorderRadius.circular(PlyCorners.of(context).pill),
       ),
       child: Text(
         text,
@@ -87,8 +87,9 @@ class PlyPill extends StatelessWidget {
   }
 }
 
-/// One choice out of a few, side by side and equally wide. The chosen one has
-/// the accent's tint and border. Stacked when the text is too large for that.
+/// One choice out of a few, as equal parts of one rounded bar. The chosen part
+/// has the accent's tint and border. Stacked when the text is too large to
+/// have them side by side.
 class PlySegments<T> extends StatelessWidget {
   const PlySegments({
     super.key,
@@ -107,7 +108,8 @@ class PlySegments<T> extends StatelessWidget {
     final p = PlyPalette.of(context);
     final text = Theme.of(context).textTheme;
     final tint = accentTint(context);
-    final radius = BorderRadius.circular(controlRadius);
+    final corner = PlyCorners.of(context).control;
+    final radius = BorderRadius.circular(corner);
     Widget segment((T, String, String?) s) {
       final on = s.$1 == selected;
       final ink = on ? tint.ink : p.text;
@@ -116,13 +118,12 @@ class PlySegments<T> extends StatelessWidget {
         selected: on,
         inMutuallyExclusiveGroup: true,
         child: Material(
-          color: on ? tint.fill : p.panel,
+          color: on ? tint.fill : Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: radius,
-            side: BorderSide(
-              color: on ? tint.edge : p.edge,
-              width: on ? 1.5 : 1,
-            ),
+            side: on
+                ? BorderSide(color: tint.edge, width: 1.5)
+                : BorderSide.none,
           ),
           child: InkWell(
             borderRadius: radius,
@@ -161,18 +162,23 @@ class PlySegments<T> extends StatelessWidget {
       );
     }
 
-    if (crowded(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
-        children: [for (final s in segments) segment(s)],
-      );
-    }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 6,
-        children: [for (final s in segments) Expanded(child: segment(s))],
+    const border = 1.0, inset = 3.0;
+    return Container(
+      padding: const EdgeInsets.all(inset),
+      decoration: BoxDecoration(
+        color: p.background,
+        // Around the same centre as the corners of the parts.
+        borderRadius: BorderRadius.circular(corner + inset + border),
+        border: Border.all(color: p.edge, width: border),
+      ),
+      // Every part is as tall as the tallest, also when stacked.
+      child: IntrinsicHeight(
+        child: Flex(
+          direction: crowded(context) ? Axis.vertical : Axis.horizontal,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: inset,
+          children: [for (final s in segments) Expanded(child: segment(s))],
+        ),
       ),
     );
   }

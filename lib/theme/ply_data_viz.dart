@@ -715,7 +715,7 @@ class PlyDeltaBadge extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(5, 1, 7, 1),
         decoration: BoxDecoration(
           color: ink.withValues(alpha: 0.13),
-          borderRadius: BorderRadius.circular(controlRadius),
+          borderRadius: BorderRadius.circular(PlyCorners.of(context).pill),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
