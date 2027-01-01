@@ -7,6 +7,9 @@ requires credit; it is given anyway. The licences were read on each source page 
 
 The unedited recordings are in `tool/sounds/originals`; they are not part of the installed app.
 `tool/sounds/recordings.csv` lists every file with its page, licence and SHA-256 checksum.
+`tool/sounds/spare` holds more CC0 recordings that no sound uses yet, listed the same way in `tool/sounds/spare.csv`
+(licences read on 1 January 2027).
+To use one, move the file to `originals` and its line to `recordings.csv`.
 `tool/sounds/build_themes.py` makes the finished WAV files in `assets/sounds` from them: it cuts, mixes, filters,
 levels and re-pitches (by tape speed, about two semitones at most). It contains no oscillator and no noise
 generator, and it stops if a recording is missing or changed. `tool/sounds/check_themes.py` measures the result.
