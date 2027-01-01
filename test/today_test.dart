@@ -14,6 +14,7 @@ import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/theme/ply_theme.dart';
 import 'package:ply/theme/ply_data_viz.dart';
+import 'package:ply/theme/widgets.dart' show PlyPill;
 import 'package:ply/training/blunder_store.dart';
 import 'package:ply/training/focus_store.dart';
 import 'package:ply/training/habit_deck.dart';
@@ -265,7 +266,8 @@ void main() {
       final app = await open(tester, games: tenGames);
       expect(find.text('vs. opp9'), findsOneWidget);
       expect(find.text('Won'), findsOneWidget);
-      expect(find.textContaining('% accuracy · 1 key moment'), findsOneWidget);
+      expect(find.text('accuracy'), findsOneWidget);
+      expect(find.text('key moment'), findsOneWidget);
       expect(find.textContaining('Focus habit:'), findsNothing);
       await tester.tap(find.text('Review game'));
       await tester.pump(const Duration(milliseconds: 300));
@@ -278,7 +280,9 @@ void main() {
       expect(find.text('Latest game'), findsOneWidget);
     });
 
-    testWidgets('one column, as wide as Insights', (tester) async {
+    testWidgets('two columns, one when narrow, as wide as Insights', (
+      tester,
+    ) async {
       final app = await open(tester, games: tenGames, collection: true);
       const focus = 'Suggested habit to work on', queue = 'Today\'s training';
       Rect card(String title) => tester.getRect(
@@ -296,13 +300,28 @@ void main() {
       ]) {
         tester.view.physicalSize = Size(width, 1000);
         await rest(tester);
-        final cards = [card('Latest game'), card(focus), card(queue)];
-        for (final c in cards) {
-          expect(c.left, left, reason: '$width');
-          expect(c.width, cardWidth, reason: '$width');
+        final [hero, habit, tasks] = [
+          card('Latest game'),
+          card(focus),
+          card(queue),
+        ];
+        expect((hero.left, hero.width), (left, cardWidth), reason: '$width');
+        expect(habit.left, left, reason: '$width');
+        expect(habit.top - hero.bottom, Space.md);
+        if (cardWidth >= 860) {
+          // Side by side: the same height, the habit the wider one.
+          expect((tasks.top, tasks.bottom), (habit.top, habit.bottom));
+          expect(tasks.right, hero.right, reason: '$width');
+          expect(tasks.left, greaterThan(habit.right));
+          expect(
+            habit.width / (habit.width + tasks.width),
+            closeTo(0.58, 0.005),
+          );
+        } else {
+          expect((habit.width, tasks.width), (cardWidth, cardWidth));
+          expect(tasks.left, left);
+          expect(tasks.top - habit.bottom, Space.md);
         }
-        expect(cards[1].top - cards[0].bottom, Space.md);
-        expect(cards[2].top - cards[1].bottom, Space.md);
         app.s.go(insightsTab);
         await rest(tester);
         final sections = find.byType(InsightsSection);
@@ -380,12 +399,12 @@ void main() {
     ) async {
       final app = await open(tester, games: tenGames);
       expect(find.text('Suggested habit to work on'), findsOneWidget);
-      expect(find.textContaining('10 of 10 times'), findsOneWidget);
+      expect(find.text('Last 10 games (10 of 10)'), findsOneWidget);
       await tester.tap(find.text('Pin this habit'));
       await settle(tester, () => app.s.focus!.active != null);
       expect(find.text('Your focus habit'), findsOneWidget);
-      expect(find.text('When pinned'), findsOneWidget);
-      expect(find.text('Focus habit: Releasing tension early'), findsOneWidget);
+      expect(find.text('At focus start'), findsOneWidget);
+      expect(find.text('When pinned'), findsNothing);
       await tester.tap(find.text('Do 5 habit drills'));
       await rest(tester);
       expect(find.byType(HabitDrillScreen), findsOneWidget);
@@ -419,7 +438,7 @@ void main() {
       expect(find.text('1 to retry · 1 new · 7 resting · 1 known'), findsOne);
       expect(find.text('Do 2 habit drills'), findsOne);
       // Only games count for the habit itself.
-      expect(find.textContaining('10 of 10 times'), findsOne);
+      expect(find.text('Last 10 games (10 of 10)'), findsOne);
     });
 
     testWidgets('caught up: says when, and still lets you practise', (
@@ -509,10 +528,12 @@ void main() {
         b.retire(p);
       }
       await tester.pump();
-      expect(line('Done for today: 1 solved.'), findsOne);
+      expect(line('Done for today'), findsOne);
+      expect(line('1/1'), findsOne);
       b.retire(l[0]);
       await tester.pump();
-      expect(line('Done for today: 1 solved.'), findsOne);
+      expect(line('Done for today'), findsOne);
+      expect(line('1/1'), findsOne);
       expect(tester.takeException(), isNull);
     });
 
@@ -540,9 +561,10 @@ void main() {
       t.closeSession();
     });
 
-    /// The checklist line called [title].
-    Finder task(String title) =>
-        find.ancestor(of: find.text(title), matching: find.byType(Row)).first;
+    /// The checklist line called [title], with the bar under it once done.
+    Finder task(String title) => find
+        .ancestor(of: find.text(title), matching: find.byType(Padding))
+        .first;
     Finder inTask(String title, Finder f) =>
         find.descendant(of: task(title), matching: f);
     PlyComparisonBar barOf(WidgetTester tester, String title) =>
@@ -552,7 +574,7 @@ void main() {
       ('not started', 40, 0, '0 of 12 solved today', 0.0, 'Start'),
       ('half done', 40, 6, '6 of 12 solved today', 0.5, 'Continue'),
       ('a short queue', 4, 1, '1 of 4 solved today', 0.25, 'Continue'),
-      ('done', 40, 12, 'Done for today: 12 solved.', 1.0, null),
+      ('done', 40, 12, 'Done for today', 1.0, null),
     ]) {
       testWidgets('blunder progress: $name', (tester) async {
         await open(tester, games: tenGames, mistakes: mistakes, solved: solved);
@@ -573,6 +595,20 @@ void main() {
         final button = inTask(title, find.byType(OutlinedButton));
         if (action == null) {
           expect(button, findsNothing);
+          expect(inTask(title, find.text('12/12')), findsOneWidget);
+          // The bar is a quiet green and runs the whole width of the line.
+          final bar = inTask(title, find.byType(PlyComparisonBar));
+          final color = barOf(tester, title).color;
+          expect(color.g, greaterThan(color.r));
+          expect(color.a, closeTo(0.5, 0.01));
+          final check = inTask(title, find.byIcon(Icons.check_circle));
+          expect(tester.getRect(bar).left, tester.getRect(check).left);
+          expect(
+            tester.getRect(bar).right,
+            moreOrLessEquals(
+              tester.getRect(inTask(title, find.byType(PlyPill))).right,
+            ),
+          );
         } else {
           expect(
             find.descendant(of: button, matching: find.text(action)),
@@ -591,7 +627,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final solved in [0, 6, 12]) {
+    for (final solved in [0, 6]) {
       testWidgets('the training bars line up with $solved solved', (t) async {
         for (final size in [const Size(1400, 1000), const Size(360, 1600)]) {
           await open(

@@ -9,6 +9,17 @@ import 'training_store.dart';
 /// Woodpecker puzzles suggested for one day.
 const woodpeckerBlock = 15;
 
+/// What the first cycle of [size] puzzles asks for at [woodpeckerBlock] a day:
+/// minutes a day, at half a minute to a minute each, and how many days.
+({int from, int to, int days}) woodpeckerPace(int size) {
+  final block = size < woodpeckerBlock ? size : woodpeckerBlock;
+  return (
+    from: (block / 2).ceil(),
+    to: block,
+    days: (size / woodpeckerBlock).ceil(),
+  );
+}
+
 /// Games the "recent" rate of a habit is measured over.
 const recentHabitGames = 10;
 
@@ -40,10 +51,6 @@ SavedGame? latestGame(Iterable<SavedGame> games) {
   }
   return last;
 }
-
-/// Whether the habit went wrong in a game with observations [h].
-bool showsHabit(GameHabits h, HabitId habit, String key) =>
-    (h[habit] ?? const []).any((o) => o.trigger && o.hit && o.key == key);
 
 List<T> _last<T>(List<T> l, int n) =>
     l.length <= n ? l : l.sublist(l.length - n);

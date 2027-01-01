@@ -421,7 +421,10 @@ void main() {
       await tester.tap(find.text('Set as focus'));
       await tester.pumpAndSettle();
       expect(h.focus.active!.habit, HabitId.reflexiveTrade);
-      expect(find.text('Current focus'), findsOneWidget);
+      expect(
+        find.text('Current focus · Releasing tension early'),
+        findsOneWidget,
+      );
       expect(find.textContaining('0 of 5 new games so far'), findsOneWidget);
       await tester.tap(find.text('Switch focus'));
       await tester.pumpAndSettle();

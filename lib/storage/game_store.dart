@@ -62,6 +62,9 @@ class SavedGame {
     return name == '?' ? null : name;
   }
 
+  /// `vs. Name`, leaving the user out; [title] when the opponent is unknown.
+  String get versus => opponent == null ? title : 'vs. $opponent';
+
   /// Game date from the PGN `Date`/`UTCDate` header, else when it was added.
   DateTime get date {
     final d = headers['UTCDate'] ?? headers['Date'];

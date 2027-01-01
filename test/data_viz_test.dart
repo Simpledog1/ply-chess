@@ -62,7 +62,9 @@ void main() {
   setUpAll(loadRealFonts);
 
   group('bars', () {
-    testWidgets('a full track is 100%, so 16% fills 16% of it', (tester) async {
+    testWidgets('the track ends at the shared ceiling, which is written out', (
+      tester,
+    ) async {
       await show(
         tester,
         still: true,
@@ -73,12 +75,29 @@ void main() {
       );
       final bars = find.byType(PlyComparisonBar);
       final track = tester.getSize(bars.first).width;
-      expect(filled(tester, bars.at(0)) / track, closeTo(0.16, 0.001));
-      expect(filled(tester, bars.at(1)) / track, closeTo(0.60, 0.001));
-      expect(
-        find.text('The line is your rate in other moves (10%).'),
-        findsOneWidget,
-      );
+      expect(filled(tester, bars.at(0)) / track, closeTo(0.16 / 0.8, 0.001));
+      expect(filled(tester, bars.at(1)) / track, closeTo(0.60 / 0.8, 0.001));
+      expect(find.text('0–80%'), findsOneWidget);
+      expect(find.text('10% other moves'), findsOneWidget);
+    });
+
+    test('the ceiling leaves room but never cuts a bar short', () {
+      for (final (rates, ceiling) in [
+        ([0.16, 0.14, 0.11], 0.4),
+        ([0.35], 0.4),
+        ([0.36], 0.5),
+        ([0.10, 0.41], 0.5),
+        ([0.52], 0.6),
+        ([0.60], 0.8),
+        ([0.76], 1.0),
+        ([1.0], 1.0),
+        (<double>[], 0.4),
+      ]) {
+        expect(barCeiling(rates), ceiling, reason: '$rates');
+      }
+      for (var i = 0; i <= 100; i++) {
+        expect(barCeiling([i / 100]), greaterThanOrEqualTo(i / 100));
+      }
     });
 
     testWidgets('they grow into place, or stand at once without animations', (
