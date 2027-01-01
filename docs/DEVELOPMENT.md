@@ -23,7 +23,7 @@ checks the archive and binary SHA-256, and installs the unmodified binary as
 Installer (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
 ```bash
-ISCC.exe installer\ply.iss
+ISCC.exe installer\kiv.iss
 ```
 
 Output: `build\installer\kiv-Setup-1.10.0.exe`.
