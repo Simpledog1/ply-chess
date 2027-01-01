@@ -1,4 +1,4 @@
-/// The recorded sounds: all of Piano, Strings, Stone and Clockwork, and the
+/// The recorded sounds: all of Piano, Marble, Stone and Clockwork, and the
 /// draw and puzzle cues of Board. They are finished WAV files in
 /// assets/sounds, cut from real CC0 recordings (see SOURCES.md). Nothing here makes sound: a missing file means silence.
 library;

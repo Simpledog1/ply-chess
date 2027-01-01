@@ -40,18 +40,27 @@ void main() {
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 20));
 
+  /// Until [sounds] have played: each loads from a file, which takes longer on
+  /// a busy machine, and a newer sound replaces one that is still loading.
+  Future<void> heard(int sounds) async {
+    final limit = Stopwatch()..start();
+    do {
+      await settle();
+    } while (audio.names.length < sounds && limit.elapsed.inSeconds < 10);
+  }
+
   test('right, solved, wrong and hint each play their own sound', () async {
     final d = drill(2);
     d.hint();
-    await settle();
+    await heard(1);
     await d.play(mv('g2g3'));
-    await settle();
+    await heard(2);
     d.tryAgain();
     await d.play(mv('b1d2'));
-    await settle();
+    await heard(3);
     d.next();
     await d.play(mv('b1d2'));
-    await settle();
+    await heard(4);
     expect(audio.names, ['hint', 'move+wrong', 'move+correct', 'move+solved']);
   });
 
