@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 
 import '../../analysis/eval.dart';
+import '../../theme/ply_theme.dart' show controlRadius;
 
 /// Vertical bar showing White's winning chances; White's share is drawn on
 /// the side of the board where White sits. The score sits at the end of the
@@ -50,13 +51,13 @@ class EvalBar extends StatelessWidget {
       child: Container(
         width: width,
         foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(controlRadius),
           border: Border.all(
             color: light ? const Color(0x66000000) : const Color(0x00000000),
           ),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(controlRadius),
           child: LayoutBuilder(
             builder: (context, c) {
               final h = c.maxHeight;
@@ -86,14 +87,21 @@ class EvalBar extends StatelessWidget {
                     // Label sits at the end of the side that is ahead.
                     top: whiteAhead == whiteAtBottom ? null : 4,
                     bottom: whiteAhead == whiteAtBottom ? 4 : null,
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: whiteAhead ? black : white,
+                    // Shrunk when it is too wide: a cut score reads as
+                    // another score.
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: whiteAhead ? black : white,
+                          ),
+                        ),
                       ),
                     ),
                   ),

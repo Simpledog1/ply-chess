@@ -2,10 +2,13 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
+import '../analysis/review.dart' show MoveClass, Thresholds;
 import '../chess/chess_game.dart';
 import '../theme/ply_theme.dart';
 import '../theme/widgets.dart';
+import '../training/game_context.dart';
 import '../training/habit_drill.dart';
 import '../training/refutation.dart';
 import '../training/remediation.dart';
@@ -13,7 +16,10 @@ import '../training/training_controller.dart' show MoveFeedback;
 import 'analysis_controller.dart';
 import 'board/feedback_board.dart';
 import 'analyze_screen.dart' show PuzzleAnalysisScreen;
+import 'import_export.dart' show snackKnown;
 import 'services.dart';
+import 'shortcuts.dart';
+import 'training/game_context_card.dart';
 
 /// Opens a drill on [items] (positions from the player's own games). The
 /// engine grades quiet answers when it is free; during a bulk review or when
@@ -64,6 +70,7 @@ Future<void> openHabitDrill(
         title: review ? 'Learn from your mistakes' : 'Habit drill',
         showCoordinates: s.settings.showCoordinates,
         demonstrate: s.settings.demonstrateWrong,
+        contextOf: (p) => habitContext(p, s.store.games, s.settings.thresholds),
         onAnalyse: (item) => _analyse(ctx, s, item),
         onThinkSeconds: (n) =>
             unawaited(s.settings.update((x) => x.thinkSeconds = n)),
@@ -115,6 +122,7 @@ class HabitDrillScreen extends StatefulWidget {
     this.drill, {
     this.showCoordinates = true,
     this.demonstrate = true,
+    this.contextOf,
     this.onAnalyse,
     this.onThinkSeconds,
     this.title = 'Habit drill',
@@ -128,6 +136,9 @@ class HabitDrillScreen extends StatefulWidget {
   /// Play a wrong move's punishment by itself; when false a "Why?" button
   /// plays it on request.
   final bool demonstrate;
+
+  /// Finds the game of a position; null: only what the position itself says.
+  final GameContext? Function(HabitPosition item)? contextOf;
 
   /// Opens a position on an analysis board (hidden when null).
   final void Function(HabitPosition item)? onAnalyse;
@@ -155,7 +166,43 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
   (String, Color)? _preview;
   bool _details = false;
 
+  /// The game of the position on the board, looked up once per position.
+  GameContext? _game;
+  int _gameOf = -1;
+  bool _showGameMove = false;
+
+  /// Half-moves the board is back from the position to solve.
+  int _peek = 0;
+  bool _lookingUp = false, _noLine = false;
+
   HabitDrill get d => widget.drill;
+
+  GameContext? get game {
+    if (_gameOf != d.index) {
+      _gameOf = d.index;
+      _peek = 0;
+      _showGameMove = _noLine = false;
+      _game =
+          widget.contextOf?.call(d.item) ??
+          habitContext(d.item, const [], const Thresholds());
+    }
+    return _game;
+  }
+
+  /// Plays why the game move failed, once the position is over.
+  Future<void> _whyGameMove() async {
+    final here = d.index;
+    setState(() => _lookingUp = true);
+    final demo = await d.gameMoveDemo();
+    if (!mounted) return;
+    setState(() {
+      _lookingUp = false;
+      _noLine = demo == null;
+    });
+    if (demo != null && d.index == here && d.state == DrillState.answered) {
+      _start(demo);
+    }
+  }
 
   /// For the panel widgets, which live outside this State.
   void update(VoidCallback f) => setState(f);
@@ -257,22 +304,35 @@ class _HabitDrillScreenState extends State<HabitDrillScreen> {
         final hint = d.hintMove;
         final preview = _preview;
         final shown = _squares(d.shownUci);
+        final g = game;
+        final open =
+            d.shown == null &&
+            (d.state == DrillState.asking || d.state == DrillState.locked);
+        if (!open) _peek = 0;
+        final back = g != null && _peek > 0 ? g.steps[_peek] : null;
         final board = FeedbackBoard(
-          position: d.boardPosition,
+          position: back?.$1 ?? d.boardPosition,
           orientation: d.side,
           showCoordinates: widget.showCoordinates,
-          feedback: d.feedback,
+          feedback: back == null ? d.feedback : MoveFeedback.none,
           feedbackId: d.feedbackId,
-          lastMove: shown,
-          markMove: d.feedback == MoveFeedback.none ? null : shown,
-          hintFrom: d.hintFrom,
-          arrow: preview != null
+          lastMove: back != null ? _squares(back.$2) : shown,
+          markMove: d.feedback == MoveFeedback.none || back != null
+              ? null
+              : shown,
+          hintFrom: back == null ? d.hintFrom : null,
+          gameMove: _showGameMove && open && back == null
+              ? _squares(g?.playedUci)
+              : null,
+          arrow: back != null
+              ? null
+              : preview != null
               ? _squares(preview.$1)
               : hint is NormalMove
               ? (hint.from, hint.to)
               : null,
           arrowColor: preview?.$2 ?? feedbackGreen.withValues(alpha: 0.85),
-          onMove: d.state == DrillState.asking ? d.play : null,
+          onMove: d.state == DrillState.asking && back == null ? d.play : null,
           demo: _player,
           onDemoCancel: _onCancel,
         );
@@ -391,6 +451,26 @@ class _Panel extends StatelessWidget {
           const SizedBox(height: 8),
           _DrillStrip(d),
           const SizedBox(height: 12),
+          if (s.game case final game?) ...[
+            GameContextCard(
+              game,
+              over:
+                  answered && (d.passed || d.feedback == MoveFeedback.solution),
+              showMove: s._showGameMove,
+              onShowMove: (on) => s.update(() => s._showGameMove = on),
+              peek: s._peek,
+              onPeek: answered || d.checking || d.feedback == MoveFeedback.retry
+                  ? null
+                  : (n) => s.update(() => s._peek = n),
+              onWhy: s._lookingUp ? null : s._whyGameMove,
+            ),
+            if (s._noLine)
+              Text(
+                'No line to show right now. Try again in a moment.',
+                style: muted,
+              ),
+            const SizedBox(height: 12),
+          ],
           SizedBox(
             height: 24,
             child: Row(
@@ -448,7 +528,8 @@ class _Panel extends StatelessWidget {
         decoration: p.cardBox(),
         child: Text(
           '${d.right} right first time · ${d.wrong} missed · '
-          '${d.skipped} skipped',
+          '${d.skipped} skipped'
+          '${d.known == 0 ? '' : ' · ${d.known} known already'}',
           style: theme.textTheme.titleSmall,
         ),
       ),
@@ -570,64 +651,109 @@ class _Panel extends StatelessWidget {
         label: const Text('Give up'),
       ),
     );
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        if (asking) ...[
-          hint(
-            d.checking || d.hintLevel >= 2 ? null : d.hint,
-            d.hintLevel == 0 ? 'Hint' : 'More (${d.hintLevel}/2)',
-          ),
-          Tooltip(
-            message: 'Back to the starting position',
-            child: OutlinedButton.icon(
-              onPressed: d.reset,
-              icon: const Icon(Icons.restart_alt, size: 18),
-              label: const Text('Reset'),
+    return Hotkeys(
+      bindings: () => s._player != null
+          ? {
+              // Ends the line, as Space and Esc do on the board.
+              const KeyCombo(LogicalKeyboardKey.enter): () {
+                s._player!.cancel();
+                s._onCancel();
+              },
+            }
+          : {
+              ...onwardKeys(
+                missed
+                    ? _retry
+                    : answered
+                    ? d.next
+                    : null,
+              ),
+              retryKey: asking
+                  ? d.reset
+                  : answered && !d.passed
+                  ? _retry
+                  : null,
+              hintKey: asking && !d.checking && d.hintLevel < 2
+                  ? d.hint
+                  : missed
+                  ? () {
+                      _retry();
+                      d.hint();
+                    }
+                  : null,
+            },
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          if (asking) ...[
+            hint(
+              d.checking || d.hintLevel >= 2 ? null : d.hint,
+              d.hintLevel == 0 ? 'Hint' : 'More (${d.hintLevel}/2)',
             ),
-          ),
-          giveUp(d.giveUp),
-          TextButton(onPressed: d.skip, child: const Text('Skip')),
-        ],
-        if (missed) ...[
-          FilledButton.icon(
-            autofocus: true,
-            onPressed: _retry,
-            icon: const Icon(Icons.replay, size: 18),
-            label: const Text('Try again'),
-          ),
-          hint(() {
-            _retry();
-            d.hint();
-          }, 'Hint'),
-          giveUp(() {
-            _retry();
-            d.giveUp();
-          }),
-          TextButton(onPressed: d.skip, child: const Text('Skip')),
-        ],
-        if (answered && !missed) ...[
-          if (!d.passed)
-            OutlinedButton.icon(
+            Tooltip(
+              message: 'Back to the starting position',
+              child: OutlinedButton.icon(
+                onPressed: d.reset,
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: const Text('Reset'),
+              ),
+            ),
+            giveUp(d.giveUp),
+            TextButton(onPressed: d.skip, child: const Text('Skip')),
+          ],
+          if (missed) ...[
+            FilledButton.icon(
+              autofocus: true,
               onPressed: _retry,
               icon: const Icon(Icons.replay, size: 18),
               label: const Text('Try again'),
             ),
-          if (analyse != null)
-            OutlinedButton.icon(
-              onPressed: () => analyse(d.item),
-              icon: const Icon(Icons.manage_search, size: 18),
-              label: const Text('Analyse position'),
+            hint(() {
+              _retry();
+              d.hint();
+            }, 'Hint'),
+            giveUp(() {
+              _retry();
+              d.giveUp();
+            }),
+            TextButton(onPressed: d.skip, child: const Text('Skip')),
+          ],
+          if (d.canRetire && !d.checking)
+            Tooltip(
+              message:
+                  'Never ask this position again, here or in Your blunders',
+              child: TextButton(
+                onPressed: () {
+                  s._player?.cancel();
+                  s.update(() => s._player = null);
+                  snackKnown(context, d.know());
+                },
+                child: const Text('I know this'),
+              ),
             ),
-          FilledButton.icon(
-            autofocus: true,
-            onPressed: d.next,
-            icon: const Icon(Icons.arrow_forward, size: 18),
-            label: Text(d.isLast ? 'Finish' : 'Next'),
-          ),
+          if (answered && !missed) ...[
+            if (!d.passed)
+              OutlinedButton.icon(
+                onPressed: _retry,
+                icon: const Icon(Icons.replay, size: 18),
+                label: const Text('Try again'),
+              ),
+            if (analyse != null)
+              OutlinedButton.icon(
+                onPressed: () => analyse(d.item),
+                icon: const Icon(Icons.manage_search, size: 18),
+                label: const Text('Analyse position'),
+              ),
+            FilledButton.icon(
+              autofocus: true,
+              onPressed: d.next,
+              icon: const Icon(Icons.arrow_forward, size: 18),
+              label: Text(d.isLast ? 'Finish' : 'Next'),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -641,18 +767,28 @@ class _DrillStrip extends StatelessWidget {
   Widget build(BuildContext context) => Wrap(
     spacing: 4,
     runSpacing: 4,
-    children: [for (var i = 0; i < d.items.length; i++) _square(i)],
+    children: [for (var i = 0; i < d.items.length; i++) _square(context, i)],
   );
 
-  Widget _square(int i) {
+  Widget _square(BuildContext context, int i) {
     final current = i == d.index && !d.finished;
     final (outcome, word) = switch (d.outcomes[i]) {
-      DrillMark.right => ((feedbackGreen, Icons.check), 'right first time'),
-      DrillMark.helped => ((feedbackAmber, Icons.check), 'solved with help'),
-      DrillMark.missed => ((feedbackRed, Icons.close), 'missed'),
+      DrillMark.right => (
+        (PlyPalette.of(context).green, Icons.check),
+        'right first time',
+      ),
+      DrillMark.helped => (
+        (PlyPalette.of(context).yellow, Icons.check),
+        'solved with help',
+      ),
+      DrillMark.missed => ((PlyPalette.of(context).red, Icons.close), 'missed'),
       DrillMark.skipped => (
-        (const Color(0xFF888D93), Icons.skip_next),
+        (classColor(context, MoveClass.forced), Icons.skip_next),
         'skipped',
+      ),
+      DrillMark.known => (
+        (classColor(context, MoveClass.forced), Icons.done_all),
+        'known already',
       ),
       DrillMark.todo => (null, current ? 'now' : 'to come'),
     };
@@ -764,7 +900,7 @@ class _FeedbackCard extends StatelessWidget {
                   if (mine != null && s._san(mine).isNotEmpty)
                     _MoveChip(
                       'Your move ${s._san(mine)}',
-                      color: d.passed ? feedbackGreen : feedbackRed,
+                      color: d.passed ? p.green : p.red,
                       onPreview: (on) => s.update(
                         () => s._preview = on
                             ? (mine, d.passed ? feedbackGreen : feedbackRed)
@@ -774,7 +910,7 @@ class _FeedbackCard extends StatelessWidget {
                   if (revealed && (!d.passed || d.item.bestUci != mine))
                     _MoveChip(
                       'Best ${d.item.bestSan}',
-                      color: feedbackGreen,
+                      color: p.green,
                       onPreview: (on) => s.update(
                         () => s._preview = on
                             ? (d.item.bestUci, feedbackGreen)

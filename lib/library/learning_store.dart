@@ -35,7 +35,7 @@ class LearningStore extends ChangeNotifier {
       final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       final v = j['version'] as int? ?? 1;
       if (v > schemaVersion) {
-        throw FormatException('Learning progress is from a newer Ply (v$v)');
+        throw FormatException('Learning progress is from a newer kiv (v$v)');
       }
       final loaded = <String, DateTime>{
         for (final e in (j['solved'] as Map<String, dynamic>).entries)
@@ -68,7 +68,7 @@ class LearningStore extends ChangeNotifier {
     await _save();
   }
 
-  /// Adds progress saved by an older Ply in `settings.json`. Ids already here
+  /// Adds progress saved by an older kiv in `settings.json`. Ids already here
   /// keep their time; nothing is written when nothing is new.
   Future<void> importLegacy(Iterable<String> ids) async {
     final now = DateTime.now();
@@ -87,7 +87,7 @@ class LearningStore extends ChangeNotifier {
 
   /// Saves run one at a time; each writes the state as it is when it runs.
   ///
-  /// A save that fails (a locked or read-only folder) must not stop Ply: the
+  /// A save that fails (a locked or read-only folder) must not stop kiv: the
   /// progress stays in memory and [loadError] says what happened.
   Future<void> _save() {
     final next = _queue.then((_) => _write()).catchError((Object e) {

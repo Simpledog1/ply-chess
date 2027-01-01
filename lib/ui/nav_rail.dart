@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -84,7 +85,9 @@ List<PageEntry> extraPages(Services s) => [
     ),
 ];
 
-const navRailWidth = 72.0;
+/// The rail's width: wider only when large text needs it for its labels.
+double navRailWidth(BuildContext context) =>
+    math.max(72, MediaQuery.textScalerOf(context).scale(46) + 20);
 
 /// Desktop navigation: branding and the sections down the left edge, which
 /// leaves the whole window height to the board. Extras and Settings sit
@@ -123,17 +126,14 @@ class NavRail extends StatelessWidget {
         }
 
         return Material(
-          color: p.panel,
+          color: p.sidebar,
           child: SizedBox(
-            width: navRailWidth,
+            width: navRailWidth(context),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
               child: Column(
                 children: [
-                  Tooltip(
-                    message: 'Ply',
-                    child: PlyMark(size: 28, tight: true, color: p.muted),
-                  ),
+                  const Tooltip(message: 'kiv', child: KivMark(size: 28)),
                   const SizedBox(height: 14),
                   Expanded(
                     child: SingleChildScrollView(
@@ -146,6 +146,9 @@ class NavRail extends StatelessWidget {
                   IconButton(
                     tooltip: 'Settings',
                     isSelected: tab == settingsTab,
+                    style: IconButton.styleFrom(
+                      backgroundColor: tab == settingsTab ? p.raised : null,
+                    ),
                     onPressed: () => s.go(settingsTab),
                     icon: const Icon(Icons.settings_outlined),
                     selectedIcon: const Icon(Icons.settings),
@@ -213,7 +216,7 @@ class _HoverMenuState extends State<_HoverMenu> {
       alignmentOffset: const Offset(8, 0),
       style: MenuStyle(
         alignment: AlignmentDirectional.topEnd,
-        backgroundColor: WidgetStatePropertyAll(p.raised),
+        backgroundColor: WidgetStatePropertyAll(p.menu),
         padding: const WidgetStatePropertyAll(EdgeInsets.zero),
       ),
       menuChildren: [
@@ -295,6 +298,7 @@ class _RailButton extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       item.label,
+                      maxLines: 1,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: color,
                         fontWeight: selected

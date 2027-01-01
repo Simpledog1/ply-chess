@@ -134,10 +134,10 @@ void main() {
     await a.startReview(depth: 14);
     expect(blunders.due, isEmpty);
 
-    now = now.add(const Duration(days: 2));
+    now = now.add(const Duration(days: 8));
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final reloaded = BlunderStore(dir, clock: clock);
-    expect(reloaded.due.single.box, 1);
+    expect(reloaded.due.single.step, 2);
   });
 
   test('bulk review turns mistakes into puzzles once, and the first try '

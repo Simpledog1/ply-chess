@@ -6,6 +6,7 @@ import '../online/online_games.dart';
 import '../storage/game_store.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
+import 'dates.dart';
 
 /// "3+2" style clock from a PGN TimeControl ("180+2", "1/86400" daily).
 String formatClock(String? tc) {
@@ -29,8 +30,7 @@ String _ago(DateTime? t) {
   if (d.inMinutes < 60) return '${d.inMinutes.clamp(1, 59)} min ago';
   if (d.inHours < 24) return '${d.inHours} h ago';
   if (d.inDays < 7) return '${d.inDays} d ago';
-  final l = t.toLocal();
-  return '${l.year}-${l.month.toString().padLeft(2, '0')}-${l.day.toString().padLeft(2, '0')}';
+  return fullDate(t.toLocal());
 }
 
 /// Recent games of the selected profile, with "Load more" and error states.
@@ -127,7 +127,7 @@ class OnlineGameList extends StatelessWidget {
               icon: Icons.inbox_outlined,
               title: 'No public standard games found',
               body:
-                  'This account has no public standard-chess games Ply can '
+                  'This account has no public standard-chess games kiv can '
                   'read. Variants are skipped. You can paste a PGN instead.',
             )
           else if (feed != null && feed.hasMore)
@@ -182,8 +182,8 @@ class _GameTile extends StatelessWidget {
         ? 'W'
         : 'L';
     final color = switch (res) {
-      'W' => classColor(MoveClass.best),
-      'L' => classColor(MoveClass.blunder),
+      'W' => classColor(context, MoveClass.best),
+      'L' => classColor(context, MoveClass.blunder),
       _ => p.muted,
     };
     final elo = h['${opp}Elo'];
@@ -209,11 +209,14 @@ class _GameTile extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(panelRadius),
                 ),
                 child: Text(
                   res,
-                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
+                  style: TextStyle(
+                    color: inkOf(context, color),
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),

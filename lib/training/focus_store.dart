@@ -266,7 +266,7 @@ class FocusStore extends ChangeNotifier {
       ]);
     } on Object catch (e) {
       // Keep the unreadable file aside instead of overwriting it.
-      debugPrint('Ply: could not read ${file.path}: $e');
+      debugPrint('kiv: could not read ${file.path}: $e');
       file.renameSync('${file.path}.bad');
       active = null;
       history.clear();
@@ -291,7 +291,7 @@ class FocusStore extends ChangeNotifier {
         await tmp.writeAsString(text, flush: true);
         await tmp.rename(file.path);
       } on Object catch (e) {
-        debugPrint('Ply: could not save focus: $e');
+        debugPrint('kiv: could not save focus: $e');
       }
     });
   }

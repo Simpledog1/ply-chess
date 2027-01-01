@@ -24,7 +24,7 @@ implementation as it is, for maintainers.
 | `tool/build_puzzle_pack.js` | Rebuilds the starter pack from the Lichess database |
 
 The chess rules (legality, FEN, SAN, castling, en passant, promotion) come
-from `dartchess`, the board is Ply's `ChessBoard`, and moves are compared as
+from `dartchess`, the board is kiv's `ChessBoard`, and moves are compared as
 normalized UCI with `standardUci`, the same helpers the game analyser uses.
 Stockfish does not check puzzle answers: every puzzle comes with a verified
 solution. It is used only to show why a wrong move fails (`refutation.dart`,
@@ -48,14 +48,14 @@ grade Habit drill answers.
 - **Lichess puzzle API** for in-app downloads:
   `GET https://lichess.org/api/puzzle/batch/{angle}?nb=N` works without an
   account. Each puzzle comes with the game's SAN moves up to the puzzle and
-  the player's solution (UCI). Ply replays the game, takes the position
+  the player's solution (UCI). kiv replays the game, takes the position
   before the last game move as the FEN and that move as the opponent's first
   move, which gives the database convention.
 
 ## Data model (JSON, not SQL)
 
-Ply stores everything in JSON files in its data folder
-(`%APPDATA%\Simpledog1\Ply` on Windows), written to a temporary file and
+kiv stores everything in JSON files in its data folder
+(`%APPDATA%\Simpledog1\kiv` on Windows), written to a temporary file and
 renamed into place (atomic). An unreadable file is renamed
 `*.corrupt-<time>` instead of being overwritten. Training adds these files
 next to `settings.json` and `ply_data.json`:
@@ -106,7 +106,7 @@ with the same membership.
 
 **Migrations:** bump `schemaVersion` and add a step in
 `TrainingStore._migrate` (and the catalogue's loader). A file from a newer
-Ply is refused and kept aside rather than misread.
+kiv is refused and kept aside rather than misread.
 
 ## Solving
 
@@ -146,7 +146,7 @@ registers.
 
 ## Recommendations (`recommender.dart`, all numbers in `RecommenderConfig`)
 
-These are Ply's own, explainable rules, not a published standard.
+These are kiv's own, explainable rules, not a published standard.
 
 1. **Starting estimate** (Lichess puzzle scale): the Lichess rating as is;
    Chess.com and FIDE +250 (a rough pool offset); no rating → 1200. The
@@ -254,7 +254,7 @@ not presented as evidence of weaknesses in real games.
 
 ## Offline and online
 
-Everything needed to train is local: the starter pack ships with Ply, and
+Everything needed to train is local: the starter pack ships with kiv, and
 downloaded puzzles, collections, cycles and attempts are in the data folder.
 Online is only needed to download more puzzles (Training → cloud icon):
 pick 100/200/500 and themes; batches of 50 from the API are parsed,
@@ -301,6 +301,27 @@ and a random sample of up to 20,000 valid puzzles is kept.
 - **Delete data**: Settings → Profiles & privacy → Delete puzzle training
   data (downloaded puzzles stay).
 
+## Openings and repertoires
+
+| File | Role |
+|---|---|
+| `lib/training/opening_drill.dart` | Opening mistakes from analysed games, and the fix drill |
+| `lib/training/opening_judge.dart` | Judges a move: book, best, sound (within half a pawn), playable, or a mistake (12 points or more) |
+| `lib/training/repertoire.dart` | PGN chapters as trees with comments, `%cal`/`%csl` and `?`/`??` |
+| `lib/training/repertoire_store.dart` | `repertoires.json`: the PGN, chosen sides, progress |
+| `lib/training/repertoire_drill.dart` | A sitting: which positions, autoplay, answers |
+| `lib/online/study_import.dart` | Lichess study, YouTube description, PGN text |
+
+- Progress is kept per side, position (without move counters) and move, not per
+  study, so transpositions, shared first moves and a repeated import share it.
+- Only a real mistake or giving up sets a position back. A playable move costs
+  nothing. After a sound move outside the study, which names the answer, the
+  position keeps its step.
+- A move marked `?` or `??` is never asked of the player; the opponent's are
+  played.
+- YouTube has no public API without a key: the description is read from the
+  video's page. Any failure there must end in a message and a study search.
+
 ## Tests
 
 - `test/puzzle_test.dart`: CSV/API parsing, validation, the whole starter
@@ -318,3 +339,8 @@ and a random sample of up to 20,000 valid puzzles is kept.
 - `test/training_ui_test.dart`: set-up, skipping calibration, planning a
   50-puzzle collection, solving a real puzzle by tapping the board, pausing
   and resuming at the same puzzle.
+- `test/game_context_test.dart`, `test/opening_drill_test.dart`,
+  `test/opening_fix_test.dart`, `test/repertoire_test.dart`,
+  `test/repertoire_ui_test.dart`, `test/study_import_test.dart`: the game behind
+  a position, opening mistakes, and repertoires. With `PLY_ONLINE=1` the last
+  one also reads the real sites.

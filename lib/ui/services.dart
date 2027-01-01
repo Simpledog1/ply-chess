@@ -11,6 +11,7 @@ import '../library/learning_store.dart';
 import '../online/game_watcher.dart';
 import '../online/games_browser.dart';
 import '../online/profiles.dart';
+import '../storage/custom_looks.dart';
 import '../storage/game_store.dart';
 import '../storage/settings.dart';
 import '../training/blunder_store.dart';
@@ -19,6 +20,7 @@ import '../training/endgame_progress.dart';
 import '../training/focus_store.dart';
 import '../training/refutation.dart';
 import '../training/remediation.dart' show OpeningFocus;
+import '../training/repertoire_store.dart';
 import '../training/training_controller.dart';
 import 'analysis_controller.dart';
 
@@ -76,6 +78,7 @@ Future<void> Function(SavedGame, {bool write}) blunderCollector({
     mistakesOf(a.reviews, me),
     review,
     playedAt: g.date,
+    gameId: g.id,
     write: write,
   );
 };
@@ -129,10 +132,13 @@ class Services extends InheritedWidget {
     this.watcher,
     EndgameProgress? endgames,
     LearningStore? learning,
+    RepertoireStore? repertoires,
     this.focus,
+    this.looks,
     required super.child,
   }) : endgames = endgames ?? EndgameProgress(),
-       learning = learning ?? LearningStore();
+       learning = learning ?? LearningStore(),
+       repertoires = repertoires ?? RepertoireStore();
 
   /// Cached public player profiles (null in most tests).
   final ProfileStore? profiles;
@@ -157,11 +163,17 @@ class Services extends InheritedWidget {
   /// Which endgame drills are solved.
   final EndgameProgress endgames;
 
+  /// Imported studies and what the player knows of them.
+  final RepertoireStore repertoires;
+
   /// Which lesson practice positions are solved.
   final LearningStore learning;
 
   /// The habit being worked on (null in most tests).
   final FocusStore? focus;
+
+  /// The player's own board themes and piece sets.
+  final CustomLooks? looks;
 
   /// Puzzle Training (Woodpecker method).
   final TrainingController training;
@@ -245,7 +257,9 @@ class Services extends InheritedWidget {
     watcher: watcher,
     endgames: endgames,
     learning: learning,
+    repertoires: repertoires,
     focus: focus,
+    looks: looks,
     child: child,
   );
 

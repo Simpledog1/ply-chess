@@ -1,4 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Piece, Role, Side;
+
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../analysis/review.dart';
@@ -7,6 +10,7 @@ import '../online/profiles.dart';
 import '../storage/game_store.dart';
 import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
+import 'dates.dart';
 import 'board/chess_board.dart';
 import 'import_export.dart';
 import 'library/library_screen.dart' show openPgnStudy;
@@ -243,9 +247,13 @@ class _ResultAvatar extends StatelessWidget {
     if (site != null) s.profiles?.request(site, name!);
     final profile = site == null ? null : s.profiles?.lookup(site, name!);
     final (label, icon, color) = switch (game.myResult) {
-      'win' => ('Won', Icons.check, classColor(MoveClass.best)),
-      'loss' => ('Lost', Icons.close, classColor(MoveClass.blunder)),
-      'draw' => ('Draw', Icons.drag_handle, classColor(MoveClass.forced)),
+      'win' => ('Won', Icons.check, classColor(context, MoveClass.best)),
+      'loss' => ('Lost', Icons.close, classColor(context, MoveClass.blunder)),
+      'draw' => (
+        'Draw',
+        Icons.drag_handle,
+        classColor(context, MoveClass.forced),
+      ),
       _ => (null, null, null),
     };
     final picture = PlayerAvatar(
@@ -266,15 +274,11 @@ class _ResultAvatar extends StatelessWidget {
               width: 18,
               height: 18,
               decoration: BoxDecoration(
-                color: badgeColors(context, color!).$1,
+                color: badgeColors(color!).$1,
                 shape: BoxShape.circle,
                 border: Border.all(color: p.background, width: 2),
               ),
-              child: Icon(
-                icon,
-                size: 11,
-                color: badgeColors(context, color).$2,
-              ),
+              child: Icon(icon, size: 11, color: badgeColors(color).$2),
             ),
           ),
         ],
@@ -344,16 +348,18 @@ class _AccuracyPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 40,
-              child: PlyComparisonBar(
-                fraction: accuracy / 100,
-                color: chartColor(context),
+            if (!crowded(context)) ...[
+              SizedBox(
+                width: 40,
+                child: PlyComparisonBar(
+                  fraction: accuracy / 100,
+                  color: chartColor(context),
+                ),
               ),
-            ),
-            const SizedBox(width: Space.sm),
+              const SizedBox(width: Space.sm),
+            ],
             SizedBox(
-              width: 34,
+              width: math.max(34, MediaQuery.textScalerOf(context).scale(30)),
               child: Text(
                 '${accuracy.toStringAsFixed(0)}%',
                 textAlign: TextAlign.end,
@@ -389,9 +395,8 @@ class _GameTile extends StatelessWidget {
         g.myColor!,
       ).accuracy;
     }
-    final d = g.date;
     final subtitle = [
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}',
+      fullDate(g.date),
       ?g.speed,
       g.game.result,
       '${(g.game.length + 1) ~/ 2} moves',
@@ -401,8 +406,12 @@ class _GameTile extends StatelessWidget {
     return ListTile(
       onTap: () => s.review(g),
       leading: _ResultAvatar(g),
-      title: Text(g.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(subtitle, maxLines: 2),
+      title: Text(
+        g.title,
+        maxLines: crowded(context) ? 2 : 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(subtitle, maxLines: crowded(context) ? 4 : 2),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -644,7 +653,7 @@ class HistoryStatus extends StatelessWidget {
               on
                   ? 'Local history is on. Analysed games are saved on this PC.'
                   : 'Local history is off. Games and analysis are lost when '
-                        'Ply closes.',
+                        'kiv closes.',
               style: theme.textTheme.bodySmall,
             ),
           ),

@@ -123,7 +123,7 @@ class _DownloadDialogState extends State<_DownloadDialog> {
                   ),
                   Text(
                     'A decompressed lichess_db_puzzle.csv from '
-                    'database.lichess.org (CC0). Ply keeps a random sample '
+                    'database.lichess.org (CC0). kiv keeps a random sample '
                     'of up to 20,000 valid puzzles.',
                     style: muted,
                   ),

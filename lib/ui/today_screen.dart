@@ -4,7 +4,6 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/material.dart' hide Focus;
 
 import '../analysis/habit_copy.dart';
-import '../analysis/habits.dart' show HabitStat;
 import '../analysis/insights.dart';
 import '../analysis/insights_controller.dart' show sharedInsightsCache;
 import '../analysis/review.dart';
@@ -13,9 +12,12 @@ import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/blunder_store.dart';
 import '../training/focus_store.dart';
+import '../training/habit_deck.dart';
+import '../training/remediation.dart' show RemedyKind, remediesFor;
 import '../training/today.dart';
 import '../training/training_controller.dart';
 import 'insights_actions.dart';
+import 'dates.dart';
 import 'insights_charts.dart' show BoardAction, MiniBoard;
 import 'insights_focus.dart' show RateBars, focusStat;
 import 'insights_parts.dart';
@@ -24,9 +26,6 @@ import 'services.dart';
 
 /// Positions in Today's habit drill.
 const todayDrillPositions = 5;
-
-/// Content at least this wide gets two columns.
-const _twoColumns = 900.0;
 
 /// The first screen: the last game, the habit to work on and what to train
 /// today.
@@ -57,62 +56,40 @@ class TodayScreen extends StatelessWidget {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1240),
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final wide = box.maxWidth >= _twoColumns;
-                    final games = [
-                      if (game != null)
-                        _LatestGame(game)
-                      else if (s.bulk != null)
-                        const InsightsSetupCard(title: 'Get your games')
-                      else
-                        const _NoGames(),
-                      if (game != null && ins != null) ...[
-                        gap,
-                        _FocusCard(ins),
-                      ],
-                    ];
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                constraints: const BoxConstraints(maxWidth: insightsPageWidth),
+                child: ListView(
+                  padding: insightsPagePadding,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Today',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                        Expanded(
+                          child: Text(
+                            'Today',
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                            // Wide windows have it in the rail.
-                            if (MediaQuery.sizeOf(context).width < desktopWidth)
-                              IconButton(
-                                tooltip: 'Settings',
-                                onPressed: () => s.go(settingsTab),
-                                icon: const Icon(Icons.settings_outlined),
-                              ),
-                          ],
+                          ),
                         ),
-                        gap,
-                        if (wide)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(flex: 3, child: Column(children: games)),
-                              const SizedBox(width: Space.md),
-                              Expanded(flex: 2, child: _TrainingQueue(ins)),
-                            ],
-                          )
-                        else ...[
-                          ...games,
-                          gap,
-                          _TrainingQueue(ins),
-                        ],
+                        // Wide windows have it in the rail.
+                        if (MediaQuery.sizeOf(context).width < desktopWidth)
+                          IconButton(
+                            tooltip: 'Settings',
+                            onPressed: () => s.go(settingsTab),
+                            icon: const Icon(Icons.settings_outlined),
+                          ),
                       ],
-                    );
-                  },
+                    ),
+                    gap,
+                    if (game != null)
+                      _LatestGame(game)
+                    else if (s.bulk != null)
+                      const InsightsSetupCard(title: 'Get your games')
+                    else
+                      const _NoGames(),
+                    if (game != null && ins != null) ...[gap, _FocusCard(ins)],
+                    gap,
+                    _TrainingQueue(ins),
+                  ],
                 ),
               ),
             ),
@@ -184,87 +161,90 @@ class _LatestGame extends StatelessWidget {
     // The board shows the first key moment, or how the game ended.
     final ply = moments.isEmpty ? game.game.length : moments.first.ply;
     final (result, color) = switch (game.myResult) {
-      'win' => ('Won', classColor(MoveClass.best)),
-      'loss' => ('Lost', classColor(MoveClass.blunder)),
-      'draw' => ('Draw', classColor(MoveClass.forced)),
+      'win' => ('Won', classColor(context, MoveClass.best)),
+      'loss' => ('Lost', classColor(context, MoveClass.blunder)),
+      'draw' => ('Draw', classColor(context, MoveClass.forced)),
       _ => (game.game.result, null),
     };
-    final d = game.date;
     final facts = [
       if (accuracy != null) '${accuracy.round()}% accuracy',
       if (a != null && !s.settings.hideClassifications)
         plural(moments.length, 'key moment'),
       if (!reviewed) 'Not analysed yet',
       ?game.speed,
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-          '${d.day.toString().padLeft(2, '0')}',
+      fullDate(game.date),
     ].join(' · ');
     final bulk = s.bulk;
+    // The button beside it does the same for the keyboard.
+    final board = ExcludeSemantics(
+      child: HoverRegion(
+        builder: (context, hovered) => MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => s.review(game),
+            child: MiniBoard(
+              position: game.game.positionAt(ply),
+              orientation: me ?? Side.white,
+              size: 128,
+              lastMove: game.game.lastMoveAt(ply),
+              active: hovered,
+              actions: const [BoardAction('Review')],
+            ),
+          ),
+        ),
+      ),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          opponent == null ? game.title : 'vs. $opponent',
+          maxLines: crowded(context) ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleLarge,
+        ),
+        const SizedBox(height: Space.xs),
+        Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (color == null)
+              Text(result, style: theme.textTheme.titleSmall)
+            else
+              _Badge(result, color),
+            Text(facts, style: _muted(context)),
+            if (a != null &&
+                focus != null &&
+                showsHabit(a.habits, focus.habit, focus.key))
+              _Badge(
+                'Focus habit: ${focus.habit.label}',
+                classColor(context, MoveClass.mistake),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.md),
+        FilledButton(
+          onPressed: () => s.review(game),
+          child: const Text('Review game'),
+        ),
+      ],
+    );
     return InsightsSection(
       title: 'Latest game',
       children: [
-        Row(
-          children: [
-            // The button beside it does the same for the keyboard.
-            ExcludeSemantics(
-              child: HoverRegion(
-                builder: (context, hovered) => MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => s.review(game),
-                    child: MiniBoard(
-                      position: game.game.positionAt(ply),
-                      orientation: me ?? Side.white,
-                      size: 128,
-                      lastMove: game.game.lastMoveAt(ply),
-                      active: hovered,
-                      actions: const [BoardAction('Review')],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: Space.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    opponent == null ? game.title : 'vs. $opponent',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: Space.xs),
-                  Wrap(
-                    spacing: Space.sm,
-                    runSpacing: Space.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (color == null)
-                        Text(result, style: theme.textTheme.titleSmall)
-                      else
-                        _Badge(result, color),
-                      Text(facts, style: _muted(context)),
-                      if (a != null &&
-                          focus != null &&
-                          showsHabit(a.habits, focus.habit, focus.key))
-                        _Badge(
-                          'Focus habit: ${focus.habit.label}',
-                          classColor(MoveClass.mistake),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: Space.md),
-                  FilledButton(
-                    onPressed: () => s.review(game),
-                    child: const Text('Review game'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        if (crowded(context)) ...[
+          board,
+          const SizedBox(height: Space.md),
+          details,
+        ] else
+          Row(
+            children: [
+              board,
+              const SizedBox(width: Space.lg),
+              Expanded(child: details),
+            ],
+          ),
         if (bulk != null && bulk.running) ...[
           const SizedBox(height: Space.md),
           BulkProgress(bulk: bulk),
@@ -281,7 +261,7 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, foreground) = badgeColors(context, color);
+    final (background, foreground) = badgeColors(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 2),
       decoration: BoxDecoration(
@@ -322,7 +302,7 @@ class _FocusCard extends StatelessWidget {
                 ? 'No habit is clearly worse than your other moves in '
                       '${plural(ins.reviewedGames, 'game')}.'
                 : '${ins.reviewedGames} of $minGamesForInsights games '
-                      'reviewed. Ply names a habit only after '
+                      'reviewed. kiv names a habit only after '
                       '$minGamesForInsights.',
             style: muted,
           ),
@@ -339,7 +319,7 @@ class _FocusCard extends StatelessWidget {
     final recent = recentHabit(ins.gameHabits, stat.habit, stat.key);
     return InsightsSection(
       title: active == null ? 'Suggested habit to work on' : 'Your focus habit',
-      trailing: TextButton(
+      action: TextButton(
         onPressed: () => s.go(insightsTab),
         child: const Text('See in Insights'),
       ),
@@ -374,32 +354,90 @@ class _FocusCard extends StatelessWidget {
                     'your last ${plural(recent.games, 'game')}.',
           style: muted,
         ),
-        const SizedBox(height: Space.md),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.xs,
-          children: [
-            if (active == null && store != null)
-              OutlinedButton(
-                onPressed: () => store.start(stat, ins.reviewedGames),
-                child: const Text('Pin this habit'),
-              ),
-            OutlinedButton(
-              onPressed: stat.events.isEmpty
-                  ? null
-                  : () => _drill(context, stat),
-              child: const Text(_drillLabel),
-            ),
-          ],
+        // Follows Your blunders: they share the positions.
+        ListenableBuilder(
+          listenable: Listenable.merge([s.training.blunders]),
+          builder: (context, _) {
+            final deck = InsightsActions.deck(s, stat);
+            final n = math.min(todayDrillPositions, deck.ready);
+            final quickFix = n > 0
+                ? null
+                : remediesFor(stat.habit)
+                      .where((r) => r.kind == RemedyKind.quickFix)
+                      .firstOrNull;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: Space.sm),
+                Row(
+                  children: [
+                    if (n == 0 && !deck.isEmpty) ...[
+                      Icon(Icons.check_circle, size: 18, color: p.green),
+                      const SizedBox(width: Space.sm),
+                    ],
+                    Expanded(child: Text(deckLine(deck, DateTime.now()))),
+                  ],
+                ),
+                const SizedBox(height: Space.md),
+                Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.xs,
+                  children: [
+                    if (active == null && store != null)
+                      OutlinedButton(
+                        onPressed: () => store.start(stat, ins.reviewedGames),
+                        child: const Text('Pin this habit'),
+                      ),
+                    if (n > 0 || deck.resting.isNotEmpty)
+                      OutlinedButton(
+                        onPressed: () => InsightsActions.drill(
+                          context,
+                          stat,
+                          limit: todayDrillPositions,
+                        ),
+                        child: Text(
+                          n > 0
+                              ? 'Do ${plural(n, 'habit drill')}'
+                              : 'Practise anyway',
+                        ),
+                      ),
+                    if (quickFix != null)
+                      OutlinedButton(
+                        onPressed: () =>
+                            InsightsActions.remedy(context, stat, quickFix),
+                        child: Text(quickFix.label),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
   }
+}
 
-  static const _drillLabel = 'Do $todayDrillPositions habit drills';
-
-  void _drill(BuildContext context, HabitStat stat) =>
-      InsightsActions.drill(context, stat, limit: todayDrillPositions);
+/// What a habit's positions are waiting for, in one line.
+String deckLine(HabitDeck deck, DateTime now) {
+  if (deck.isEmpty) return 'No positions to drill in your reviewed games yet.';
+  if (deck.ready > 0) {
+    return [
+      if (deck.retry.isNotEmpty) '${deck.retry.length} to retry',
+      if (deck.fresh.isNotEmpty) '${deck.fresh.length} new',
+      if (deck.review.isNotEmpty) '${deck.review.length} due again',
+      if (deck.resting.isNotEmpty) '${deck.resting.length} resting',
+      if (deck.known > 0) '${deck.known} known',
+    ].join(' · ');
+  }
+  final next = deck.next;
+  if (next == null) return 'All caught up until your next games';
+  final day = sameDay(next, now)
+      ? 'later today'
+      : sameDay(next, DateTime(now.year, now.month, now.day + 1))
+      ? 'tomorrow'
+      : shortDate(next.toLocal());
+  return 'All caught up · next one $day';
 }
 
 // --- the training queue -------------------------------------------------------
@@ -415,6 +453,8 @@ class _TrainingQueue extends StatelessWidget {
     final BlunderStore? blunders = t.blunders;
     final due = blunders?.today.length ?? 0;
     final solved = blunders?.doneToday ?? 0;
+    // What is left is capped so that both make up the day's queue.
+    final queue = due + solved;
     final c = t.active;
     final cycle = c?.currentCycle;
     final block = c == null ? null : woodpeckerToday(c, DateTime.now());
@@ -427,19 +467,18 @@ class _TrainingQueue extends StatelessWidget {
           ? null
           : Text('About $minutes min', style: _muted(context)),
       children: [
-        if (blunders != null && blunders.length > 0)
+        if (blunders != null && (blunders.length > 0 || solved > 0))
           _Task(
             title: 'Your blunders',
             detail: due == 0
                 ? solved == 0
                       ? 'Nothing due today.'
                       : 'Done for today: $solved solved.'
-                : [
-                    '${plural(due, 'position')} from your games',
-                    if (solved > 0) '$solved solved',
-                  ].join(' · '),
+                : '$solved of $queue solved today',
+            // With nothing due there is nothing to measure.
+            progress: queue == 0 ? null : solved / queue,
             done: due == 0,
-            action: 'Start',
+            action: solved == 0 ? 'Start' : 'Continue',
             onTap: due == 0
                 ? null
                 : () {
@@ -526,7 +565,7 @@ class _Task extends StatelessWidget {
               Icon(
                 done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 20,
-                color: done ? classColor(MoveClass.best) : p.muted,
+                color: done ? classColor(context, MoveClass.best) : p.muted,
                 semanticLabel: done ? 'Done' : 'To do',
               ),
               const SizedBox(width: Space.md),
@@ -548,11 +587,22 @@ class _Task extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Space.lg),
-              if (!done)
-                OutlinedButton(onPressed: onTap, child: Text(action))
-              // Done for today, but more is allowed.
-              else if (onTap != null)
-                TextButton(onPressed: onTap, child: Text(action)),
+              // As wide with a short label or no button, so that the bars of
+              // all lines end at the same place.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 84),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: !done
+                      ? OutlinedButton(onPressed: onTap, child: Text(action))
+                      // Done for today, but more is allowed.
+                      : onTap != null
+                      ? TextButton(onPressed: onTap, child: Text(action))
+                      : null,
+                ),
+              ),
             ],
           ),
         ),

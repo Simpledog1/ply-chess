@@ -9,7 +9,7 @@ import 'openings.dart';
 import 'review.dart';
 import 'stats.dart';
 
-/// Subtle habits Ply can measure from engine output, board geometry and the
+/// Subtle habits kiv can measure from engine output, board geometry and the
 /// PGN clock. Each one compares moves that show the habit (the trigger) with
 /// comparable moves that do not, using one definition of a "hit" for both.
 enum HabitId {
@@ -82,8 +82,8 @@ enum HabitId {
   ),
   outOfBook(
     'First moves out of theory',
-    'Inaccuracies or worse in your first three moves after leaving the '
-        'opening book, per colour and opening.',
+    'Moves that lost 12 points or more among your first three after '
+        'leaving the opening book, per colour and opening.',
     minExposed: 9,
     multi: true,
   ),
@@ -356,17 +356,19 @@ GameHabits detectHabits({
     // Outside the book: the first three own moves, then the rest to move 20.
     if (exit >= 0 && i >= exit) {
       nonBook++;
+      // A move back into the book is never a mistake.
+      final wrong = loss >= openingMistakeLoss && !book!.contains(ply.after);
       if (nonBook <= 3) {
         add(
           HabitId.outOfBook,
           i,
           true,
-          loss >= 5,
+          wrong,
           key: '$colour|$family',
           pool: colour,
         );
       } else if (pos.fullmoves <= 20) {
-        add(HabitId.outOfBook, i, false, loss >= 5, pool: colour);
+        add(HabitId.outOfBook, i, false, wrong, pool: colour);
       }
     }
     if (!decision) continue;

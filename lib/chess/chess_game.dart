@@ -16,7 +16,7 @@ class GamePly {
 /// A game as a start position plus a mainline of moves.
 ///
 /// Immutable: editing operations return a new [ChessGame]. PGN side lines are
-/// not kept; Ply works on the mainline.
+/// not kept; kiv works on the mainline.
 class ChessGame {
   ChessGame({
     required this.initial,

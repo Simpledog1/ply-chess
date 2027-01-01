@@ -10,7 +10,7 @@ import 'openings.dart';
 import 'review.dart';
 import 'stats.dart';
 
-/// Evidence needed before Ply calls something a pattern.
+/// Evidence needed before kiv calls something a pattern.
 const minGamesForInsights = 5;
 const minGamesForPattern = 3;
 const minSampleMoves = 30;

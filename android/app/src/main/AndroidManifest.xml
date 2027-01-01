@@ -2,7 +2,7 @@
     <!-- Only used to load your public games from Chess.com / Lichess. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="Ply"
+        android:label="kiv"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

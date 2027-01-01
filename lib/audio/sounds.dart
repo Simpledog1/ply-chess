@@ -4,14 +4,14 @@ import 'package:dartchess/dartchess.dart';
 enum SoundCategory {
   moves('Moves', 'Moves, captures, castling and promotion'),
   alerts('Check and game end', 'Check, checkmate and draws'),
-  puzzles('Puzzle feedback', 'Right, wrong, hint and solved');
+  puzzles('Puzzle feedback', 'Right, wrong, hint, solved and cycle complete');
 
   const SoundCategory(this.label, this.description);
   final String label;
   final String description;
 }
 
-/// Every sound Ply makes, named by what happened.
+/// Every sound kiv makes, named by what happened.
 enum Sfx {
   move(SoundCategory.moves),
   capture(SoundCategory.moves),
@@ -23,7 +23,10 @@ enum Sfx {
   correct(SoundCategory.puzzles),
   wrong(SoundCategory.puzzles),
   hint(SoundCategory.puzzles),
-  solved(SoundCategory.puzzles);
+  solved(SoundCategory.puzzles),
+
+  /// The last puzzle of a Woodpecker cycle.
+  cycle(SoundCategory.puzzles);
 
   const Sfx(this.category);
   final SoundCategory category;
@@ -31,14 +34,23 @@ enum Sfx {
 
 enum SoundTheme {
   board('Board', 'A real piece set down on a board'),
-  electronic('Electronic', 'Clean modern tones'),
-  piano('Piano', 'Musical notes'),
-  retro('Retro', 'Arcade square waves'),
-  futuristic('Futuristic', 'Sci-fi sweeps');
+  piano('Piano', 'Soft keys of an upright piano'),
+  strings('Strings', 'Plucked lyre, harp and cello'),
+  stone('Stone', 'Go stones on a board, vibraphone'),
+  clockwork('Clockwork', 'Typewriter keys, clock and bells');
 
   const SoundTheme(this.label, this.description);
   final String label;
   final String description;
+
+  /// The theme saved as [name], under its present or an earlier name. The
+  /// synthesized themes became recorded ones after 1.10.
+  static SoundTheme? named(Object? name) => switch (name) {
+    'electronic' => stone,
+    'retro' => strings,
+    'futuristic' => clockwork,
+    _ => values.where((t) => t.name == name).firstOrNull,
+  };
 }
 
 /// The sound of playing [move] in [before]: the most important thing that

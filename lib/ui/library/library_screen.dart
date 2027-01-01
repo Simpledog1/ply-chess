@@ -355,7 +355,7 @@ class _LessonRow extends StatelessWidget {
     final role =
         _lessonPieces[lesson.id] ?? _shelfPieces[lesson.shelf] ?? Role.pawn;
     return Material(
-      color: selected ? p.raised : Colors.transparent,
+      color: selected ? p.card : Colors.transparent,
       borderRadius: BorderRadius.circular(panelRadius),
       child: InkWell(
         borderRadius: BorderRadius.circular(panelRadius),
@@ -383,11 +383,7 @@ class _LessonRow extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (complete) ...[
-                        const Icon(
-                          Icons.check_circle,
-                          size: 16,
-                          color: feedbackGreen,
-                        ),
+                        Icon(Icons.check_circle, size: 16, color: p.green),
                         const SizedBox(width: 4),
                       ],
                       Text(

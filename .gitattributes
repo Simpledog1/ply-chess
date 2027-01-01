@@ -1,0 +1,5 @@
+# Recordings are checked by checksum: never change a byte.
+tool/sounds/originals/** -text
+tool/sounds/spare/** -text
+*.wav binary
+*.mp3 binary

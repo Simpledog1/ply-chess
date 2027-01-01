@@ -465,6 +465,8 @@ class _ClassTable extends StatelessWidget {
       a.goToGame(m.ply + 1);
     }
 
+    // Past 150% text the names of the ratings need a wider column.
+    final names = math.max(96.0, MediaQuery.textScalerOf(context).scale(64));
     final label = theme.textTheme.labelMedium?.copyWith(color: p.muted);
     Widget count(MoveClass c, Side s, int n) => Expanded(
       child: Tooltip(
@@ -473,7 +475,7 @@ class _ClassTable extends StatelessWidget {
             : 'Show ${_playerName(a.game, s)}\'s next ${c.label.toLowerCase()} '
                   'move',
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(panelRadius),
           onTap: n == 0 ? null : () => next(c, s),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
@@ -494,7 +496,7 @@ class _ClassTable extends StatelessWidget {
         children: [
           Row(
             children: [
-              const SizedBox(width: 96),
+              SizedBox(width: names),
               Expanded(
                 child: Text(
                   _playerName(a.game, Side.white),
@@ -521,9 +523,10 @@ class _ClassTable extends StatelessWidget {
             Row(
               children: [
                 SizedBox(
-                  width: 96,
+                  width: names,
                   child: Text(
                     c.label,
+                    maxLines: 1,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: classInk(context, c),
                     ),

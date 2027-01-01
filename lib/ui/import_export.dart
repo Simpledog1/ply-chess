@@ -15,12 +15,29 @@ void snack(BuildContext context, String text, {SnackBarAction? action}) {
     ..showSnackBar(SnackBar(content: Text(text), action: action));
 }
 
+/// Says that a position was set aside with "I know this".
+void snackKnown(BuildContext context, Future<void> Function()? undo) {
+  if (undo == null) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: const Text(
+          'Marked as known. Habit drills and Your blunders won\'t ask it '
+          'again.',
+        ),
+        persist: false,
+        action: SnackBarAction(label: 'Undo', onPressed: undo),
+      ),
+    );
+}
+
 Future<void> copyText(BuildContext context, String text, String what) async {
   await Clipboard.setData(ClipboardData(text: text));
   if (context.mounted) snack(context, '$what copied');
 }
 
-/// Bottom sheet with every way to get a game or position into Ply.
+/// Bottom sheet with every way to get a game or position into kiv.
 Future<void> showImportSheet(BuildContext context, {bool saveSingle = false}) {
   return showModalBottomSheet<void>(
     context: context,

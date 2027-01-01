@@ -94,11 +94,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
+                constraints: const BoxConstraints(maxWidth: insightsPageWidth),
                 // Not a lazy list: charts would draw themselves again each time
                 // they scroll back into view.
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  padding: insightsPagePadding,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -195,16 +195,15 @@ class _EmptyInsights extends StatelessWidget {
       title: 'No reviewed games yet',
       children: [
         const Text(
-          'Insights are built only from your own moves in fully reviewed games '
-          'that are saved on this PC (Settings → Profiles & privacy says '
-          'whether they are). To get started:\n'
+          'Insights come from your own moves in reviewed games saved on this '
+          'PC (see Settings → Profiles & privacy).\n'
           '1. On the analysis board, load your games and open one.\n'
           '2. Press Analyse game. Repeat for a few games.',
         ),
         if (hasGames && !hasNames) ...[
           const SizedBox(height: 8),
           Text(
-            'Tip: add your usernames in Settings so Ply can detect your colour '
+            'Tip: add your usernames in Settings so kiv can detect your colour '
             'automatically.',
             style: theme.textTheme.bodySmall,
           ),

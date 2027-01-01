@@ -13,18 +13,24 @@ import 'remediation.dart';
 import 'today.dart' show sameDay;
 import 'training_store.dart' show Attempt;
 
-/// One position from the player's own game where they went wrong, as a puzzle.
+/// One position from the player's own game, as a puzzle, with how well it is
+/// known. Your blunders and the habit drills share it: a result in one counts
+/// in the other.
 class Blunder {
   Blunder(
     this.puzzle,
     this.played, {
-    this.box = 0,
+    this.step = 1,
     required this.due,
     this.habit,
     this.first,
     this.loss,
     this.playedAt,
     this.triedAt,
+    this.solvedAt,
+    this.retired = false,
+    this.gameId,
+    this.ply,
   });
 
   final Puzzle puzzle;
@@ -32,12 +38,19 @@ class Blunder {
   /// The move actually played in the game, in SAN.
   final String played;
 
-  /// Solved first try this many times in a row.
-  int box;
+  /// Which rest of [BlunderStore.restDays] the next clean solve earns: 0
+  /// after a miss, 1 for a position never missed. Past the last one it is
+  /// learned.
+  int step;
   DateTime due;
 
-  /// Set for a position from a failed habit drill ([HabitPosition.toMeta]):
-  /// it is practised with the habit drill's grading, not exact-move puzzles.
+  /// Learned, or set aside with "I know this": not asked again unless it is
+  /// missed somewhere.
+  bool retired;
+
+  /// Set for a position known only from a habit drill
+  /// ([HabitPosition.toMeta]), because it was no mistake or blunder: Your
+  /// blunders does not ask it.
   final Map<String, dynamic>? habit;
 
   /// The first recorded try, for the theme statistics: later tries test
@@ -50,25 +63,80 @@ class Blunder {
   final double? loss;
   final DateTime? playedAt;
 
-  /// When it was last practised, for the daily queue.
-  DateTime? triedAt;
+  /// The saved game it comes from and the index of the move there; null for
+  /// positions saved before these were kept.
+  final String? gameId;
+  final int? ply;
+
+  /// When it was last practised, and when a solve last earned it a rest (null
+  /// after a miss). Extra practice of a resting position changes only the
+  /// first.
+  DateTime? triedAt, solvedAt;
+
+  bool get missed => step == 0;
+
+  /// The same position under [other]'s content, keeping this progress.
+  Blunder _as(Blunder other) => Blunder(
+    other.puzzle,
+    other.played,
+    step: step,
+    due: due,
+    habit: other.habit,
+    first: first ?? other.first,
+    loss: other.loss,
+    playedAt: other.playedAt,
+    triedAt: triedAt,
+    solvedAt: solvedAt,
+    retired: retired,
+    gameId: other.gameId,
+    ply: other.ply,
+  );
 
   Map<String, dynamic> toJson() => {
     'p': puzzle.toJson(),
     'played': played,
-    'box': box,
+    'step': step,
     'due': due.toIso8601String(),
     'habit': ?habit,
     'first': ?first?.toJson(),
     'loss': ?loss,
     'played_at': ?playedAt?.toIso8601String(),
     'tried_at': ?triedAt?.toIso8601String(),
+    'solved_at': ?solvedAt?.toIso8601String(),
+    if (retired) 'retired': true,
+    'g': ?gameId,
+    'ply': ?ply,
   };
 
-  factory Blunder.fromJson(Map<String, dynamic> j) => Blunder(
+  factory Blunder.fromJson(Map<String, dynamic> j) {
+    final b = Blunder._read(j);
+    if (j['step'] == null) b._upgrade(j['box'] as int);
+    return b;
+  }
+
+  /// Up to 1.10 a position had a box: how often in a row it was solved, for
+  /// rests of 1, 3, 7, 21 and 60 days.
+  void _upgrade(int box) {
+    if (box == 0) {
+      // Never tried, unless something says so. A position from a drill or
+      // from "Learn from your mistakes" (which has no loss) was missed.
+      if (triedAt != null || first != null || habit != null || loss == null) {
+        step = 0;
+        triedAt ??= due;
+      }
+      return;
+    }
+    step = const [1, 1, 2, 3, 3][math.min(box, 5) - 1];
+    triedAt ??= due.subtract(
+      Duration(days: const [1, 3, 7, 21, 60][math.min(box, 5) - 1]),
+    );
+    solvedAt = triedAt;
+  }
+
+  factory Blunder._read(Map<String, dynamic> j) => Blunder(
     Puzzle.fromJson(j['p'] as Map<String, dynamic>),
     j['played'] as String,
-    box: j['box'] as int,
+    step: j['step'] as int? ?? 1,
     due: DateTime.parse(j['due'] as String),
     habit: (j['habit'] as Map?)?.cast<String, dynamic>(),
     first: j['first'] == null
@@ -77,6 +145,10 @@ class Blunder {
     loss: (j['loss'] as num?)?.toDouble(),
     playedAt: DateTime.tryParse(j['played_at'] as String? ?? ''),
     triedAt: DateTime.tryParse(j['tried_at'] as String? ?? ''),
+    solvedAt: DateTime.tryParse(j['solved_at'] as String? ?? ''),
+    retired: j['retired'] == true,
+    gameId: j['g'] as String?,
+    ply: j['ply'] as int?,
   );
 }
 
@@ -117,20 +189,31 @@ class BlunderStore extends ChangeNotifier {
 
   final File _file;
   final DateTime Function() _now;
+
+  /// By [_keyOf]: one record per position, whoever asks.
   final _items = <String, Blunder>{};
+
+  /// The position in an id such as `own:<fen>` or `habit:domino:<fen>`.
+  static String _keyOf(String id) => id.substring(id.lastIndexOf(':') + 1);
 
   /// The most positions Today asks for in a day, however many are due.
   static const dailyLimit = 12;
 
-  /// Days until a position comes back, by how often it was solved in a row.
-  static const _days = [1, 3, 7, 21, 60];
+  /// Days a position rests after a clean solve: 1 after a miss, else 7, then
+  /// 21, then 60. The clean solve after that retires it.
+  static const restDays = [1, 7, 21, 60];
 
   /// Positions from analysed games (solved by finding the best move).
-  int get length => _items.values.where((b) => b.habit == null).length;
+  /// Retired ones are not counted.
+  int get length => _active(habit: false).length;
 
-  /// Positions from failed habit drills.
-  int get habitLength => _items.values.where((b) => b.habit != null).length;
-  Blunder? byId(String id) => _items[id];
+  /// Habit-drill positions that are no blunders.
+  int get habitLength => _active(habit: true).length;
+
+  Iterable<Blunder> _active({required bool habit}) =>
+      _items.values.where((b) => !b.retired && (b.habit != null) == habit);
+
+  Blunder? byId(String id) => _items[_keyOf(id)];
 
   /// The first recorded try at each position from an analysed game.
   Iterable<Attempt> get firstAttempts => [
@@ -145,7 +228,13 @@ class BlunderStore extends ChangeNotifier {
   int get doneToday {
     final now = _now();
     return _items.values
-        .where((b) => b.habit == null && _triedToday(b) && b.due.isAfter(now))
+        .where(
+          (b) =>
+              b.habit == null &&
+              b.solvedAt != null &&
+              sameDay(b.solvedAt!, now) &&
+              (b.retired || b.due.isAfter(now)),
+        )
         .length;
   }
 
@@ -182,15 +271,15 @@ class BlunderStore extends ChangeNotifier {
   List<Blunder> _dueOf({required bool habit}) {
     final now = _now();
     return [
-      for (final b in _items.values)
-        if ((b.habit != null) == habit && !b.due.isAfter(now)) b,
+      for (final b in _active(habit: habit))
+        if (!b.due.isAfter(now)) b,
     ]..sort((a, b) => a.due.compareTo(b.due));
   }
 
-  DateTime? get nextDue => _items.values
-      .where((b) => b.habit == null)
-      .map((b) => b.due)
-      .fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
+  DateTime? get nextDue =>
+      _active(habit: false)
+          .map((b) => b.due)
+          .fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
 
   /// Adds the [mistakes] of a reviewed [game]. Positions already saved keep
   /// their progress. For many games in a row pass [write] false and call
@@ -200,6 +289,7 @@ class BlunderStore extends ChangeNotifier {
     Iterable<MoveReview> mistakes,
     GameReview review, {
     DateTime? playedAt,
+    String? gameId,
     bool write = true,
   }) async {
     var added = false;
@@ -210,10 +300,13 @@ class BlunderStore extends ChangeNotifier {
       final uci = review.positions[m.ply]?.bestMove;
       final best = uci == null ? null : Move.parse(uci);
       final id = 'own:${pos.fen}';
-      if (best == null || !pos.isLegal(best) || _items.containsKey(id)) {
+      final old = byId(id);
+      if (best == null ||
+          !pos.isLegal(best) ||
+          old != null && old.habit == null) {
         continue;
       }
-      _items[id] = Blunder(
+      final b = Blunder(
         Puzzle(
           id: id,
           source: 'own',
@@ -227,44 +320,74 @@ class BlunderStore extends ChangeNotifier {
         due: _now(),
         loss: m.loss,
         playedAt: playedAt,
+        gameId: gameId,
+        ply: gameId == null ? null : m.ply,
       );
+      // So far only a habit drill knew it.
+      _items[_keyOf(id)] = old?._as(b) ?? b;
       added = true;
     }
     if (added && write) await save();
   }
 
-  /// Keeps a position the player failed in a habit drill, to come back until
-  /// it sticks. A position already kept starts over.
-  Future<void> addHabit(HabitPosition p) =>
-      _keep(p.blunderId, p, p.bestUci, p.toMeta());
+  /// Records the answer to a position of a habit drill: a miss, unless
+  /// [clean]. A blunder drilled this way counts in Your blunders too.
+  Future<void> addHabit(HabitPosition p, {bool clean = false}) async {
+    if (_ensure(p, mistake: false)) {
+      await record(p.blunderId, firstTry: clean);
+    }
+  }
 
-  /// Keeps a position the player got wrong in "Learn from your mistakes" with
-  /// the other blunders from their games ([addFrom] uses the same id, so a
-  /// position is never kept twice). One already kept starts over.
-  Future<void> addMistake(HabitPosition p) {
-    final pos = Chess.fromSetup(Setup.parseFen(p.fen));
-    return _keep(
-      mistakeId(p),
-      p,
-      standardUci(pos, Move.parse(p.bestUci)!),
-      null,
-    );
+  /// The same for "Learn from your mistakes": the position belongs to the
+  /// other blunders from the player's games.
+  Future<void> addMistake(HabitPosition p, {bool clean = false}) async {
+    if (_ensure(p, mistake: true)) {
+      await record(mistakeId(p), firstTry: clean);
+    }
+  }
+
+  /// Takes [p] out of practice, here and in the habit drills. Returns what
+  /// undoes it, or null when the position can't be kept.
+  Future<void> Function()? retire(HabitPosition p, {bool mistake = false}) {
+    final before = _snapshot(p.blunderId);
+    return _ensure(p, mistake: mistake) ? _retire(p.blunderId, before) : null;
+  }
+
+  /// The same for the kept position [id].
+  Future<void> Function()? retireId(String id) =>
+      byId(id) == null ? null : _retire(id, _snapshot(id));
+
+  Blunder? _snapshot(String id) {
+    final b = byId(id);
+    return b == null ? null : Blunder.fromJson(b.toJson());
+  }
+
+  Future<void> Function() _retire(String id, Blunder? before) {
+    byId(id)!.retired = true;
+    save();
+    return () {
+      before == null ? _items.remove(_keyOf(id)) : _items[_keyOf(id)] = before;
+      return save();
+    };
   }
 
   static String mistakeId(HabitPosition p) => 'own:${p.fen}';
 
-  /// Nothing is kept for a first move: a puzzle needs the opponent's move
-  /// before it.
-  Future<void> _keep(
-    String id,
-    HabitPosition p,
-    String best,
-    Map<String, dynamic>? habit,
-  ) async {
+  /// Makes sure [p] has a record, as a blunder or a habit position. False for
+  /// a first move: a puzzle needs the opponent's move before it.
+  bool _ensure(HabitPosition p, {required bool mistake}) {
+    final id = mistake ? mistakeId(p) : p.blunderId;
+    final old = byId(id);
+    if (old != null && (old.habit == null || !mistake)) return true;
     final prev = p.prevFen, prevUci = p.prevUci;
-    if (prev == null || prevUci == null) return;
-    if (_items.containsKey(id)) return record(id, firstTry: false);
-    _items[id] = Blunder(
+    if (prev == null || prevUci == null) return false;
+    final best = mistake
+        ? standardUci(
+            Chess.fromSetup(Setup.parseFen(p.fen)),
+            Move.parse(p.bestUci)!,
+          )
+        : p.bestUci;
+    final b = Blunder(
       Puzzle(
         id: id,
         source: 'own',
@@ -276,28 +399,40 @@ class BlunderStore extends ChangeNotifier {
       ),
       p.playedSan,
       due: _now(),
-      habit: habit,
+      habit: mistake ? null : p.toMeta(),
     );
-    await save();
+    _items[_keyOf(id)] = old?._as(b) ?? b;
+    return true;
   }
 
-  /// A first-try solve pushes the position further away; anything else brings
-  /// it straight back. [attempt] is kept when it is the first one.
+  /// A clean first-try solve, without a hint, earns a due position its next
+  /// rest; solving one that is still resting is extra practice and changes
+  /// nothing. Anything else brings it straight back. [attempt] is kept when
+  /// it is the first one.
   Future<void> record(
     String id, {
     required bool firstTry,
     Attempt? attempt,
   }) async {
-    final b = _items[id];
+    final b = byId(id);
     if (b == null) return;
-    b.first ??= attempt;
-    b.triedAt = _now();
-    if (firstTry) {
-      b.due = _now().add(Duration(days: _days[b.box]));
-      if (b.box < _days.length - 1) b.box++;
-    } else {
-      b.box = 0;
-      b.due = _now();
+    final now = _now();
+    // After a habit drill it is no first try any more.
+    if (b.triedAt == null) b.first ??= attempt;
+    b.triedAt = now;
+    if (!firstTry) {
+      b
+        ..step = 0
+        ..due = now
+        ..solvedAt = null
+        ..retired = false;
+    } else if (!b.retired && !b.due.isAfter(now)) {
+      b.solvedAt = now;
+      if (b.step < restDays.length) {
+        b.due = now.add(Duration(days: restDays[b.step++]));
+      } else {
+        b.retired = true;
+      }
     }
     await save();
   }
@@ -308,13 +443,31 @@ class BlunderStore extends ChangeNotifier {
       final j = jsonDecode(_file.readAsStringSync()) as List;
       for (final e in j) {
         final b = Blunder.fromJson(e as Map<String, dynamic>);
-        _items[b.puzzle.id] = b;
+        final key = _keyOf(b.puzzle.id), old = _items[key];
+        _items[key] = old == null ? b : _merge(old, b);
       }
     } catch (e) {
       // Keep the unreadable file aside instead of overwriting it.
-      debugPrint('Ply: could not read ${_file.path}: $e');
+      debugPrint('kiv: could not read ${_file.path}: $e');
       _file.renameSync('${_file.path}.bad');
     }
+  }
+
+  /// Up to 1.10 a habit drill kept its own record of a blunder. The one that
+  /// asks for the position sooner counts: a miss before a rest, then the
+  /// earlier date. One that was never tried says nothing.
+  static Blunder _merge(Blunder a, Blunder b) {
+    int urgency(Blunder x) => x.retired
+        ? 3
+        : x.triedAt == null
+        ? 2
+        : x.missed
+        ? 0
+        : 1;
+    final d = urgency(a) - urgency(b);
+    final keep = d < 0 || d == 0 && !a.due.isAfter(b.due) ? a : b;
+    final first = a.first ?? b.first;
+    return keep._as(a.habit == null ? a : b)..first = first;
   }
 
   Future<void> _writing = Future.value();
@@ -329,7 +482,7 @@ class BlunderStore extends ChangeNotifier {
         await tmp.writeAsString(text);
         await tmp.rename(_file.path);
       } catch (e) {
-        debugPrint('Ply: could not save blunders: $e');
+        debugPrint('kiv: could not save blunders: $e');
       }
     });
   }

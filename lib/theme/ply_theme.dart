@@ -7,10 +7,10 @@ import '../analysis/review.dart';
 /// Windows at least this wide get the three-column desktop layout.
 const desktopWidth = 1000.0;
 
-/// The accent for main buttons, switches and the chosen tab: a muted emerald,
-/// bluer than the green of a good move.
-const accentDark = Color(0xFF3FA37C);
-const accentLight = Color(0xFF1B6F52);
+/// The accent for main buttons, switches and the chosen tab: Catppuccin Mauve,
+/// from Mocha in dark mode and Latte in light mode.
+const accentDark = Color(0xFFCBA6F7);
+const accentLight = Color(0xFF8839EF);
 
 /// Spacing scale.
 abstract final class Space {
@@ -24,52 +24,96 @@ const panelRadius = 6.0;
 /// Digits of equal width, so evaluations and counts never shift.
 const tabularFigures = [FontFeature.tabularFigures()];
 
-/// Three flat surfaces, two text colours and one hairline.
+/// The app's colours: Catppuccin Mocha in dark mode, Latte in light mode.
+/// Flat surfaces, two text colours, one hairline and the semantic colours.
 class PlyPalette extends ThemeExtension<PlyPalette> {
   const PlyPalette({
+    required this.sidebar,
     required this.background,
     required this.panel,
+    required this.card,
+    required this.menu,
     required this.raised,
     required this.line,
+    required this.edge,
     required this.text,
     required this.muted,
+    required this.disabled,
+    required this.green,
+    required this.yellow,
+    required this.peach,
+    required this.red,
+    required this.blue,
   });
 
+  final Color sidebar; // navigation rail and bar
   final Color background; // canvas
-  final Color panel; // side panel, rail, dialogs
-  final Color raised; // hover, selection, buttons, menus
+  final Color panel; // cards, side panel, dialogs
+  final Color card; // a block inside a panel
+  final Color menu; // menus and tooltips
+  final Color raised; // hover, selection, buttons, tracks
   final Color line; // hairline dividers
+
+  /// A control's outline: stronger than [line] on light surfaces, so inputs
+  /// and segments keep a crisp edge.
+  final Color edge;
   final Color text;
   final Color muted;
+  final Color disabled;
+
+  /// Good, inaccurate, mistaken and lost; [blue] is for neutral charts. These
+  /// are fills: for text use [classInk].
+  final Color green, yellow, peach, red, blue;
 
   static const dark = PlyPalette(
-    background: Color(0xFF161512),
-    panel: Color(0xFF1F1E1B),
-    raised: Color(0xFF2A2925),
-    line: Color(0x14FFFFFF),
-    text: Color(0xFFECEAE6),
-    muted: Color(0xFFA8A399),
+    sidebar: Color(0xFF11111B), // Crust
+    background: Color(0xFF181825), // Mantle
+    panel: Color(0xFF1E1E2E), // Base
+    card: Color(0xFF313244), // Surface0
+    menu: Color(0xFF313244), // Surface0
+    raised: Color(0xFF313244), // Surface0
+    line: Color(0xFF45475A), // Surface1
+    edge: Color(0xFF45475A), // Surface1
+    text: Color(0xFFCDD6F4), // Text
+    muted: Color(0xFFA6ADC8), // Subtext0
+    disabled: Color(0xFF6C7086), // Overlay0
+    green: Color(0xFFA6E3A1),
+    yellow: Color(0xFFF9E2AF),
+    peach: Color(0xFFFAB387),
+    red: Color(0xFFF38BA8),
+    blue: Color(0xFF89B4FA),
   );
 
   static const light = PlyPalette(
-    background: Color(0xFFE9E6E0),
+    sidebar: Color(0xFFE6E9EF), // Mantle
+    background: Color(0xFFEFF1F5), // Base
     panel: Color(0xFFFFFFFF),
-    raised: Color(0xFFDDD9D1),
-    line: Color(0x29000000),
-    text: Color(0xFF1C1B18),
-    muted: Color(0xFF5A564D),
+    card: Color(0xFFE6E9EF), // Mantle
+    menu: Color(0xFFFFFFFF),
+    raised: Color(0xFFCCD0DA), // Surface0
+    line: Color(0xFFBCC0CC), // Surface1
+    edge: Color(0xFF8C8FA1), // Overlay1
+    text: Color(0xFF4C4F69), // Text
+    // Subtext1: Subtext0 (#6C6F85) is only 4.4:1 on the canvas.
+    muted: Color(0xFF5C5F77),
+    disabled: Color(0xFF9CA0B0), // Overlay0
+    green: Color(0xFF40A02B),
+    yellow: Color(0xFFDF8E1D),
+    peach: Color(0xFFFE640B),
+    red: Color(0xFFD20F39),
+    blue: Color(0xFF1E66F5),
   );
 
-  /// A control's outline: stronger than [line], so inputs and segments keep
-  /// a crisp edge on light surfaces.
-  Color get edge =>
-      background.computeLuminance() > 0.5 ? const Color(0x59000000) : line;
+  /// Secondary text on [surface]: [muted] where that reads at 4.5:1, else
+  /// [text] (Latte's Surface0 is too dark for a softer grey).
+  Color mutedOn(Color surface) =>
+      contrastRatio(muted, surface) >= 4.5 ? muted : text;
 
   /// A side panel or page section: flat, with a hairline edge.
   BoxDecoration panelBox({Color? accent}) => _box(panel, accent);
 
   /// A block raised inside a panel.
-  BoxDecoration cardBox({Color? accent}) => _box(raised, accent);
+  BoxDecoration cardBox({Color? accent}) => _box(card, accent);
 
   /// [accent] marks the box with a thin left bar.
   BoxDecoration _box(Color color, Color? accent) => BoxDecoration(
@@ -94,12 +138,22 @@ class PlyPalette extends ThemeExtension<PlyPalette> {
     if (other == null) return this;
     Color mix(Color a, Color b) => Color.lerp(a, b, t)!;
     return PlyPalette(
+      sidebar: mix(sidebar, other.sidebar),
       background: mix(background, other.background),
       panel: mix(panel, other.panel),
+      card: mix(card, other.card),
+      menu: mix(menu, other.menu),
       raised: mix(raised, other.raised),
       line: mix(line, other.line),
+      edge: mix(edge, other.edge),
       text: mix(text, other.text),
       muted: mix(muted, other.muted),
+      disabled: mix(disabled, other.disabled),
+      green: mix(green, other.green),
+      yellow: mix(yellow, other.yellow),
+      peach: mix(peach, other.peach),
+      red: mix(red, other.red),
+      blue: mix(blue, other.blue),
     );
   }
 }
@@ -150,13 +204,27 @@ class AccentBorder extends Border {
 
 /// The chosen board colours, read by [ChessBoard].
 class BoardTheme extends ThemeExtension<BoardTheme> {
-  const BoardTheme(this.light, this.dark);
+  const BoardTheme(
+    this.light,
+    this.dark, {
+    this.lastMove = BoardColors.lastMove,
+    this.selected = BoardColors.selected,
+    this.check = BoardColors.check,
+  });
   final Color light;
   final Color dark;
+  final Color lastMove;
+  final Color selected;
+  final Color check;
 
   @override
-  BoardTheme copyWith({Color? light, Color? dark}) =>
-      BoardTheme(light ?? this.light, dark ?? this.dark);
+  BoardTheme copyWith({Color? light, Color? dark}) => BoardTheme(
+    light ?? this.light,
+    dark ?? this.dark,
+    lastMove: lastMove,
+    selected: selected,
+    check: check,
+  );
 
   @override
   BoardTheme lerp(BoardTheme? other, double t) => other == null
@@ -164,6 +232,9 @@ class BoardTheme extends ThemeExtension<BoardTheme> {
       : BoardTheme(
           Color.lerp(light, other.light, t)!,
           Color.lerp(dark, other.dark, t)!,
+          lastMove: Color.lerp(lastMove, other.lastMove, t)!,
+          selected: Color.lerp(selected, other.selected, t)!,
+          check: Color.lerp(check, other.check, t)!,
         );
 }
 
@@ -199,7 +270,7 @@ ThemeData plyTheme(
 ]) {
   final p = b == Brightness.dark ? PlyPalette.dark : PlyPalette.light;
   final accent = b == Brightness.dark ? accentDark : accentLight;
-  final onAccent = b == Brightness.dark ? p.background : Colors.white;
+  final onAccent = b == Brightness.dark ? p.sidebar : Colors.white;
   final scheme =
       ColorScheme.fromSeed(
         seedColor: accent,
@@ -220,6 +291,11 @@ ThemeData plyTheme(
         surfaceContainerHighest: p.raised,
         secondaryContainer: p.raised,
         onSecondaryContainer: p.text,
+        error: p.red,
+        onError: onAccent,
+        inverseSurface: p.text,
+        onInverseSurface: p.background,
+        inversePrimary: b == Brightness.dark ? accentLight : accentDark,
         outline: p.line,
         outlineVariant: p.line,
       );
@@ -235,10 +311,11 @@ ThemeData plyTheme(
     fontFamily: 'Roboto',
     extensions: [board, p],
     scaffoldBackgroundColor: p.background,
+    disabledColor: p.disabled,
     visualDensity: VisualDensity.compact,
     textTheme: _textTheme(
       ThemeData(brightness: b, useMaterial3: true).textTheme,
-    ),
+    ).apply(bodyColor: p.text, displayColor: p.text),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: control,
@@ -287,12 +364,12 @@ ThemeData plyTheme(
       waitDuration: const Duration(milliseconds: 400),
       textStyle: TextStyle(color: p.text, fontSize: 12),
       decoration: BoxDecoration(
-        color: p.raised,
+        color: p.menu,
         borderRadius: BorderRadius.circular(controlRadius),
         border: Border.all(color: p.line),
       ),
     ),
-    popupMenuTheme: PopupMenuThemeData(color: p.raised, shape: surface),
+    popupMenuTheme: PopupMenuThemeData(color: p.menu, shape: surface),
     scrollbarTheme: const ScrollbarThemeData(
       thickness: WidgetStatePropertyAll(6),
       radius: Radius.circular(3),
@@ -313,7 +390,7 @@ ThemeData plyTheme(
       shape: surface.copyWith(side: BorderSide(color: p.line)),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: p.panel,
+      backgroundColor: p.sidebar,
       indicatorColor: p.raised,
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(
@@ -325,7 +402,7 @@ ThemeData plyTheme(
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: p.panel),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: p.raised,
+      fillColor: p.card,
       isDense: true,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(controlRadius),
@@ -333,12 +410,14 @@ ThemeData plyTheme(
             ? BorderSide.none
             : BorderSide(color: p.edge),
       ),
-      focusedBorder: b == Brightness.dark
-          ? null
-          : OutlineInputBorder(
-              borderRadius: BorderRadius.circular(controlRadius),
-              borderSide: BorderSide(color: p.text, width: 1.5),
-            ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(controlRadius),
+        borderSide: BorderSide(color: p.edge),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(controlRadius),
+        borderSide: BorderSide(color: accent, width: 1.5),
+      ),
     ),
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
@@ -356,7 +435,7 @@ ThemeData plyTheme(
     ),
     sliderTheme: b == Brightness.light
         ? SliderThemeData(
-            inactiveTrackColor: const Color(0xFFC4C0B7),
+            inactiveTrackColor: p.raised,
             inactiveTickMarkColor: p.muted.withValues(alpha: 0.5),
           )
         : null,
@@ -382,19 +461,36 @@ class BoardColors {
   static const shapeYellow = Color(0xFFD9AE3A);
 }
 
-/// Classification colours, desaturated, used for badges and symbols.
-Color classColor(MoveClass c) => switch (c) {
-  MoveClass.brilliant => const Color(0xFF2F9E99),
-  MoveClass.critical => const Color(0xFF5B87AD),
-  MoveClass.best => const Color(0xFF7FA650),
-  MoveClass.excellent => const Color(0xFF93AF5C),
-  MoveClass.good => const Color(0xFF859D92),
-  MoveClass.theory => const Color(0xFFB8946C),
-  MoveClass.inaccuracy => const Color(0xFFD9AE3A),
-  MoveClass.mistake => const Color(0xFFD8843F),
-  MoveClass.blunder => const Color(0xFFD0514B),
-  MoveClass.forced => const Color(0xFF888D93),
-};
+/// Classification colours, used for badges, charts and symbols.
+Color classColor(BuildContext context, MoveClass c) {
+  final p = PlyPalette.of(context);
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  // Catppuccin's Teal, Sapphire and Rosewater set apart the ratings that are
+  // neither good nor bad; the in-between ones are mixed from the palette.
+  return switch (c) {
+    MoveClass.brilliant =>
+      dark ? const Color(0xFF94E2D5) : const Color(0xFF179299),
+    MoveClass.critical =>
+      dark ? const Color(0xFF74C7EC) : const Color(0xFF209FB5),
+    MoveClass.best => p.green,
+    MoveClass.excellent => Color.lerp(p.green, p.yellow, 0.4)!,
+    MoveClass.good => Color.lerp(p.green, p.muted, 0.6)!,
+    MoveClass.theory =>
+      dark ? const Color(0xFFF5E0DC) : const Color(0xFFDC8A78),
+    MoveClass.inaccuracy => p.yellow,
+    MoveClass.mistake => p.peach,
+    MoveClass.blunder => p.red,
+    // Overlay2.
+    MoveClass.forced =>
+      dark ? const Color(0xFF9399B2) : const Color(0xFF7C7F93),
+  };
+}
+
+/// Whether the text is too large for the window to keep things side by side:
+/// a phone at about twice the text size. Rows are stacked then.
+bool crowded(BuildContext context) =>
+    MediaQuery.sizeOf(context).width <
+    MediaQuery.textScalerOf(context).scale(240);
 
 /// WCAG contrast ratio of two colours.
 double contrastRatio(Color a, Color b) {
@@ -402,42 +498,37 @@ double contrastRatio(Color a, Color b) {
   return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
 }
 
-/// [color] darkened until it has at least [min] contrast on [surface].
-Color darkenFor(Color color, Color surface, {double min = 4.5}) {
+/// [color] mixed [towards] black (or white) until it has at least 4.5:1
+/// contrast on [surface].
+Color inkFor(Color color, Color surface, {Color towards = Colors.black}) {
   var out = color;
-  for (var t = 0.0; t <= 1 && contrastRatio(out, surface) < min; t += 0.05) {
-    out = Color.lerp(color, Colors.black, t)!;
+  for (var t = 0.0; t <= 1 && contrastRatio(out, surface) < 4.5; t += 0.05) {
+    out = Color.lerp(color, towards, t)!;
   }
   return out;
 }
 
-/// [classColor] for text: on light surfaces darkened until it reads at 4.5:1
-/// even on the raised surface (the hardest one). Dark mode keeps the colour.
+/// [classColor] for text: at least 4.5:1 on every surface, darkened for that
+/// in light mode and, for the greys, lightened a little in dark mode.
 Color classInk(BuildContext context, MoveClass c) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? classColor(c)
-    : darkenFor(classColor(c), PlyPalette.light.raised);
+    inkOf(context, classColor(context, c));
 
-/// A badge's fill and the colour of the symbol on it. Dark mode keeps the
-/// colour with a white symbol. On light surfaces the symbol is dark when the
-/// colour is light enough for it, else the fill is darkened under a white one,
-/// so the symbol is always at least 4.5:1.
-(Color, Color) badgeColors(BuildContext context, Color fill) {
-  if (Theme.of(context).brightness == Brightness.dark) {
-    return (fill, Colors.white);
-  }
-  const ink = Color(0xFF1C1B18);
-  if (contrastRatio(ink, fill) >= 4.5) return (fill, ink);
-  var out = fill;
-  for (
-    var t = 0.0;
-    t <= 1 && contrastRatio(Colors.white, out) < 4.5;
-    t += 0.05
-  ) {
-    out = Color.lerp(fill, Colors.black, t)!;
-  }
-  return (out, Colors.white);
+/// Any palette colour as text, as [classInk] does.
+Color inkOf(BuildContext context, Color color) {
+  final p = PlyPalette.of(context);
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return inkFor(color, p.raised, towards: dark ? Colors.white : Colors.black);
 }
+
+/// Catppuccin's Crust: symbols on light fills.
+const darkInk = Color(0xFF11111B);
+
+/// A badge's fill and the colour of the symbol on it, at least 4.5:1: a dark
+/// symbol when the colour is light enough for it, else a white one, on a fill
+/// darkened as far as that needs.
+(Color, Color) badgeColors(Color fill) => contrastRatio(darkInk, fill) >= 4.5
+    ? (fill, darkInk)
+    : (inkFor(fill, Colors.white), Colors.white);
 
 String classSymbol(MoveClass c) => switch (c) {
   MoveClass.brilliant => '!!',
@@ -466,7 +557,7 @@ class ClassBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = classIcon(cls);
-    final (fill, glyph) = badgeColors(context, classColor(cls));
+    final (fill, glyph) = badgeColors(classColor(context, cls));
     return Container(
       width: size,
       height: size,

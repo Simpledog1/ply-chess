@@ -10,9 +10,11 @@ import '../../training/training_controller.dart' show MoveFeedback;
 import 'board_shape.dart';
 import 'chess_board.dart';
 
-const feedbackRed = Color(0xFFD0514B);
-const feedbackAmber = Color(0xFFD9AE3A);
-const feedbackGreen = Color(0xFF7FA650);
+/// Marks on the board. The squares are the same in light and dark mode, so
+/// these are too: Catppuccin Latte's, which stand out on every board colour.
+const feedbackRed = Color(0xFFD20F39);
+const feedbackAmber = Color(0xFFDF8E1D);
+const feedbackGreen = Color(0xFF40A02B);
 
 /// A round marker for a square.
 Widget feedbackMark(IconData icon, Color color, {Color? iconColor}) =>
@@ -46,6 +48,8 @@ class FeedbackBoard extends StatefulWidget {
     this.hintFrom,
     this.arrow,
     this.arrowColor,
+    this.gameMove,
+    this.shapes = const [],
     this.onMove,
     this.demo,
     this.onDemoCancel,
@@ -72,6 +76,12 @@ class FeedbackBoard extends StatefulWidget {
   final Square? hintFrom;
   final (Square, Square)? arrow;
   final Color? arrowColor;
+
+  /// The move the player made in their game, as a dashed arrow.
+  final (Square, Square)? gameMove;
+
+  /// Arrows and circles that belong to the position (a study's).
+  final List<BoardShape> shapes;
 
   /// Null makes the board read-only.
   final void Function(NormalMove move)? onMove;
@@ -184,6 +194,8 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
               widget.arrow!.$2,
               widget.arrowColor ?? BoardColors.arrow,
             ),
+          if (widget.gameMove case final g? when !active)
+            BoardArrow(g.$1, g.$2, feedbackAmber.withValues(alpha: 0.9), true),
         ];
         final lastMove = active ? frame!.lastMove : (mark ?? widget.lastMove);
         final board = LayoutBuilder(
@@ -196,7 +208,7 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
                 child: DecoratedBox(
                   position: DecorationPosition.foreground,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(controlRadius),
                     border: Border.all(
                       color:
                           frameColor?.withValues(alpha: 0.85) ??
@@ -219,7 +231,7 @@ class _FeedbackBoardState extends State<FeedbackBoard> {
                         for (final s in frame.marks) (s, demoColor),
                     ],
                     onMove: active ? null : widget.onMove,
-                    shapes: active ? const [] : _shapes,
+                    shapes: active ? const [] : [...widget.shapes, ..._shapes],
                     onShape: (s) => setState(() => _shapes.toggle(s)),
                     onClearShapes: () => setState(_shapes.clear),
                   ),

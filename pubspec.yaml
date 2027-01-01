@@ -1,5 +1,5 @@
 name: ply
-description: "Ply - personal chess analysis."
+description: "kiv - personal chess analysis."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -28,6 +28,7 @@ environment:
 # the latest version available on pub.dev. To see which dependencies have newer
 # versions available, run `flutter pub outdated`.
 dependencies:
+  archive: ^4.8.3
   dartchess: 0.14.0
   file_picker: ^13.3.0
   flutter:
@@ -36,6 +37,7 @@ dependencies:
   flutter_svg: ^2.3.0
   path_provider: ^2.1.6
   tray_manager: 0.5.2
+  url_launcher: ^6.3.3
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -57,10 +59,18 @@ dev_dependencies:
 flutter:
   assets:
     - assets/pieces/cburnett/
+    - assets/pieces/voxel/
+    - assets/pieces/shogun/
     - assets/licenses/
     - assets/openings/
     - assets/puzzles/
     - assets/tray.ico
+    - assets/brand/
+    - assets/sounds/board/
+    - assets/sounds/piano/
+    - assets/sounds/strings/
+    - assets/sounds/stone/
+    - assets/sounds/clockwork/
     - assets/fonts/LICENSE-Roboto.txt
 
   fonts:
@@ -108,7 +118,7 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# Ply only plays its own WAV sounds, so the Ogg/Vorbis/Opus/FLAC codecs are
+# kiv only plays its own WAV sounds, so the Ogg/Vorbis/Opus/FLAC codecs are
 # left out of the build.
 hooks:
   user_defines:

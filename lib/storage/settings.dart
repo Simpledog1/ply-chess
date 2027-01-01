@@ -24,12 +24,24 @@ enum BoardStyle {
   slate('Slate', Color(0xFF9DB1BE), Color(0xFF5E7889)),
   forest('Forest', Color(0xFFD7DFC9), Color(0xFF55806A)),
   walnut('Walnut', Color(0xFFEBD3AE), Color(0xFFAC7B54)),
-  graphite('Graphite', Color(0xFFC9C7C2), Color(0xFF75726C));
+  graphite('Graphite', Color(0xFFC9C7C2), Color(0xFF75726C)),
+  mauve('Mauve', Color(0xFFDDD3EE), Color(0xFF8F78B5));
 
   const BoardStyle(this.label, this.light, this.dark);
   final String label;
   final Color light;
   final Color dark;
+}
+
+/// The built-in piece sets; each has its twelve files in
+/// `assets/pieces/<name>/`.
+enum PieceStyle {
+  cburnett('Cburnett'),
+  voxel('Voxel'),
+  shogun('Shogun');
+
+  const PieceStyle(this.label);
+  final String label;
 }
 
 /// Where the "Load game from" box loads from.
@@ -88,6 +100,12 @@ class Settings extends ChangeNotifier {
 
   ThemeMode themeMode = ThemeMode.dark;
   BoardStyle boardStyle = BoardStyle.slate;
+  PieceStyle pieceStyle = PieceStyle.cburnett;
+
+  /// The player's own board theme and piece set in use, by their id in
+  /// CustomLooks. Null, or one that is gone, means [boardStyle] and
+  /// [pieceStyle].
+  String? customBoard, pieceSet;
 
   // Sound. [effectVolume] scales game and puzzle sounds under the master.
   bool soundOn = true;
@@ -189,6 +207,9 @@ class Settings extends ChangeNotifier {
           values.where((v) => v.name == j[k]).firstOrNull ?? fallback;
       themeMode = byName(ThemeMode.values, 'themeMode', themeMode);
       boardStyle = byName(BoardStyle.values, 'boardStyle', boardStyle);
+      pieceStyle = byName(PieceStyle.values, 'pieceStyle', pieceStyle);
+      customBoard = pick<String?>('customBoard', null);
+      pieceSet = pick<String?>('pieceSet', null);
       libraryDone = {
         if (j['libraryDone'] case final List done) ...done.whereType<String>(),
       };
@@ -202,7 +223,7 @@ class Settings extends ChangeNotifier {
           j[k] is num ? (j[k] as num).toDouble().clamp(0.0, 1.0) : fallback;
       soundVolume = volume('soundVolume', soundVolume);
       effectVolume = volume('effectVolume', effectVolume);
-      soundTheme = byName(SoundTheme.values, 'soundTheme', soundTheme);
+      soundTheme = SoundTheme.named(j['soundTheme']) ?? soundTheme;
       mutedSounds = {
         for (final c in SoundCategory.values)
           if (j['mutedSounds'] case final List m when m.contains(c.name)) c,
@@ -325,6 +346,9 @@ class Settings extends ChangeNotifier {
         'thinkSeconds': thinkSeconds,
         'moveSpeed': moveSpeed.name,
         'boardStyle': boardStyle.name,
+        'pieceStyle': pieceStyle.name,
+        if (customBoard != null) 'customBoard': customBoard,
+        if (pieceSet != null) 'pieceSet': pieceSet,
         'soundOn': soundOn,
         'soundVolume': soundVolume,
         'effectVolume': effectVolume,

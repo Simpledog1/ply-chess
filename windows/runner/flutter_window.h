@@ -11,7 +11,8 @@
 
 #include "win32_window.h"
 
-// Sent by a second Ply to the one already running, to show its window.
+// Sent by a second kiv to the one already running, to show its window.
+// Named as in versions called Ply, which understand it too.
 constexpr const wchar_t kShowMessageName[] = L"Simpledog1.Ply.Show";
 
 // A window that hosts a Flutter view and can be kept in the tray.

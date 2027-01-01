@@ -7,16 +7,15 @@ import '../analysis/review.dart' show MoveClass;
 import 'ply_theme.dart';
 import 'widgets.dart' show ResultSquare;
 
-/// The chart colour: the board's slate blue, so it never reads as a move
-/// rating.
-Color chartColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? BoardColors.light
-    : BoardColors.dark;
+/// The chart colour: Catppuccin's blue, which no move rating uses.
+Color chartColor(BuildContext context) => PlyPalette.of(context).blue;
 
-/// The empty part of rings and bars; see-through, so it shows on any surface.
-Color _trackColor(BuildContext context) =>
-    PlyPalette.of(context).text.withValues(alpha: 0.1);
+/// The empty part of rings and bars: Surface0 on a panel, but see-through, so
+/// it also shows on cards of that colour.
+Color _trackColor(BuildContext context) => PlyPalette.of(context).text
+    .withValues(
+      alpha: Theme.of(context).brightness == Brightness.dark ? 0.11 : 0.28,
+    );
 
 /// How long charts take to draw themselves; nothing with animations off.
 Duration chartMotion(BuildContext context) =>
@@ -117,7 +116,12 @@ class PlyRadialGauge extends StatelessWidget {
         value.clamp(0.0, 1.0),
         (v) => CustomPaint(
           painter: _GaugePainter(v, color, track),
-          child: Center(child: child),
+          child: Center(
+            child: SizedBox(
+              width: size * 0.8,
+              child: FittedBox(fit: BoxFit.scaleDown, child: child),
+            ),
+          ),
         ),
       ),
     );
@@ -244,19 +248,25 @@ class _PlyDonutChartState extends State<PlyDonutChart> {
                   _trackColor(context),
                 ),
                 child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      PlyFigure(
-                        shown == null
-                            ? widget.figure
-                            : '${(shown.value / math.max(1, _total) * 100).round()}',
+                  child: SizedBox.square(
+                    dimension: widget.size * 0.76,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PlyFigure(
+                            shown == null
+                                ? widget.figure
+                                : '${(shown.value / math.max(1, _total) * 100).round()}',
+                          ),
+                          Text(
+                            shown?.label.toLowerCase() ?? widget.caption,
+                            style: muted,
+                          ),
+                        ],
                       ),
-                      Text(
-                        shown?.label.toLowerCase() ?? widget.caption,
-                        style: muted,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -435,24 +445,34 @@ class PlyComparisonBar extends StatelessWidget {
       ),
     );
     if (label == null) return bar;
+    final noteStyle = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(label!)),
-              Text(value, style: theme.textTheme.labelLarge),
-              if (note.isNotEmpty) ...[
-                const SizedBox(width: 10),
-                Text(
-                  note,
-                  style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
-                ),
+          if (crowded(context)) ...[
+            Text(label!),
+            Wrap(
+              spacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (value.isNotEmpty)
+                  Text(value, style: theme.textTheme.labelLarge),
+                if (note.isNotEmpty) Text(note, style: noteStyle),
               ],
-            ],
-          ),
+            ),
+          ] else
+            Row(
+              children: [
+                Expanded(child: Text(label!)),
+                Text(value, style: theme.textTheme.labelLarge),
+                if (note.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  Text(note, style: noteStyle),
+                ],
+              ],
+            ),
           const SizedBox(height: Space.xs),
           bar,
         ],
@@ -527,8 +547,11 @@ class _BarPainter extends CustomPainter {
 
 /// One bar split into the shares of [parts], with a small gap between them.
 class PlyShareBar extends StatelessWidget {
-  const PlyShareBar(this.parts, {super.key});
+  const PlyShareBar(this.parts, {super.key, this.of = 'your errors'});
   final List<PlySegment> parts;
+
+  /// What the parts add up to, for the tooltips.
+  final String of;
 
   @override
   Widget build(BuildContext context) {
@@ -539,7 +562,7 @@ class PlyShareBar extends StatelessWidget {
         if (s.value > 0) s,
     ];
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(controlRadius),
       child: Row(
         children: [
           for (final (i, s) in shown.indexed) ...[
@@ -548,8 +571,8 @@ class PlyShareBar extends StatelessWidget {
               flex: s.value,
               child: Tooltip(
                 message:
-                    '${s.label}: ${(s.value / total * 100).round()}% of your '
-                    'errors (${s.value})',
+                    '${s.label}: ${(s.value / total * 100).round()}% of $of '
+                    '(${s.value})',
                 child: Container(height: 8, color: s.color),
               ),
             ),

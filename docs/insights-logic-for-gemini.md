@@ -14,7 +14,7 @@ Source files (all under `lib/`):
 | `analysis/review_runner.dart` | Runs Stockfish over every position of one game |
 | `analysis/review.dart` | Classifies each move (best, mistake, ...), tags, phases, accuracy |
 | `analysis/lessons.dart` | Turns errors into named learning points |
-| `analysis/stats.dart` | Fisher's exact test, Wilson interval, "clearly higher / lower" |
+| `analysis/stats.dart` | Fisher's exact test, "clearly higher / lower" |
 | `analysis/habits.dart` | The 13 habit detectors and their aggregation |
 | `analysis/habit_copy.dart` | Wording for habits (every number comes from the stats) |
 | `analysis/insights.dart` | The six weaknesses, per-game cache, the report |
@@ -157,7 +157,7 @@ the Chess.com `ECOUrl`, then the `ECO` code.
 
 Update row (account, games, Update, Change account, a note when no clock times
 are saved), then **Current focus** (the pinned or suggested habit, with its
-numbers, "Start 5-min Fix Drill", "Review N positions", a quiet remedy button
+numbers, "Start 5-minute drill", "Review N positions", a quiet remedy button
 and the before / after bars), **Detected habits** (one row each: rate against
 the comparison rate, games, Fix; expandable to game snapshots, the sentence
 about what triggered it, drill and remedy buttons, Pin as focus; the unproven

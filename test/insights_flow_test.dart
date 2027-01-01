@@ -31,13 +31,14 @@ import 'package:ply/ui/insights_actions.dart';
 import 'package:ply/ui/insights_charts.dart' show PositionCard;
 import 'package:ply/ui/insights_habits.dart';
 import 'package:ply/ui/insights_cards.dart';
+import 'package:ply/ui/insights_parts.dart';
 import 'package:ply/ui/insights_screen.dart';
 import 'package:ply/ui/opening_trainer_screen.dart';
 import 'package:ply/ui/services.dart';
 
 import 'bulk_spy.dart';
-import 'habits_test.dart' show fake, fromFen, quiet;
-import 'habit_drill_test.dart' show item;
+import 'habits_test.dart' show fake, fromFen;
+import 'habit_drill_test.dart' show item, prevFen;
 import 'no_engine.dart';
 import 'real_fonts.dart';
 import 'training_test.dart' show plan, starterCsv;
@@ -45,9 +46,10 @@ import 'training_test.dart' show plan, starterCsv;
 /// A game where White releases the tension with 11. dxe5 and then plays
 /// quiet moves: ten of them make "releasing tension early" recurring.
 SavedGame reflexGame(int i) {
+  // Each at its own move number, so that no two are the same position.
   final g = fromFen(
-    quiet,
-    '11. dxe5 dxe5 12. Nbd2 Re8 13. Nf1 Bf8 14. Ng3 Nb6',
+    prevFen.replaceFirst(RegExp(r'\d+$'), '${10 + i}'),
+    '10... Nbd7 11. dxe5 dxe5 12. Nbd2 Re8 13. Nf1 Bf8 14. Ng3 Nb6',
   );
   final pgn = g.withHeaders({
     ...g.headers,
@@ -64,8 +66,8 @@ SavedGame reflexGame(int i) {
     myColor: Side.white,
     review: fake(
       g,
-      [30, -50, -50, -50, -50, -50, -50, -50, -50],
-      best: {0: 'b1d2'},
+      [30, 30, -50, -50, -50, -50, -50, -50, -50, -50],
+      best: {1: 'b1d2'},
     ),
   );
 }
@@ -130,6 +132,30 @@ HabitStat stat(
 );
 
 final shotKey = GlobalKey();
+
+/// The words on screen that are broken across two lines.
+List<String> brokenWords(WidgetTester tester) {
+  final broken = <String>[];
+  void visit(RenderObject o) {
+    if (o is RenderParagraph) {
+      final text = o.text.toPlainText(includePlaceholders: false);
+      // A longer "word" is a path or a link, which has to break.
+      for (final m in RegExp(r'\p{L}{2,18}', unicode: true).allMatches(text)) {
+        final tops = {
+          for (final b in o.getBoxesForSelection(
+            TextSelection(baseOffset: m.start, extentOffset: m.end),
+          ))
+            b.top.round(),
+        };
+        if (tops.length > 1 && !text.contains(r'\')) broken.add(m[0]!);
+      }
+    }
+    o.visitChildrenForSemantics(visit);
+  }
+
+  visit(tester.binding.rootElement!.renderObject!);
+  return broken;
+}
 
 void main() {
   late Directory dir;
@@ -219,6 +245,60 @@ void main() {
 
   final tenGames = [for (var i = 0; i < 10; i++) reflexGame(i)];
 
+  testWidgets('every screen fits a phone at twice the text size', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final o = await open(
+      tester,
+      games: [...tenGames, for (var i = 0; i < 6; i++) missedMate(i)],
+      size: const Size(390, 844),
+      app: true,
+      collection: true,
+    );
+    final s = o.s;
+    final screens = <String, void Function()>{
+      'today': () => s.go(todayTab),
+      'games': () => s.go(gamesTab),
+      'insights': () => s.go(insightsTab),
+      'settings': () => s.go(settingsTab),
+      'puzzles': () => s.openTraining(TrainingPage.puzzles),
+      'openings': () => s.openTraining(TrainingPage.openings),
+      'endgames': () => s.openTraining(TrainingPage.endgames),
+      'library': s.openLibrary,
+      'board': () => s.openBoard(null),
+      'analyze': () => s.review(s.store.games.first),
+    };
+    for (final MapEntry(key: name, value: show) in screens.entries) {
+      show();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      // Down the screen's tallest list, a page at a time.
+      ScrollPosition? list;
+      for (final e in find.byType(Scrollable).hitTestable().evaluate()) {
+        final p = ((e as StatefulElement).state as ScrollableState).position;
+        if (p.axis == Axis.vertical &&
+            p.maxScrollExtent > (list?.maxScrollExtent ?? 0)) {
+          list = p;
+        }
+      }
+      while (true) {
+        expect(tester.takeException(), isNull, reason: name);
+        expect(brokenWords(tester), isEmpty, reason: name);
+        if (list == null || list.pixels >= list.maxScrollExtent) break;
+        list.jumpTo(
+          (list.pixels + list.viewportDimension * 0.9).clamp(
+            0,
+            list.maxScrollExtent,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+  });
+
   group('the report', () {
     testWidgets('names the habit with its numbers and offers the drill', (
       tester,
@@ -227,7 +307,7 @@ void main() {
       expect(find.textContaining('You release tension early'), findsOneWidget);
       expect(find.textContaining('10 equal trades'), findsOneWidget);
       expect(find.text('Suggested focus'), findsOneWidget);
-      expect(find.text('Start 5-min Fix Drill'), findsOneWidget);
+      expect(find.text('Start 5-minute drill'), findsOneWidget);
       expect(find.text('Review 10 positions'), findsOneWidget);
       // The games have no clock times: one quiet line says what Update does.
       expect(
@@ -264,20 +344,44 @@ void main() {
       }
     });
 
+    testWidgets('large text fits, and a button never pushes a title down', (
+      tester,
+    ) async {
+      await open(tester, games: tenGames, app: true);
+      double drop(String title) =>
+          tester.getCenter(find.text(title)).dy -
+          tester
+              .getTopLeft(
+                find.ancestor(
+                  of: find.text(title),
+                  matching: find.byType(InsightsSection),
+                ),
+              )
+              .dy;
+      expect(
+        drop('Missed tactics to review'),
+        closeTo(drop('Positions to revisit'), 1),
+      );
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a few games show progress, not an empty panel', (
       tester,
     ) async {
       await open(tester, games: tenGames.take(3).toList());
       expect(find.text('3 of 5 games reviewed'), findsOneWidget);
-      expect(find.text('Start 5-min Fix Drill'), findsNothing);
+      expect(find.text('Start 5-minute drill'), findsNothing);
       expect(find.text('Detected habits'), findsNothing);
     });
   });
 
   group('buttons open the right thing', () {
-    testWidgets('Start 5-min Fix Drill opens the habit drill', (tester) async {
+    testWidgets('Start 5-minute drill opens the habit drill', (tester) async {
       await open(tester, games: tenGames);
-      await tester.tap(find.text('Start 5-min Fix Drill'));
+      await tester.tap(find.text('Start 5-minute drill'));
       await tester.pumpAndSettle();
       expect(find.byType(HabitDrillScreen), findsOneWidget);
       expect(find.textContaining('Position 1 of 8'), findsOneWidget);

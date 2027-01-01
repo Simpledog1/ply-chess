@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/ply_theme.dart';
 
+/// The page of Insights and Today, centred in the window.
+const insightsPageWidth = 1100.0;
+const insightsPagePadding = EdgeInsets.fromLTRB(16, 16, 16, 24);
+
 /// A page section: a card on the panel surface with a title, an optional
 /// action beside the title, then its content.
 class InsightsSection extends StatelessWidget {
@@ -9,28 +13,47 @@ class InsightsSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.children,
+    this.titleStyle,
     this.trailing,
+    this.action,
     this.about,
     this.spread = false,
   });
   final String title;
   final List<Widget> children;
 
+  /// Set when the content, not the title, is what stands out.
+  final TextStyle? titleStyle;
+
   /// Shares out the spare height when the card is taller than it needs.
   final bool spread;
 
-  /// An action or note on the right of the title.
+  /// A note or controls on the right of the title.
   final Widget? trailing;
+
+  /// A text button on the right of the title. Its own padding hangs into the
+  /// card's, so its label ends where the content does and the title sits as
+  /// high as in a card without one.
+  final TextButton? action;
 
   /// How the figures are worked out, shown on the title.
   final String? about;
 
   @override
   Widget build(BuildContext context) {
-    final heading = Text(title, style: Theme.of(context).textTheme.titleMedium);
+    final heading = Text(
+      title,
+      style: titleStyle ?? Theme.of(context).textTheme.titleMedium,
+    );
+    // With no room beside the title, the button goes below it.
+    final below = action != null && crowded(context);
+    final hang = action != null && !below;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(Space.lg),
+      padding: EdgeInsets.only(
+        top: hang ? Space.lg - _hang : Space.lg,
+        bottom: Space.lg,
+      ),
       decoration: PlyPalette.of(context).panelBox(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,7 +62,12 @@ class InsightsSection extends StatelessWidget {
             : MainAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(bottom: Space.sm),
+            padding: hang
+                ? const EdgeInsets.only(
+                    left: Space.lg,
+                    right: Space.lg - Space.md,
+                  )
+                : const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
             child: Row(
               children: [
                 Expanded(
@@ -48,14 +76,27 @@ class InsightsSection extends StatelessWidget {
                       : Tooltip(message: about!, child: heading),
                 ),
                 ?trailing,
+                if (!below) ?action,
               ],
             ),
           ),
-          ...children,
+          if (below)
+            Padding(
+              padding: const EdgeInsets.only(left: Space.lg - Space.md),
+              child: action,
+            ),
+          for (final child in children)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+              child: child,
+            ),
         ],
       ),
     );
   }
+
+  /// How far a text button is taller than the title, above and below.
+  static const _hang = 10.0;
 }
 
 /// A 1 px low-opacity line between rows.

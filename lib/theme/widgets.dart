@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'ply_theme.dart';
@@ -48,16 +50,14 @@ class ResultSquare extends StatelessWidget {
                 // Whichever ink stands out more on the fill.
                 color:
                     contrastRatio(Colors.white, fill) >
-                        contrastRatio(_darkInk, fill)
+                        contrastRatio(darkInk, fill)
                     ? Colors.white
-                    : _darkInk,
+                    : darkInk,
               ),
       ),
     );
   }
 }
-
-const _darkInk = Color(0xFF161512);
 
 /// A small clickable chip, for a move or line that can be previewed.
 class PlyChip extends StatelessWidget {
@@ -78,7 +78,7 @@ class PlyChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
     final muted = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: p.muted);
+        ?.copyWith(color: p.mutedOn(p.raised));
     return Tooltip(
       message: tooltip,
       child: Material(
@@ -97,7 +97,11 @@ class PlyChip extends StatelessWidget {
               children: [
                 Text('$label ', style: muted),
                 child,
-                Icon(Icons.play_arrow_rounded, size: 14, color: p.muted),
+                Icon(
+                  Icons.play_arrow_rounded,
+                  size: 14,
+                  color: p.mutedOn(p.raised),
+                ),
               ],
             ),
           ),
@@ -145,7 +149,7 @@ class PlyTabs<T> extends StatelessWidget {
                 child: InkWell(
                   onTap: () => onSelected(value),
                   child: Container(
-                    height: 32,
+                    height: _tabHeight(context, 32),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       border: Border(
@@ -172,6 +176,10 @@ class PlyTabs<T> extends StatelessWidget {
     );
   }
 }
+
+/// A tab's height: [base] up to 150% text, then as tall as its label needs.
+double _tabHeight(BuildContext context, double base) =>
+    math.max(base, MediaQuery.textScalerOf(context).scale(26) - 11);
 
 /// The light-surface form of [PlyTabs]: a darker track with a white pill,
 /// edged, under the chosen tab.
@@ -208,7 +216,7 @@ class _TabTrack<T> extends StatelessWidget {
                   borderRadius: BorderRadius.circular(controlRadius),
                   onTap: () => onSelected(value),
                   child: Container(
-                    height: 28,
+                    height: _tabHeight(context, 28),
                     alignment: Alignment.center,
                     decoration: value == selected
                         ? BoxDecoration(
@@ -220,7 +228,7 @@ class _TabTrack<T> extends StatelessWidget {
                     child: Text(
                       label,
                       style: style?.copyWith(
-                        color: value == selected ? p.text : p.muted,
+                        color: value == selected ? p.text : p.mutedOn(p.raised),
                       ),
                     ),
                   ),

@@ -50,7 +50,7 @@ class EndgameProgress extends ChangeNotifier {
       final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       final v = j['version'] as int? ?? 1;
       if (v > schemaVersion) {
-        throw FormatException('Endgame progress is from a newer Ply (v$v)');
+        throw FormatException('Endgame progress is from a newer kiv (v$v)');
       }
       _done.clear();
       for (final e in (j['drills'] as Map<String, dynamic>).entries) {

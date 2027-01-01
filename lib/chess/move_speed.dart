@@ -1,4 +1,4 @@
-/// How fast pieces move when Ply plays them: replays, demonstrations and the
+/// How fast pieces move when kiv plays them: replays, demonstrations and the
 /// trainers' replies (Settings, "Move speed").
 enum MoveSpeed {
   slow('Slow', 2),

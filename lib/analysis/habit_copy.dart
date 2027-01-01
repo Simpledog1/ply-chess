@@ -76,7 +76,7 @@ String habitHeadline(HabitStat s) {
       'A ${s.key} punishes ${s.hits} of your ${s.exposed} serious errors '
           'where a piece captured or gave check.',
     HabitId.outOfBook =>
-      '${s.hits} of ${s.exposed} of your first moves out of theory lost 5 '
+      '${s.hits} of ${s.exposed} of your first moves out of theory lost 12 '
           'points or more (${habitTitle(s).split(' · ').skip(1).join(', ')}).',
     HabitId.colourGap =>
       'You make more mistakes with ${s.key}: ${pct(s.rate)} of moves against '

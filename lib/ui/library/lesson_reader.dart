@@ -234,7 +234,7 @@ class _LessonReaderState extends State<_LessonReader> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: p.cardBox(
-                  accent: s.solved ? const Color(0xFF7FA650) : null,
+                  accent: s.solved ? PlyPalette.of(context).green : null,
                 ),
                 child: Text(_message!, style: theme.textTheme.titleSmall),
               ),
@@ -242,15 +242,13 @@ class _LessonReaderState extends State<_LessonReader> {
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(10),
-                decoration: p.cardBox(accent: feedbackRed),
+                decoration: p.cardBox(accent: p.red),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _searching ? 'Checking why…' : 'Refutation',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: feedbackRed,
-                      ),
+                      style: theme.textTheme.labelLarge?.copyWith(color: p.red),
                     ),
                     const SizedBox(height: 8),
                     Wrap(

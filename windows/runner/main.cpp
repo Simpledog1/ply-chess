@@ -14,15 +14,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   }
 
 #ifndef _DEBUG
-  // One Ply at a time: two would overwrite each other's saved data. When one
+  // One kiv at a time: two would overwrite each other's saved data. When one
   // is running (perhaps in the tray), show it instead. The mutex is held until
-  // this process ends.
+  // this process ends. It keeps the name from when the app was called Ply, so
+  // that the two never run together either.
   HANDLE instance_lock =
       ::CreateMutex(nullptr, FALSE, L"Local\\Simpledog1.Ply");
   while (instance_lock != nullptr &&
          ::WaitForSingleObject(instance_lock, 100) == WAIT_TIMEOUT) {
     // No window yet, or no longer: it is starting or closing, so try again.
-    HWND running = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Ply");
+    HWND running = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"kiv");
+    if (running == nullptr) {
+      running = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Ply");
+    }
     if (running != nullptr) {
       DWORD process = 0;
       ::GetWindowThreadProcessId(running, &process);
@@ -58,7 +62,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       static_cast<int>(work.left / scale) + (work_w - width) / 2,
       static_cast<int>(work.top / scale) + (work_h - height) / 2);
   Win32Window::Size size(width, height);
-  if (!window.Create(L"Ply", origin, size)) {
+  if (!window.Create(L"kiv", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

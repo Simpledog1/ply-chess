@@ -4,7 +4,7 @@ project(ply LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "Ply")
+set(BINARY_NAME "kiv")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -108,7 +108,7 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 
 # === Visual C++ runtime ===
-# Shipped next to Ply.exe so it starts on PCs that never installed the
+# Shipped next to kiv.exe so it starts on PCs that never installed the
 # redistributable.
 set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
 include(InstallRequiredSystemLibraries)
@@ -141,10 +141,11 @@ install(DIRECTORY "${STOCKFISH_DIR}/stockfish/"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/stockfish" COMPONENT Runtime
   PATTERN "*.exe" EXCLUDE)
 
-# Ply's own license and third-party notices travel with the app.
+# kiv's own license and third-party notices travel with the app.
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE"
   "${CMAKE_CURRENT_SOURCE_DIR}/../NOTICE"
   "${CMAKE_CURRENT_SOURCE_DIR}/../THIRD_PARTY_NOTICES.md"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../SOURCES.md"
   DESTINATION "${CMAKE_INSTALL_PREFIX}" COMPONENT Runtime)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSES"
   DESTINATION "${CMAKE_INSTALL_PREFIX}" COMPONENT Runtime)

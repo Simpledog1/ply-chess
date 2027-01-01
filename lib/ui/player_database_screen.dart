@@ -10,6 +10,7 @@ import 'insights_setup.dart';
 import 'analyze_screen.dart';
 import 'services.dart';
 import '../theme/ply_theme.dart';
+import 'dates.dart';
 
 /// Opens the player lookup.
 void openPlayerDatabase(BuildContext context) => Navigator.of(
@@ -330,9 +331,9 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
 
   Widget _gameTile(PlayerGame g) {
     final (label, color) = switch (g.outcome) {
-      Outcome.win => ('Won', classColor(MoveClass.best)),
+      Outcome.win => ('Won', classColor(context, MoveClass.best)),
       Outcome.draw => ('Draw', PlyPalette.of(context).muted),
-      Outcome.loss => ('Lost', classColor(MoveClass.blunder)),
+      Outcome.loss => ('Lost', classColor(context, MoveClass.blunder)),
     };
     return ListTile(
       dense: true,
@@ -340,7 +341,10 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
         width: 40,
         child: Text(
           label,
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: inkOf(context, color),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       title: Text(
@@ -351,7 +355,7 @@ class _PlayerDatabaseScreenState extends State<PlayerDatabaseScreen> {
         [
           g.side == Side.white ? 'White' : 'Black',
           if (g.speed != null) g.speed!.label,
-          g.date,
+          if (pgnDate(g.date) case final date when date.isNotEmpty) date,
           g.opening,
         ].join(' · '),
         maxLines: 1,
@@ -423,9 +427,12 @@ class _ScoreRow extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        part(score.wins, classColor(MoveClass.best)),
+                        part(score.wins, classColor(context, MoveClass.best)),
                         part(score.draws, p.muted),
-                        part(score.losses, classColor(MoveClass.blunder)),
+                        part(
+                          score.losses,
+                          classColor(context, MoveClass.blunder),
+                        ),
                       ],
                     ),
                   ),

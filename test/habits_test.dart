@@ -314,7 +314,8 @@ void main() {
     test('the first three own moves out of the book form one bucket', () {
       final g = ChessGame.fromPgn('$line *');
       final cp = List.filled(g.length + 1, 30);
-      cp[9] = -40; // 5. O-O loses 7 points
+      cp[7] = -40; // 4. Ba4 loses 7 points: a matter of taste
+      cp[9] = -150; // 5. O-O loses 16
       final data = fake(g, cp, best: {8: 'd2d4'});
       final o = observe(HabitId.outOfBook, g, data, book: book);
       final first = o.where((x) => x.trigger).toList();

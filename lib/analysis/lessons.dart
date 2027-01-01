@@ -3,7 +3,7 @@ import 'package:dartchess/dartchess.dart';
 import '../chess/chess_game.dart';
 import 'review.dart';
 
-/// Kinds of learning points Ply can back with concrete analysed positions.
+/// Kinds of learning points kiv can back with concrete analysed positions.
 enum LessonKind {
   missedMate('Missed a forced mate'),
   backRank('Back-rank weakness'),

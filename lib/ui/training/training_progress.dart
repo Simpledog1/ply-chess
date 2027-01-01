@@ -1,13 +1,14 @@
 part of 'training_screen.dart';
 
 /// How a finished puzzle went, as a colour, icon and words.
-(Color, IconData, String) _outcome(Attempt a) => a.firstTryCorrect
-    ? (classColorGood, Icons.check, 'solved first try')
+(Color, IconData, String) _outcome(BuildContext context, Attempt a) =>
+    a.firstTryCorrect
+    ? (PlyPalette.of(context).green, Icons.check, 'solved first try')
     : a.solved
-    ? (const Color(0xFFD9AE3A), Icons.check, 'solved with help')
+    ? (PlyPalette.of(context).yellow, Icons.check, 'solved with help')
     : a.skipped
-    ? (const Color(0xFF888D93), Icons.skip_next, 'skipped')
-    : (const Color(0xFFD0514B), Icons.close, 'not solved');
+    ? (classColor(context, MoveClass.forced), Icons.skip_next, 'skipped')
+    : (PlyPalette.of(context).red, Icons.close, 'not solved');
 
 /// One square of a cycle's results; empty for puzzles still to come.
 class _ResultSquare extends StatelessWidget {
@@ -23,7 +24,7 @@ class _ResultSquare extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final o = attempt == null ? null : _outcome(attempt!);
+    final o = attempt == null ? null : _outcome(context, attempt!);
     return ResultSquare(
       tooltip: 'Puzzle $number: ${o?.$3 ?? (current ? 'current' : 'to come')}',
       outcome: o == null ? null : (o.$1, o.$2),
@@ -80,72 +81,82 @@ class _CyclePath extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
     final theme = Theme.of(context);
+    final below = crowded(context);
     Widget stage(int n) {
       final cy = c.cycle(n);
       final done = cy?.status == CycleStatus.completed;
       final current = cy != null && !done;
       final sum = cy == null ? null : AttemptSummary(cy.attempts);
       final color = done
-          ? classColorGood
+          ? PlyPalette.of(context).green
           : current
           ? theme.colorScheme.primary
           : null;
       final started = sum != null && sum.attempted > 0;
-      return Expanded(
-        child: Container(
-          margin: EdgeInsets.only(left: n == 1 ? 0 : Space.sm),
-          padding: const EdgeInsets.all(Space.md),
-          decoration: p.cardBox(accent: color),
-          child: Row(
-            children: [
-              PlyRadialGauge(
-                value: started ? (sum.firstTryRate ?? 0) / 100 : 0,
-                color: classColorGood,
-                size: 44,
-                child: Icon(
-                  done
-                      ? Icons.check
-                      : current
-                      ? Icons.play_arrow
-                      : Icons.lock_outline,
-                  size: 18,
-                  color: color ?? p.muted,
-                ),
+      return Container(
+        margin: n == 1
+            ? EdgeInsets.zero
+            : below
+            ? const EdgeInsets.only(top: Space.sm)
+            : const EdgeInsets.only(left: Space.sm),
+        padding: const EdgeInsets.all(Space.md),
+        decoration: p.cardBox(accent: color),
+        child: Row(
+          children: [
+            PlyRadialGauge(
+              value: started ? (sum.firstTryRate ?? 0) / 100 : 0,
+              color: PlyPalette.of(context).green,
+              size: 44,
+              child: Icon(
+                done
+                    ? Icons.check
+                    : current
+                    ? Icons.play_arrow
+                    : Icons.lock_outline,
+                size: 18,
+                color: color ?? p.muted,
               ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Cycle $n', style: theme.textTheme.titleSmall),
+            ),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Cycle $n', style: theme.textTheme.titleSmall),
+                  Text(
+                    started
+                        ? '${_pct(sum.firstTryRate)} first try'
+                        : current
+                        ? 'Not started'
+                        : 'Opens after cycle ${n - 1}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (started)
                     Text(
-                      started
-                          ? '${_pct(sum.firstTryRate)} first try'
-                          : current
-                          ? 'Not started'
-                          : 'Opens after cycle ${n - 1}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    if (started)
-                      Text(
-                        '${_time(sum.averageTime)} average',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: p.muted,
-                        ),
+                      '${_time(sum.averageTime)} average',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.muted,
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
 
+    if (below) {
+      return Column(
+        children: [for (var n = 1; n <= c.plannedCycles; n++) stage(n)],
+      );
+    }
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [for (var n = 1; n <= c.plannedCycles; n++) stage(n)],
+        children: [
+          for (var n = 1; n <= c.plannedCycles; n++) Expanded(child: stage(n)),
+        ],
       ),
     );
   }
@@ -162,7 +173,7 @@ class _CycleMap extends StatelessWidget {
     tiles: [
       for (var i = 0; i < cycle.order.length; i++)
         if (i < cycle.attempts.length)
-          _tile(i + 1, cycle.attempts[i])
+          _tile(context, i + 1, cycle.attempts[i])
         else
           (
             tooltip:
@@ -173,8 +184,8 @@ class _CycleMap extends StatelessWidget {
     ],
   );
 
-  static PlyPuzzleTile _tile(int number, Attempt a) {
-    final (color, icon, words) = _outcome(a);
+  static PlyPuzzleTile _tile(BuildContext context, int number, Attempt a) {
+    final (color, icon, words) = _outcome(context, a);
     final time = _time(Duration(milliseconds: a.elapsedMs));
     return (
       tooltip: 'Puzzle $number: $words · $time',

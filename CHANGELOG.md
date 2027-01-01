@@ -2,7 +2,66 @@
 
 ## Unreleased
 
+### Changed name
+- **Ply is now kiv**, with a new logo: a two-purple bishop that looks the same
+  in dark and light mode. The first start copies your games, settings and
+  progress from Ply; the old folder stays as a backup. The installer replaces
+  Ply and its shortcuts.
+
+### Tidied
+- Card titles and their buttons line up on Today and Insights, dates read the
+  same everywhere (`29 Dec 2026`), and the square names in Know the board are
+  easy to read.
+- With large text, the side menu keeps its labels whole, the player bars and
+  habit rows no longer overflow, and Analyze's tabs, ratings table and
+  eval bar score fit.
+- On a narrow screen, habit and phase names in Insights show in full, and every
+  screen fits a phone at twice the text size.
+- The licences page names the Stockfish file your version really ships.
+
 ### Added
+- **The sound themes are real recordings now.** Piano is a real upright, and
+  Strings, Stone and Clockwork replace Retro, Electronic and Futuristic. Moves
+  have several takes, so a long game does not repeat one sound, and finishing a
+  Woodpecker cycle has its own. Board keeps its wooden
+  tap; its draw and puzzle cues are now a real plucked cello and harp.
+- **Habit drills no longer repeat what you just solved.** They ask positions
+  you missed first, then new ones, then those due again. A clean solve rests a
+  position for 7, 21 and then 60 days, after which it is learned; a miss
+  brings it straight back, and a hint never counts as clean. Today shows what
+  is left, or that you are caught up.
+- **Habit drills and Your blunders share one record per position**, so a
+  result in one counts in the other. Records saved so far are merged, and the
+  more urgent one is kept.
+- **I know this** takes a position out of both for good, with Undo.
+- **Keyboard shortcuts:** `1` to `5` open the sections and `,` opens Settings,
+  on the top row and the number pad. In Analyze, `A`/`D` and `H`/`L` step like
+  the arrows. In training, `Enter` or `Space` goes on, `R` resets and `H` gives
+  a hint. Press `?` for the full list. In Analyze, `Space` now turns the engine
+  on or off, and `P` plays the game through.
+- **Your own boards and pieces**, in Settings → Appearance. Import a board
+  theme (`.json`) or make one with sliders, and import a piece set from a
+  folder or a `.zip` with twelve `.svg`, `.png` or `.webp` files. You see each
+  on a board before it is saved, and a message names any missing piece.
+- **Your blunders has a progress bar** on Today, like the Woodpecker cycle: how
+  many of the day's positions you have solved, such as "6 of 12 solved today".
+- **Two new piece sets, Voxel and Shogun**, beside Cburnett in Settings →
+  Appearance → Pieces: little block figures with pixel faces.
+- **Repertoires:** Train → Openings has a second tab for studies. Paste a
+  Lichess study link, a YouTube link whose description has a study or PGN, or a
+  PGN with variations (or open a file). kiv plays the opponent's moves across
+  every branch, asks for yours, and shows the author's comments, arrows and
+  coloured squares. Each position comes back after 1, 3, 7, 21 and 60 days, and
+  one that occurs in several lines is asked once. A good move the study does
+  not have is named as playable and never counts against you.
+- **The game behind each position:** your blunders and habit positions show the
+  opponent, the date and what you played. See that move on the board, step
+  back up to two half-moves, or play why it failed. Repeating the move from the game
+  is pointed out.
+- **Catppuccin colours:** dark mode is now Catppuccin Mocha and light mode
+  Catppuccin Latte, with Mauve for main buttons, the chosen section, focused
+  inputs and the current puzzle. Charts and move ratings use the same palette.
+  Your board colours are unchanged; **Mauve** is a new choice in Settings.
 - **A bigger Library:** 38 lessons (was 8) on six shelves: core tactics,
   discoveries and lines, pulling pieces, timing and quiet play, checkmate
   patterns, and pawns, kings and defence. Lessons are now a list; beside it,
@@ -19,7 +78,7 @@
   each keeps its own place and they never share puzzles.
 - **Choose the themes of your next collection** on the new-collection screen.
   When your level has too few puzzles of them, the rating range widens (by up
-  to 500 points each way) and Ply says so.
+  to 500 points each way) and kiv says so.
 - **Leech drill:** puzzles you missed in two cycles are listed after each cycle,
   with a short drill that asks for each to be solved cleanly twice in a row. It
   does not touch your cycles or rating.
@@ -31,6 +90,12 @@
   demonstrations, trainer replies and the Analyze play button.
 
 ### Changed
+- **Today** stacks its cards in one column, as wide as Insights.
+- **Opening mistakes are real mistakes:** a move is only listed when it is
+  outside the opening book and lost at least 12 points of winning chances.
+  Good moves outside the book are left alone, in Today too. The fix drill plays
+  up to your mistake and accepts any sound move. Games must be analysed first;
+  the trainer offers to do that.
 - **Games are saved by default:** games you analyse stay in Games on this PC,
   with their analysis. If saving was off it is switched on once, unless you had
   also hidden the banner about it. Turn it off in Games or in Settings.

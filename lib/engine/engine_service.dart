@@ -28,7 +28,7 @@ class ProcessTransport implements EngineTransport {
       const [],
       // On Windows a console program started from a GUI app would get its
       // own console window; a detached process with pipes gets none.
-      // Stockfish still exits when Ply closes (its stdin reaches EOF).
+      // Stockfish still exits when kiv closes (its stdin reaches EOF).
       mode: Platform.isWindows
           ? ProcessStartMode.detachedWithStdio
           : ProcessStartMode.normal,
@@ -121,13 +121,13 @@ class EngineService extends ChangeNotifier {
     final override = Platform.environment['STOCKFISH_PATH'];
     if (override != null && File(override).existsSync()) return override;
     if (Platform.isWindows) {
-      // The installer puts the engine in a "stockfish" folder beside Ply.exe.
+      // The installer puts the engine in a "stockfish" folder beside kiv.exe.
       final exeDir = File(Platform.resolvedExecutable).parent.path;
       final bundled = '$exeDir\\stockfish\\stockfish.exe';
       if (File(bundled).existsSync()) return bundled;
       throw EngineException(
-        'Stockfish is missing from the Ply folder ($bundled). '
-        'Reinstall Ply to restore it.',
+        'Stockfish is missing from the kiv folder ($bundled). '
+        'Reinstall kiv to restore it.',
       );
     }
     throw EngineException('Set STOCKFISH_PATH to a Stockfish binary.');

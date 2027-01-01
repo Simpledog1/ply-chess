@@ -176,7 +176,7 @@ void main() {
     await analysed(tester, '1. e4 e5 2. f3');
     await start(tester);
     await tapMove(tester, 'f2', 'f3');
-    expect(find.text('That was your move in the game.'), findsOneWidget);
+    expect(find.textContaining('what you played in the game'), findsOneWidget);
     expectAnswerHidden();
 
     await tester.tap(find.text('Try again'));
@@ -260,7 +260,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await settle(tester);
     await tapMove(tester, 'g1', 'f3');
-    expect(blunders.due.single.box, 0);
+    expect(blunders.due.single.missed, isTrue);
   });
 
   testWidgets('a mistake solved first try comes back later', (tester) async {

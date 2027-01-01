@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
 
 import '../storage/settings.dart';
+import 'recorded.dart';
 import 'sounds.dart';
 import 'synth.dart';
 
@@ -38,7 +40,7 @@ class SoloudBackend implements AudioBackend {
           SoLoud.instance.setAudioDeviceIdleTimeout(const Duration(minutes: 2));
         })
         .catchError((Object e) {
-          debugPrint('Ply audio: engine start failed: $e');
+          debugPrint('kiv audio: engine start failed: $e');
           _ready = null;
           throw e;
         });
@@ -65,17 +67,28 @@ class SoloudBackend implements AudioBackend {
   }
 }
 
-/// The one place Ply plays sounds. Honours the settings, never overlaps or
+/// The one place kiv plays sounds. Honours the settings, never overlaps or
 /// doubles a sound, and stays silent (never throws) if audio fails.
 class SoundService {
-  SoundService(this.settings, this.backend, {DateTime Function()? clock})
-    : _now = clock ?? DateTime.now;
+  SoundService(
+    this.settings,
+    this.backend, {
+    DateTime Function()? clock,
+    this.assets,
+  }) : _now = clock ?? DateTime.now;
 
   final Settings settings;
   final AudioBackend backend;
   final DateTime Function() _now;
 
-  final _loaded = <(SoundTheme, Sfx, Sfx?), Future<Object>>{};
+  /// Where the recorded themes are read from; the app's own files if null.
+  final AssetBundle? assets;
+
+  /// Every sound loaded so far, by its name.
+  final _loaded = <String, Future<Object>>{};
+
+  /// The recording used last, so the next one is another.
+  final _lastTake = <Sfx, int>{};
   final _random = Random();
   (Sfx, Sfx?)? _last;
   DateTime? _lastAt;
@@ -85,7 +98,7 @@ class SoundService {
   static const dedupe = Duration(milliseconds: 60);
 
   /// Plays [sfx]; with [after], that sound first and [sfx] right behind it
-  /// (see [synthesize]). A muted category drops out of the pair.
+  /// (see [mixPair]). A muted category drops out of the pair.
   Future<void> play(Sfx sfx, {Sfx? after}) async {
     if (!settings.soundOn) return;
     bool heard(Sfx s) => !settings.mutedSounds.contains(s.category);
@@ -112,41 +125,86 @@ class SoundService {
   Future<void> preload() async {
     if (!settings.soundOn) return;
     final theme = settings.soundTheme;
-    for (final sfx in Sfx.values) {
-      try {
-        await _load(theme, sfx, null);
-      } catch (e) {
-        debugPrint('Ply audio: could not preload: $e');
-        return; // no device yet: each sound loads when first played
+    try {
+      for (final sfx in Sfx.values) {
+        for (var take = 0; take < takesOf(theme, sfx); take++) {
+          await _load(theme, sfx, take, null, 0);
+        }
       }
+    } catch (e) {
+      // No device yet, or no file: each sound loads when first played.
+      debugPrint('kiv audio: could not preload: $e');
     }
   }
 
-  Future<Object> _load(SoundTheme theme, Sfx sfx, Sfx? after) async {
-    final key = (theme, sfx, after);
+  /// The next recording of [sfx]: any but the last one.
+  int _take(SoundTheme theme, Sfx sfx) {
+    final takes = takesOf(theme, sfx);
+    if (takes == 1) return 0;
+    final last = _lastTake[sfx];
+    final take = last == null || last >= takes
+        ? _random.nextInt(takes)
+        : (last + 1 + _random.nextInt(takes - 1)) % takes;
+    return _lastTake[sfx] = take;
+  }
+
+  Future<Object> _load(
+    SoundTheme theme,
+    Sfx sfx,
+    int take,
+    Sfx? after,
+    int afterTake,
+  ) async {
+    String part(Sfx s, int t) =>
+        takesOf(theme, s) == 1 ? s.name : '${s.name}${t + 1}';
+    final lead = after == null ? '' : '${part(after, afterTake)}+';
+    final name = '${theme.name}_$lead${part(sfx, take)}.wav';
     try {
-      return await _loaded.putIfAbsent(key, () {
-        final lead = after == null ? '' : '${after.name}+';
+      return await _loaded.putIfAbsent(name, () async {
+        // A missing recording throws, and [_emit] stays silent: nothing is
+        // ever made up in its place.
+        if (after == null) {
+          return backend.load(name, await _wav(theme, sfx, take));
+        }
+        if (!isRecorded(theme, after) && !isRecorded(theme, sfx)) {
+          return backend.load(name, boardWav(sfx, after: after));
+        }
+        final lead = await _wav(theme, after, afterTake);
         return backend.load(
-          '${theme.name}_$lead${sfx.name}.wav',
-          wavFor(theme, sfx, after: after),
+          name,
+          joinWavs(lead, await _wav(theme, sfx, take), sfx),
         );
       });
     } catch (_) {
-      _loaded.remove(key); // try again next time
+      _loaded.remove(name); // try again next time
       rethrow;
     }
+  }
+
+  Future<Uint8List> _wav(SoundTheme theme, Sfx sfx, int take) async {
+    if (!isRecorded(theme, sfx)) return boardWav(sfx);
+    return Uint8List.sublistView(
+      await (assets ?? rootBundle).load(soundAsset(theme, sfx, take)),
+    );
   }
 
   Future<void> _emit(SoundTheme theme, Sfx sfx, Sfx? after) async {
     final request = ++_request;
     try {
-      final sound = await _load(theme, sfx, after);
+      final sound = await _load(
+        theme,
+        sfx,
+        _take(theme, sfx),
+        after,
+        after == null ? 0 : _take(theme, after),
+      );
       // A newer sound was asked for while this one loaded: skip it.
       if (request != _request || !settings.soundOn) return;
       // No two pieces land quite alike: up to 3% faster or slower, so long
-      // games don't machine-gun one sample. Signals stay in tune.
+      // games don't machine-gun one sample. Signals stay in tune, and the
+      // recorded themes have several real takes instead.
       final vary =
+          theme == SoundTheme.board &&
           after == null &&
           (sfx == Sfx.move || sfx == Sfx.capture || sfx == Sfx.castle);
       backend.play(
@@ -156,7 +214,7 @@ class SoundService {
       );
     } catch (e) {
       // No audio device or a failed load: stay silent.
-      debugPrint('Ply audio: could not play ${sfx.name}: $e');
+      debugPrint('kiv audio: could not play ${sfx.name}: $e');
     }
   }
 }

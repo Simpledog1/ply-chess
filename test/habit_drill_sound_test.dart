@@ -11,7 +11,7 @@ import 'package:ply/training/habit_drill.dart';
 
 import 'habit_drill_feedback_test.dart' show withPv;
 import 'habit_drill_test.dart' show mv;
-import 'sound_test.dart' show FakeAudio;
+import 'sound_test.dart' show FakeAudio, DiskAssets;
 
 void main() {
   late Directory dir;
@@ -28,6 +28,7 @@ void main() {
       settings,
       audio,
       clock: () => now = now.add(const Duration(seconds: 1)),
+      assets: DiskAssets(),
     );
   });
   tearDown(() => dir.deleteSync(recursive: true));

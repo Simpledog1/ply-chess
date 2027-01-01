@@ -67,7 +67,7 @@ String moveVerdict(MoveReview m) {
 }
 
 /// Rough words for an evaluation, for readers who don't use pawn units.
-/// shortcut: the cut-offs (0.4 / 1.2 / 3 pawns) are Ply's own wording, not
+/// shortcut: the cut-offs (0.4 / 1.2 / 3 pawns) are kiv's own wording, not
 /// a chess standard; revisit if users find them misleading.
 String evalWords(Eval e) {
   if (e.isMate) {

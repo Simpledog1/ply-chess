@@ -195,7 +195,7 @@ void main() {
     final w = watcher();
     await w.check();
     final n = calls.length;
-    expect(w.problem, contains('asked Ply to wait'));
+    expect(w.problem, contains('asked kiv to wait'));
     now = now.add(const Duration(minutes: 9));
     await w.check();
     expect(calls, hasLength(n));

@@ -1,5 +1,6 @@
-// Light mode: the eval bar is framed, surfaces separate, and class colours,
-// badges and text stay readable (WCAG AA, 4.5:1). Dark mode is not touched.
+// Catppuccin Mocha (dark) and Latte (light): text, badges and class colours
+// read on every surface (WCAG AA, 4.5:1), and light mode's surfaces, controls
+// and eval bar keep their edges.
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,86 +29,156 @@ void main() {
     return ctx;
   }
 
+  PlyPalette paletteOf(Brightness b) => b == Brightness.dark ? dark : light;
+  List<Color> surfacesOf(PlyPalette p) => [
+    p.sidebar,
+    p.background,
+    p.panel,
+    p.card,
+    p.menu,
+    p.raised,
+  ];
+
   group('tokens', () {
-    test('the light canvas is a warm stone, deeper than before', () {
-      final bg = light.background;
-      expect(bg.toARGB32(), inInclusiveRange(0xFFE8E5DF, 0xFFECE9E3));
-      // White panels now stand off the canvas, and raised sits between.
-      expect(contrastRatio(light.panel, bg), greaterThan(1.15));
-      expect(contrastRatio(light.raised, light.panel), greaterThan(1.2));
+    test('are Catppuccin Mocha in dark mode', () {
+      expect(dark.sidebar, const Color(0xFF11111B));
+      expect(dark.background, const Color(0xFF181825));
+      expect(dark.panel, const Color(0xFF1E1E2E));
+      expect(dark.raised, const Color(0xFF313244));
+      expect(dark.line, const Color(0xFF45475A));
+      expect(dark.text, const Color(0xFFCDD6F4));
+      expect(dark.muted, const Color(0xFFA6ADC8));
+      expect(accentDark, const Color(0xFFCBA6F7));
     });
 
-    test('text and muted text read on every light surface', () {
-      for (final s in [light.background, light.panel, light.raised]) {
-        expect(contrastRatio(light.text, s), greaterThan(7));
-        expect(contrastRatio(light.muted, s), greaterThanOrEqualTo(4.5));
-      }
+    test('are Catppuccin Latte in light mode', () {
+      expect(light.sidebar, const Color(0xFFE6E9EF));
+      expect(light.background, const Color(0xFFEFF1F5));
+      expect(light.panel, const Color(0xFFFFFFFF));
+      expect(light.raised, const Color(0xFFCCD0DA));
+      expect(light.line, const Color(0xFFBCC0CC));
+      expect(light.text, const Color(0xFF4C4F69));
+      expect(light.muted, const Color(0xFF5C5F77));
+      expect(accentLight, const Color(0xFF8839EF));
     });
 
-    test('hairlines and control edges are stronger on light', () {
-      expect(light.line.a, greaterThan(0.12));
-      expect(light.edge.a, greaterThan(light.line.a));
-    });
-
-    test('dark tokens are unchanged', () {
-      expect(dark.background, const Color(0xFF161512));
-      expect(dark.panel, const Color(0xFF1F1E1B));
-      expect(dark.raised, const Color(0xFF2A2925));
-      expect(dark.line, const Color(0x14FFFFFF));
-      expect(dark.text, const Color(0xFFECEAE6));
-      expect(dark.muted, const Color(0xFFA8A399));
-      expect(dark.edge, dark.line);
+    test('control edges are 3:1 on light cards', () {
+      expect(contrastRatio(light.edge, light.panel), greaterThan(3));
     });
   });
 
-  group('move-quality colours', () {
-    testWidgets('light text is at least 4.5:1 on every light surface', (
-      tester,
-    ) async {
-      final ctx = await contextOf(tester, Brightness.light);
-      for (final c in MoveClass.values) {
-        final ink = classInk(ctx, c);
-        for (final s in [light.background, light.panel, light.raised]) {
+  for (final b in Brightness.values) {
+    final p = paletteOf(b);
+    group('${b.name} contrast', () {
+      test('text and muted text read on every surface', () {
+        for (final s in surfacesOf(p)) {
+          expect(contrastRatio(p.text, s), greaterThanOrEqualTo(4.5));
+          expect(contrastRatio(p.mutedOn(s), s), greaterThanOrEqualTo(4.5));
+        }
+        // Where plain muted text is used without asking.
+        for (final s in [p.sidebar, p.background, p.panel, p.card, p.menu]) {
+          expect(contrastRatio(p.muted, s), greaterThanOrEqualTo(4.5));
+        }
+      });
+
+      test('buttons, links, errors and snack bars read', () {
+        final s = plyTheme(b).colorScheme;
+        for (final (ink, fill) in [
+          (s.onPrimary, s.primary),
+          (s.onPrimaryContainer, s.primaryContainer),
+          (s.onSecondaryContainer, s.secondaryContainer),
+          (s.onError, s.error),
+          (s.onInverseSurface, s.inverseSurface),
+          (s.error, p.panel),
+          (s.error, p.background),
+          (s.primary, p.panel),
+          (s.primary, p.background),
+        ]) {
           expect(
-            contrastRatio(ink, s),
+            contrastRatio(ink, fill),
             greaterThanOrEqualTo(4.5),
-            reason: '${c.label} on $s',
+            reason: '$ink on $fill',
           );
         }
-      }
-    });
+        // The chosen section's icon.
+        expect(contrastRatio(s.primary, p.raised), greaterThanOrEqualTo(3));
+      });
 
-    testWidgets('light badge symbols are at least 4.5:1 on their fill', (
-      tester,
-    ) async {
-      final ctx = await contextOf(tester, Brightness.light);
-      for (final c in MoveClass.values) {
-        final (fill, glyph) = badgeColors(ctx, classColor(c));
-        expect(
-          contrastRatio(glyph, fill),
-          greaterThanOrEqualTo(4.5),
-          reason: c.label,
-        );
-        // The badge keeps its hue (forced moves are grey by design).
-        if (c == MoveClass.forced) continue;
-        expect(
-          HSLColor.fromColor(fill).saturation,
-          greaterThan(0.05),
-          reason: c.label,
-        );
-      }
-    });
+      testWidgets('move ratings read as text on every surface', (tester) async {
+        final ctx = await contextOf(tester, b);
+        for (final c in MoveClass.values) {
+          for (final s in surfacesOf(p)) {
+            expect(
+              contrastRatio(classInk(ctx, c), s),
+              greaterThanOrEqualTo(4.5),
+              reason: '${c.label} on $s',
+            );
+          }
+        }
+      });
 
-    testWidgets('dark mode keeps the colours and the white symbol', (
-      tester,
-    ) async {
-      final ctx = await contextOf(tester, Brightness.dark);
-      for (final c in MoveClass.values) {
-        expect(classInk(ctx, c), classColor(c));
-        expect(badgeColors(ctx, classColor(c)), (classColor(c), Colors.white));
-      }
+      testWidgets('badge symbols read on their fill, which keeps its hue', (
+        tester,
+      ) async {
+        final ctx = await contextOf(tester, b);
+        for (final c in MoveClass.values) {
+          final (fill, glyph) = badgeColors(classColor(ctx, c));
+          expect(
+            contrastRatio(glyph, fill),
+            greaterThanOrEqualTo(4.5),
+            reason: c.label,
+          );
+          expect(
+            HSLColor.fromColor(fill).saturation,
+            greaterThan(0.05),
+            reason: c.label,
+          );
+        }
+      });
+
+      test('all text takes the palette colour', () {
+        final t = plyTheme(b).textTheme;
+        for (final style in [
+          t.headlineSmall,
+          t.titleLarge,
+          t.titleMedium,
+          t.titleSmall,
+          t.bodyLarge,
+          t.bodyMedium,
+          t.bodySmall,
+          t.labelLarge,
+          t.labelSmall,
+        ]) {
+          expect(style!.color, p.text);
+        }
+      });
+
+      test('inputs take a Mauve border on focus', () {
+        final border =
+            plyTheme(b).inputDecorationTheme.focusedBorder!
+                as OutlineInputBorder;
+        expect(border.borderSide.color, plyTheme(b).colorScheme.primary);
+      });
+
+      testWidgets('the current puzzle has a Mauve ring', (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: plyTheme(b),
+            home: const ResultSquare(tooltip: 'x', current: true),
+          ),
+        );
+        final box = tester.widget<Container>(
+          find.descendant(
+            of: find.byType(ResultSquare),
+            matching: find.byType(Container),
+          ),
+        );
+        final border = (box.decoration! as BoxDecoration).border! as Border;
+        expect(border.top.color, plyTheme(b).colorScheme.primary);
+        expect(border.top.width, 2);
+      });
     });
-  });
+  }
 
   group('evaluation bar', () {
     Future<void> show(WidgetTester tester, Brightness b, Eval e, Side side) =>
@@ -200,7 +271,10 @@ void main() {
         final edgeOn = style.side!.resolve(on)!,
             edgeOff = style.side!.resolve(off)!;
         expect(edgeOn.width, 1);
-        expect(edgeOn.color.a, greaterThan(edgeOff.color.a));
+        expect(
+          contrastRatio(edgeOn.color, light.panel),
+          greaterThan(contrastRatio(edgeOff.color, light.panel)),
+        );
       },
     );
 

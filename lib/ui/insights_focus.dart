@@ -3,7 +3,6 @@ import 'package:flutter/material.dart' hide Focus;
 import '../analysis/habit_copy.dart';
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
-import '../analysis/review.dart' show MoveClass;
 import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
 import '../training/focus_store.dart';
@@ -58,22 +57,20 @@ class FocusHero extends StatelessWidget {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
-    Widget panel(List<Widget> children, {bool accent = false}) => Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(Space.lg),
-      decoration: p.panelBox(
-        accent: accent ? classColor(MoveClass.mistake) : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
+    // The label is quiet: the habit's own sentence is the headline.
+    Widget panel(
+      List<Widget> children, {
+      String title = 'Current focus',
+      TextButton? action,
+    }) => InsightsSection(
+      title: title,
+      titleStyle: muted,
+      action: action,
+      children: children,
     );
 
     if (ins.reviewedGames < minGamesForInsights) {
       return panel([
-        Text('Current focus', style: muted),
-        const SizedBox(height: Space.xs),
         Text(
           '${ins.reviewedGames} of $minGamesForInsights games reviewed',
           style: tabular(theme.textTheme.titleMedium),
@@ -85,7 +82,7 @@ class FocusHero extends StatelessWidget {
         ),
         const SizedBox(height: Space.sm),
         Text(
-          'Ply names a habit only after $minGamesForInsights reviewed games.',
+          'kiv names a habit only after $minGamesForInsights reviewed games.',
           style: muted,
         ),
       ]);
@@ -104,8 +101,6 @@ class FocusHero extends StatelessWidget {
             (h) => h.evidence(ins.reviewedGames) == Evidence.recurring,
           );
           return panel([
-            Text('Current focus', style: muted),
-            const SizedBox(height: Space.xs),
             Text(
               resolved
                   ? '${focus!.history.last.habit.label} is resolved'
@@ -129,34 +124,26 @@ class FocusHero extends StatelessWidget {
             if (r.kind != RemedyKind.ownDrill) r,
         ];
         final n = s.events.length;
-        return panel([
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  active != null
-                      ? (progress?.state == FocusState.improved
-                            ? 'Current focus · improving'
-                            : 'Current focus')
-                      : resolved
-                      ? '${focus!.history.last.habit.label} is resolved. '
-                            'Suggested next focus'
-                      : 'Suggested focus',
-                  style: muted,
-                ),
-              ),
-              if (active != null)
-                TextButton(
-                  onPressed: focus!.drop,
-                  child: const Text('Switch focus'),
-                )
-              else if (focus != null)
-                TextButton(
-                  onPressed: () => focus!.start(s, ins.reviewedGames),
-                  child: const Text('Set as focus'),
-                ),
-            ],
-          ),
+        final title = active != null
+            ? (progress?.state == FocusState.improved
+                  ? 'Current focus · improving'
+                  : 'Current focus')
+            : resolved
+            ? '${focus!.history.last.habit.label} is resolved. '
+                  'Suggested next focus'
+            : 'Suggested focus';
+        final action = active != null
+            ? TextButton(
+                onPressed: focus!.drop,
+                child: const Text('Switch focus'),
+              )
+            : focus != null
+            ? TextButton(
+                onPressed: () => focus!.start(s, ins.reviewedGames),
+                child: const Text('Set as focus'),
+              )
+            : null;
+        return panel(title: title, action: action, [
           Text(habitHeadline(s), style: theme.textTheme.titleMedium),
           const SizedBox(height: Space.xs),
           Text(habitRateLine(s), style: tabular(muted)),
@@ -174,7 +161,7 @@ class FocusHero extends StatelessWidget {
                 onPressed: n == 0
                     ? null
                     : () => InsightsActions.drill(context, s),
-                child: const Text('Start 5-min Fix Drill'),
+                child: const Text('Start 5-minute drill'),
               ),
               if (n > 0)
                 TextButton(
@@ -188,7 +175,7 @@ class FocusHero extends StatelessWidget {
                 ),
             ],
           ),
-        ], accent: true);
+        ]);
       },
     );
   }
@@ -222,39 +209,44 @@ class RateBars extends StatelessWidget {
         for (final (i, (label, rate, color)) in rows.indexed)
           Padding(
             padding: EdgeInsets.only(top: i == 0 ? 0 : Space.xs),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: scale(labelWidth),
-                  child: Text(label, style: muted),
-                ),
-                Expanded(
-                  child: PlyComparisonBar(
-                    fraction: rate,
-                    marker: reference,
-                    color: color,
+            child: crowded(context)
+                ? _stacked(context, i, muted)
+                : Row(
+                    children: [
+                      SizedBox(
+                        width: scale(labelWidth),
+                        child: Text(label, style: muted),
+                      ),
+                      Expanded(
+                        child: PlyComparisonBar(
+                          fraction: rate,
+                          marker: reference,
+                          color: color,
+                        ),
+                      ),
+                      SizedBox(
+                        width: scale(44),
+                        child: Text(
+                          pct(rate),
+                          textAlign: TextAlign.end,
+                          style: muted,
+                        ),
+                      ),
+                      if (rows.length > 1)
+                        SizedBox(
+                          width: scale(62),
+                          child: i == rows.length - 1
+                              ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: PlyDeltaBadge(
+                                    from: rows.first.$2,
+                                    to: rate,
+                                  ),
+                                )
+                              : null,
+                        ),
+                    ],
                   ),
-                ),
-                SizedBox(
-                  width: scale(44),
-                  child: Text(
-                    pct(rate),
-                    textAlign: TextAlign.end,
-                    style: muted,
-                  ),
-                ),
-                if (rows.length > 1)
-                  SizedBox(
-                    width: scale(62),
-                    child: i == rows.length - 1
-                        ? Align(
-                            alignment: Alignment.centerRight,
-                            child: PlyDeltaBadge(from: rows.first.$2, to: rate),
-                          )
-                        : null,
-                  ),
-              ],
-            ),
           ),
         if (reference != null)
           Padding(
@@ -264,6 +256,26 @@ class RateBars extends StatelessWidget {
               style: muted,
             ),
           ),
+      ],
+    );
+  }
+
+  /// One row with its name and figures above the bar.
+  Widget _stacked(BuildContext context, int i, TextStyle? muted) {
+    final (label, rate, color) = rows[i];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: Space.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('$label ${pct(rate)}', style: muted),
+            if (rows.length > 1 && i == rows.length - 1)
+              PlyDeltaBadge(from: rows.first.$2, to: rate),
+          ],
+        ),
+        PlyComparisonBar(fraction: rate, marker: reference, color: color),
       ],
     );
   }

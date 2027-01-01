@@ -11,45 +11,159 @@ import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../storage/piece_set_import.dart' show PieceSet;
+import '../../storage/settings.dart' show PieceStyle;
 import '../../theme/ply_theme.dart';
 import 'board_shape.dart';
 
-String pieceAsset(Piece p) =>
-    'assets/pieces/cburnett/${p.color == Side.white ? 'w' : 'b'}${p.role.uppercaseLetter}.svg';
+/// Such as wK for the white king.
+String _codeOf(Piece p) =>
+    '${p.color == Side.white ? 'w' : 'b'}${p.role.uppercaseLetter}';
 
-/// Loads all twelve piece SVGs into flutter_svg's cache so the first board
-/// frame doesn't flicker.
+String pieceAsset(Piece p, [PieceStyle style = PieceStyle.cburnett]) =>
+    'assets/pieces/${style.name}/${_codeOf(p)}.svg';
+
+/// Loads every built-in piece into flutter_svg's cache, so that neither the
+/// first board frame nor a change of pieces flickers.
 Future<void> precachePieces() async {
-  for (final side in Side.values) {
-    for (final role in Role.values) {
-      final loader = SvgAssetLoader(pieceAsset(Piece(color: side, role: role)));
-      await svg.cache.putIfAbsent(
-        loader.cacheKey(null),
-        () => loader.loadBytes(null),
-      );
+  for (final style in PieceStyle.values) {
+    for (final side in Side.values) {
+      for (final role in Role.values) {
+        final loader = SvgAssetLoader(
+          pieceAsset(Piece(color: side, role: role), style),
+        );
+        try {
+          await svg.cache.putIfAbsent(
+            loader.cacheKey(null),
+            () => loader.loadBytes(null),
+          );
+        } catch (_) {
+          // PieceImage draws another one in its place.
+        }
+      }
     }
   }
 }
 
+/// The pieces in use, read by [PieceImage]: the player's own [set], or
+/// without one the built-in [style].
+class PieceTheme extends ThemeExtension<PieceTheme> {
+  const PieceTheme(this.set, [this.style = PieceStyle.cburnett]);
+  final PieceSet? set;
+  final PieceStyle style;
+
+  @override
+  PieceTheme copyWith({PieceSet? set, PieceStyle? style}) =>
+      PieceTheme(set ?? this.set, style ?? this.style);
+
+  @override
+  PieceTheme lerp(PieceTheme? other, double t) =>
+      other == null || t < 0.5 ? this : other;
+}
+
+/// [theme] with these board colours and pieces.
+ThemeData withBoardLook(
+  ThemeData theme,
+  BoardTheme board,
+  PieceSet? pieces, [
+  PieceStyle style = PieceStyle.cburnett,
+]) => theme.copyWith(
+  extensions: [
+    for (final e in theme.extensions.values)
+      if (e is! BoardTheme && e is! PieceTheme) e,
+    board,
+    PieceTheme(pieces, style),
+  ],
+);
+
+/// One piece as the [PieceTheme] draws it. What can't be loaded is drawn with
+/// the Cburnett piece.
 class PieceImage extends StatelessWidget {
   const PieceImage(this.piece, {super.key, this.size});
   final Piece piece;
   final double? size;
 
   @override
-  Widget build(BuildContext context) => SvgPicture.asset(
-    pieceAsset(piece),
-    width: size,
-    height: size,
-    semanticsLabel: '${piece.color.name} ${piece.role.name}',
-  );
+  Widget build(BuildContext context) {
+    final label = '${piece.color.name} ${piece.role.name}';
+    Widget builtIn([PieceStyle style = PieceStyle.cburnett]) =>
+        SvgPicture.asset(
+          pieceAsset(piece, style),
+          width: size,
+          height: size,
+          semanticsLabel: label,
+          errorBuilder: style == PieceStyle.cburnett
+              ? null
+              : (_, _, _) => builtIn(),
+        );
+    final theme = Theme.of(context).extension<PieceTheme>();
+    if (theme == null) return builtIn();
+    if (theme.set == null) return builtIn(theme.style);
+    final art = theme.set!.art[_codeOf(piece)];
+    if (art == null) return builtIn();
+    if (art.isSvg) {
+      return SvgPicture.memory(
+        art.bytes,
+        width: size,
+        height: size,
+        semanticsLabel: label,
+        errorBuilder: (_, _, _) => builtIn(),
+      );
+    }
+    return Image(
+      // Unpacked no larger than a square on a big screen.
+      image: ResizeImage(
+        MemoryImage(art.bytes),
+        width: 512,
+        height: 512,
+        policy: ResizeImagePolicy.fit,
+      ),
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      semanticLabel: label,
+      errorBuilder: (_, _, _) => builtIn(),
+    );
+  }
+}
+
+/// A small captured piece beside a player's name. The Cburnett ones are flat
+/// silhouettes, so both colours show without a box behind them; other sets
+/// are told apart by their colours and keep them.
+class CapturedPiece extends StatelessWidget {
+  const CapturedPiece(this.piece, {super.key, required this.tint});
+  final Piece piece;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).extension<PieceTheme>();
+    final image = PieceImage(piece, size: 15);
+    return theme == null ||
+            theme.set == null && theme.style == PieceStyle.cburnett
+        ? ColorFiltered(
+            colorFilter: ColorFilter.mode(tint, BlendMode.srcIn),
+            child: image,
+          )
+        : image;
+  }
 }
 
 class BoardArrow {
-  const BoardArrow(this.from, this.to, [this.color = BoardColors.arrow]);
+  const BoardArrow(
+    this.from,
+    this.to, [
+    this.color = BoardColors.arrow,
+    this.dashed = false,
+  ]);
   final Square from;
   final Square to;
   final Color color;
+
+  /// A thin broken line, for a move that is only a reminder.
+  final bool dashed;
 }
 
 /// An interactive chessboard. Tap a piece then a destination, or drag it.
@@ -70,6 +184,7 @@ class ChessBoard extends StatefulWidget {
     this.shapes = const [],
     this.onShape,
     this.onClearShapes,
+    this.selected,
   });
 
   final Position position;
@@ -102,6 +217,9 @@ class ChessBoard extends StatefulWidget {
   final List<BoardShape> shapes;
   final void Function(BoardShape shape)? onShape;
   final VoidCallback? onClearShapes;
+
+  /// Shown as selected while the player has selected nothing.
+  final Square? selected;
 
   @override
   State<ChessBoard> createState() => _ChessBoardState();
@@ -321,7 +439,7 @@ class _ChessBoardState extends State<ChessBoard>
           final pos = widget.position;
           final king = pos.isCheck ? pos.board.kingOf(pos.turn) : null;
           final colors = Theme.of(context).extension<BoardTheme>();
-          final shown = _selected ?? _dragFrom;
+          final shown = _selected ?? _dragFrom ?? widget.selected;
           final children = <Widget>[
             CustomPaint(
               size: Size.square(size),
@@ -330,9 +448,14 @@ class _ChessBoardState extends State<ChessBoard>
                 light: colors?.light ?? BoardColors.light,
                 dark: colors?.dark ?? BoardColors.dark,
                 lastMove: widget.lastMove,
-                lastMoveColor: widget.lastMoveColor ?? BoardColors.lastMove,
+                lastMoveColor:
+                    widget.lastMoveColor ??
+                    colors?.lastMove ??
+                    BoardColors.lastMove,
                 marks: widget.marks,
                 selected: shown,
+                selectedColor: colors?.selected ?? BoardColors.selected,
+                checkColor: colors?.check ?? BoardColors.check,
                 dests: shown == null ? const {} : (_dests[shown] ?? const {}),
                 occupied: (s) => pos.board.pieceAt(s) != null,
                 ownPiece: _ownPiece,
@@ -385,13 +508,14 @@ class _ChessBoardState extends State<ChessBoard>
           }
           final lines = [
             for (final a in widget.arrows)
-              (_origin(a.from, sq), _origin(a.to, sq), a.color),
+              (_origin(a.from, sq), _origin(a.to, sq), a.color, a.dashed),
             for (final s in drawn)
               if (!s.circle)
                 (
                   _origin(s.from, sq),
                   _origin(s.to, sq),
                   s.color.withValues(alpha: 0.85),
+                  false,
                 ),
           ];
           if (lines.isNotEmpty) {
@@ -474,7 +598,7 @@ class _ChessBoardState extends State<ChessBoard>
                   _dragPos = null;
                 }),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(controlRadius),
                   child: Stack(clipBehavior: Clip.none, children: children),
                 ),
               ),
@@ -497,7 +621,7 @@ class _ChessBoardState extends State<ChessBoard>
 /// top-left corner falls on a whole physical pixel.
 /// shortcut: the shift is computed when painting; a board inside a scrolled
 /// layer that moves without repainting could be off by a fraction of a pixel
-/// until its next repaint. Fine for Ply's fixed board placements.
+/// until its next repaint. Fine for kiv's fixed board placements.
 class _PixelSnap extends SingleChildRenderObjectWidget {
   const _PixelSnap({required this.dpr, super.child});
   final double dpr;
@@ -554,6 +678,8 @@ class _SquaresPainter extends CustomPainter {
     required this.lastMoveColor,
     required this.marks,
     required this.selected,
+    required this.selectedColor,
+    required this.checkColor,
     required this.dests,
     required this.occupied,
     required this.ownPiece,
@@ -569,6 +695,8 @@ class _SquaresPainter extends CustomPainter {
   final Color lastMoveColor;
   final List<(Square, Color)> marks;
   final Square? selected;
+  final Color selectedColor;
+  final Color checkColor;
   final Set<Square> dests;
   final bool Function(Square) occupied;
   final bool Function(Square) ownPiece;
@@ -607,7 +735,7 @@ class _SquaresPainter extends CustomPainter {
       );
     }
     if (selected != null) {
-      canvas.drawRect(rect(selected!), Paint()..color = BoardColors.selected);
+      canvas.drawRect(rect(selected!), Paint()..color = selectedColor);
     }
     final k = check;
     if (k != null) {
@@ -617,9 +745,9 @@ class _SquaresPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              BoardColors.check,
-              BoardColors.check.withValues(alpha: 0.6),
-              BoardColors.check.withValues(alpha: 0),
+              checkColor,
+              checkColor.withValues(alpha: checkColor.a * 0.6),
+              checkColor.withValues(alpha: 0),
             ],
             stops: const [0, 0.35, 0.9],
           ).createShader(r),
@@ -733,13 +861,13 @@ class _CirclePainter extends CustomPainter {
 
 class _ArrowPainter extends CustomPainter {
   _ArrowPainter(this.arrows, this.sq);
-  final List<(Offset, Offset, Color)> arrows;
+  final List<(Offset, Offset, Color, bool dashed)> arrows;
   final double sq;
 
   @override
   void paint(Canvas canvas, Size size) {
     final half = Offset(sq / 2, sq / 2);
-    for (final (a, b, color) in arrows) {
+    for (final (a, b, color, dashed) in arrows) {
       final from = a + half, to = b + half;
       final dir = to - from;
       final len = dir.distance;
@@ -749,9 +877,17 @@ class _ArrowPainter extends CustomPainter {
       final end = to - u * head;
       final paint = Paint()
         ..color = color
-        ..strokeWidth = sq * 0.16
+        ..strokeWidth = sq * (dashed ? 0.1 : 0.16)
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(from + u * sq * 0.2, end, paint);
+      if (dashed) {
+        final stop = len - head;
+        for (var at = sq * 0.2; at < stop; at += sq * 0.32) {
+          final to = math.min(at + sq * 0.14, stop);
+          canvas.drawLine(from + u * at, from + u * to, paint);
+        }
+      } else {
+        canvas.drawLine(from + u * sq * 0.2, end, paint);
+      }
       final n = Offset(-u.dy, u.dx);
       canvas.drawPath(
         Path()

@@ -1,4 +1,4 @@
-// Builds Ply's starter puzzle pack from the official Lichess puzzle CSV
+// Builds kiv's starter puzzle pack from the official Lichess puzzle CSV
 // (CC0). Usage:
 //   node tool/build_puzzle_pack.js <lichess_db_puzzle.csv.zst> <out.csv>
 //   node tool/build_puzzle_pack.js <lichess_db_puzzle.csv.zst> <out.csv> --extend <starter_pack.csv> [--per-theme 1000]

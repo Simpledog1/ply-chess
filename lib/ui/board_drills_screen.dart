@@ -3,13 +3,13 @@ import 'dart:math';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../analysis/review.dart';
 import '../audio/sounds.dart';
 import '../training/coordinates.dart';
 import 'board/chess_board.dart';
 import 'services.dart';
+import 'shortcuts.dart';
 import '../theme/ply_theme.dart';
 
 /// Learning the board: a labelled board to study, and timed drills for square
@@ -141,14 +141,14 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
     }
   }
 
-  KeyEventResult _key(FocusNode _, KeyEvent e) {
-    final c = e.character?.toLowerCase();
-    if (e is! KeyDownEvent || c == null || _drill != Drill.name) {
-      return KeyEventResult.ignored;
-    }
-    _type(c);
-    return KeyEventResult.handled;
-  }
+  /// The answer can be typed while a round asks for a square's name; else
+  /// Enter or Space starts one.
+  Map<KeyCombo, VoidCallback?> _keys() => _running && _drill == Drill.name
+      ? {
+          for (final c in 'abcdefgh12345678'.split(''))
+            KeyCombo.char(c): () => _type(c),
+        }
+      : onwardKeys(_drill == null || _running ? null : _start);
 
   @override
   Widget build(BuildContext context) {
@@ -157,9 +157,8 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     return Scaffold(
       body: SafeArea(
-        child: Focus(
-          autofocus: true,
-          onKeyEvent: _key,
+        child: Hotkeys(
+          bindings: _keys,
           child: LayoutBuilder(
             builder: (context, c) {
               final wide = c.maxWidth >= 760;
@@ -279,7 +278,7 @@ class _BoardDrillsScreenState extends State<BoardDrillsScreen> {
               _message!,
               style: theme.textTheme.titleSmall?.copyWith(
                 color: _good
-                    ? classColor(MoveClass.best)
+                    ? classColor(context, MoveClass.best)
                     : theme.colorScheme.error,
               ),
             ),
@@ -383,7 +382,12 @@ class _Edges extends StatelessWidget {
         ?.copyWith(color: p.muted);
     final white = orientation == Side.white;
     Widget label(String text) => Expanded(
-      child: Center(child: Text(text, style: style)),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text, style: style),
+        ),
+      ),
     );
     return Row(
       children: [
@@ -439,7 +443,7 @@ class _Grid extends StatelessWidget {
     final dark = colors?.dark ?? BoardColors.dark;
     final white = orientation == Side.white;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(controlRadius),
       child: Column(
         children: [
           for (var row = 0; row < 8; row++)
@@ -478,8 +482,10 @@ class _Grid extends StatelessWidget {
                   child: Text(
                     s.name,
                     style: TextStyle(
-                      color: isLightSquare(s) ? dark : light,
-                      fontWeight: FontWeight.w700,
+                      color: contrastRatio(darkInk, base) >= 4.5
+                          ? darkInk
+                          : Colors.white,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 )

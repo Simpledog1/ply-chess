@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../audio/sounds.dart';
@@ -21,22 +23,32 @@ class SoundSettings extends StatelessWidget {
         Widget slider(String label, double value, void Function(double) set) =>
             ListTile(
               title: Text(label),
-              subtitle: Slider(
-                value: value,
-                divisions: 20,
-                label: '${(value * 100).round()}%',
-                onChanged: on ? set : null,
-                // Let the player hear the new level.
-                onChangeEnd: on
-                    ? (_) => s.sound?.preview(st.soundTheme, Sfx.move)
-                    : null,
-              ),
-              trailing: SizedBox(
-                width: 44,
-                child: Text(
-                  '${(value * 100).round()}%',
-                  textAlign: TextAlign.end,
-                ),
+              subtitle: Row(
+                children: [
+                  Expanded(
+                    child: Slider(
+                      padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                      value: value,
+                      divisions: 20,
+                      label: '${(value * 100).round()}%',
+                      onChanged: on ? set : null,
+                      // Let the player hear the new level.
+                      onChangeEnd: on
+                          ? (_) => s.sound?.preview(st.soundTheme, Sfx.move)
+                          : null,
+                    ),
+                  ),
+                  SizedBox(
+                    width: math.max(
+                      56,
+                      MediaQuery.textScalerOf(context).scale(36),
+                    ),
+                    child: Text(
+                      '${(value * 100).round()}%',
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
               ),
             );
         return Column(
@@ -74,9 +86,9 @@ class SoundSettings extends StatelessWidget {
                   for (final t in SoundTheme.values)
                     Container(
                       width: 264,
-                      decoration: p.cardBox(
-                        accent: st.soundTheme == t
-                            ? theme.colorScheme.primary
+                      decoration: p.cardBox().copyWith(
+                        border: st.soundTheme == t
+                            ? Border.all(color: theme.colorScheme.primary)
                             : null,
                       ),
                       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
@@ -134,6 +146,42 @@ class SoundSettings extends StatelessWidget {
                                       : null,
                                   child: Text(label),
                                 ),
+                              MenuAnchor(
+                                menuChildren: [
+                                  for (final (label, sfx) in const [
+                                    ('Castling', Sfx.castle),
+                                    ('Promotion', Sfx.promote),
+                                    ('Checkmate', Sfx.mate),
+                                    ('Draw', Sfx.draw),
+                                    ('Right move', Sfx.correct),
+                                    ('Wrong move', Sfx.wrong),
+                                    ('Hint', Sfx.hint),
+                                    ('Cycle complete', Sfx.cycle),
+                                  ])
+                                    MenuItemButton(
+                                      // Stays open, to compare several.
+                                      closeOnActivate: false,
+                                      onPressed: on
+                                          ? () => s.sound?.preview(t, sfx)
+                                          : null,
+                                      child: Text(label),
+                                    ),
+                                ],
+                                builder: (context, menu, _) => TextButton(
+                                  key: Key('more-sounds-${t.name}'),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Space.sm,
+                                    ),
+                                  ),
+                                  onPressed: on
+                                      ? () => menu.isOpen
+                                            ? menu.close()
+                                            : menu.open()
+                                      : null,
+                                  child: const Text('More'),
+                                ),
+                              ),
                             ],
                           ),
                         ],

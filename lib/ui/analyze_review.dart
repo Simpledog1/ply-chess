@@ -22,11 +22,11 @@ class _GameTitle extends StatelessWidget {
         ? 'Analysis board'
         : 'Game';
     final result = a.game.result;
-    final date = name('Date')?.replaceAll('.??', '');
+    final date = pgnDate(name('Date') ?? '');
     final sub = [
       if (result != '*') result,
       ?a.openingName,
-      if (date != null && !date.startsWith('?')) date,
+      if (date.isNotEmpty) date,
     ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,14 +34,14 @@ class _GameTitle extends StatelessWidget {
       children: [
         Text(
           title,
-          maxLines: 1,
+          maxLines: crowded(context) ? 2 : 1,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleMedium,
         ),
         if (sub.isNotEmpty)
           Text(
             sub,
-            maxLines: 1,
+            maxLines: crowded(context) ? 2 : 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(color: p.muted),
           ),
@@ -121,7 +121,19 @@ class _MoveFeedback extends StatelessWidget {
     final whatIf = a.onWhatIf;
     final m = a.settings.hideClassifications ? null : a.lastMoveReview;
 
-    final header = Row(
+    final scores = m == null
+        ? null
+        : Tooltip(
+            message:
+                '${evalWords(m.before)} › ${evalWords(m.after)}\n'
+                '+ favours White, − favours Black (in pawns)',
+            child: Text(
+              '${m.before.label} › ${m.after.label}',
+              style: theme.textTheme.labelMedium,
+            ),
+          );
+    final below = crowded(context);
+    final move = Row(
       children: [
         if (m != null) ...[
           ClassBadge(m.cls, size: 18),
@@ -158,18 +170,15 @@ class _MoveFeedback extends StatelessWidget {
             ],
           ),
         ),
-        if (m != null)
-          Tooltip(
-            message:
-                '${evalWords(m.before)} › ${evalWords(m.after)}\n'
-                '+ favours White, − favours Black (in pawns)',
-            child: Text(
-              '${m.before.label} › ${m.after.label}',
-              style: theme.textTheme.labelMedium,
-            ),
-          ),
+        if (!below) ?scores,
       ],
     );
+    final header = below
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [move, ?scores],
+          )
+        : move;
 
     if (m == null) {
       final best = a.analysisAt(a.ply - 1);
@@ -375,14 +384,14 @@ class _WhatIfMove extends StatelessWidget {
         message: m == null ? 'Not rated yet' : m.cls.label,
         child: InkWell(
           key: current ? currentKey : null,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(panelRadius),
           onTap: () => a.goTo(index + 1),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
             decoration: current
                 ? BoxDecoration(
                     color: theme.colorScheme.primary.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(panelRadius),
                   )
                 : null,
             child: MoveText(
@@ -693,7 +702,7 @@ class _MomentRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Material(
-        color: selected ? p.raised : Colors.transparent,
+        color: selected ? p.card : Colors.transparent,
         borderRadius: BorderRadius.circular(controlRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(controlRadius),

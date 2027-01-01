@@ -5,6 +5,11 @@ import 'package:flutter/services.dart';
 import '../chess/chess_game.dart';
 import 'review.dart';
 
+/// Points of winning chances a move out of the book must lose to be called an
+/// opening mistake (about 1.3 pawns in an equal position). Anything less is a
+/// matter of taste.
+const openingMistakeLoss = 12.0;
+
 /// Named openings from the Lichess chess-openings list (CC0).
 class OpeningBook implements OpeningLookup {
   OpeningBook._(this._positions, this._names);

@@ -172,7 +172,7 @@ class _ProfileCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: p.background,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(panelRadius),
                           ),
                           child: Text.rich(
                             TextSpan(

@@ -12,17 +12,24 @@ import 'package:ply/main.dart';
 import 'package:ply/online/games_browser.dart';
 import 'package:ply/storage/game_store.dart';
 import 'package:ply/storage/settings.dart';
+import 'package:ply/theme/ply_theme.dart';
+import 'package:ply/theme/ply_data_viz.dart';
 import 'package:ply/training/blunder_store.dart';
 import 'package:ply/training/focus_store.dart';
+import 'package:ply/training/habit_deck.dart';
 import 'package:ply/training/puzzle_catalogue.dart';
+import 'package:ply/training/remediation.dart';
 import 'package:ply/training/today.dart';
 import 'package:ply/training/training_controller.dart';
 import 'package:ply/training/training_store.dart';
 import 'package:ply/ui/analysis_controller.dart';
 import 'package:ply/ui/board/chess_board.dart' show precachePieces;
+import 'package:ply/ui/dates.dart' show shortDate;
 import 'package:ply/ui/habit_drill_screen.dart';
+import 'package:ply/ui/insights_parts.dart';
 import 'package:ply/ui/nav_rail.dart' show navMore, navSections;
 import 'package:ply/ui/services.dart';
+import 'package:ply/ui/today_screen.dart' show deckLine;
 
 import 'blunder_test.dart' show saveMistakes;
 import 'bulk_spy.dart';
@@ -59,6 +66,18 @@ Future<void> rest(WidgetTester tester) async {
     HabitId.outOfBook: [Obs(6, true, hit, key: key)],
   },
 );
+
+/// The habit positions of [games] ([reflexGame]).
+List<HabitPosition> spots(List<SavedGame> games) => [
+  for (final g in games)
+    ?habitPositionAt(
+      g.game,
+      g.review!,
+      1,
+      gameId: g.id,
+      habit: HabitId.reflexiveTrade,
+    ),
+];
 
 void main() {
   setUpAll(loadRealFonts);
@@ -122,6 +141,29 @@ void main() {
     expect(recentHabit(games, HabitId.outOfBook, 'Black|x').exposed, 0);
   });
 
+  test('the habit line says when the next one comes back', () async {
+    final now = DateTime(2026, 12, 31, 9);
+    final [a, b, ...] = spots([reflexGame(0), reflexGame(1)]);
+    HabitDeck at(DateTime t, BlunderStore s) => HabitDeck.of([a, b], s, now: t);
+    expect(
+      deckLine(HabitDeck.of(const [], null), now),
+      'No positions to drill in your reviewed games yet.',
+    );
+    final store = BlunderStore(dir, clock: () => now);
+    expect(deckLine(at(now, store), now), '2 new');
+    await store.addHabit(a, clean: true);
+    await store.addHabit(b);
+    await store.record(b.blunderId, firstTry: true); // back in one day
+    expect(deckLine(at(now, store), now), 'All caught up · next one tomorrow');
+    final early = DateTime(2027, 1, 1, 8);
+    expect(
+      deckLine(at(early, store), early),
+      'All caught up · next one later today',
+    );
+    final then = DateTime(2027, 1, 1, 10);
+    expect(deckLine(at(then, store), then), '1 due again · 1 resting');
+  });
+
   group('the screen', () {
     final shotKey = GlobalKey();
 
@@ -129,18 +171,29 @@ void main() {
       WidgetTester tester, {
       List<SavedGame> games = const [],
       int mistakes = 0,
+      int solved = 0,
+      int dueInDays = 0,
+      bool calm = false,
       bool collection = false,
+      Future<void> Function(BlunderStore, List<HabitPosition>)? practised,
       Size size = const Size(1400, 1000),
       ThemeMode theme = ThemeMode.dark,
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      if (calm) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
       final store = GameStore(dir);
       final settings = Settings(dir)..themeMode = theme;
       final engine = noEngine();
       if (mistakes > 0) {
-        saveMistakes(dir, DateTime.now(), [
+        saveMistakes(dir, DateTime.now().add(Duration(days: dueInDays)), [
           for (var i = 0; i < mistakes; i++) (20, i),
         ]);
       }
@@ -154,6 +207,10 @@ void main() {
           store: TrainingStore(dir),
           blunders: BlunderStore(dir),
         );
+        for (final b in training.blunders!.today.take(solved)) {
+          await training.blunders!.record(b.puzzle.id, firstTry: true);
+        }
+        await practised?.call(training.blunders!, spots(games));
         focus = FocusStore(dir);
         await store.addAll(games);
         if (collection) {
@@ -221,18 +278,42 @@ void main() {
       expect(find.text('Latest game'), findsOneWidget);
     });
 
-    testWidgets('two columns when wide, one when narrow', (tester) async {
-      await open(tester, games: tenGames, collection: true);
-      Offset at(String title) => tester.getTopLeft(find.text(title));
+    testWidgets('one column, as wide as Insights', (tester) async {
+      final app = await open(tester, games: tenGames, collection: true);
       const focus = 'Suggested habit to work on', queue = 'Today\'s training';
-      expect(at(queue).dy, closeTo(at('Latest game').dy, 4));
-      expect(at(queue).dx, greaterThan(at('Latest game').dx + 300));
-      expect(at(focus).dx, at('Latest game').dx);
-      tester.view.physicalSize = const Size(800, 1000);
-      await rest(tester);
-      expect(at(queue).dx, at('Latest game').dx);
-      expect(at(queue).dy, greaterThan(at(focus).dy));
-      expect(tester.takeException(), isNull);
+      Rect card(String title) => tester.getRect(
+        find.ancestor(
+          of: find.text(title),
+          matching: find.byType(InsightsSection),
+        ),
+      );
+      // The rail takes 72 of a wide window; the page is centred in the rest.
+      for (final (width, left, cardWidth) in [
+        (3440.0, 1222.0, 1068.0),
+        (1536.0, 270.0, 1068.0),
+        (1000.0, 88.0, 896.0), // fills the width
+        (800.0, 16.0, 768.0),
+      ]) {
+        tester.view.physicalSize = Size(width, 1000);
+        await rest(tester);
+        final cards = [card('Latest game'), card(focus), card(queue)];
+        for (final c in cards) {
+          expect(c.left, left, reason: '$width');
+          expect(c.width, cardWidth, reason: '$width');
+        }
+        expect(cards[1].top - cards[0].bottom, Space.md);
+        expect(cards[2].top - cards[1].bottom, Space.md);
+        app.s.go(insightsTab);
+        await rest(tester);
+        final sections = find.byType(InsightsSection);
+        final widest = [
+          for (var i = 0; i < sections.evaluate().length; i++)
+            tester.getRect(sections.at(i)),
+        ].reduce((a, b) => a.width >= b.width ? a : b);
+        expect((widest.left, widest.width), (left, cardWidth));
+        app.s.go(todayTab);
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('a game not analysed yet is analysed when opened', (
@@ -311,9 +392,133 @@ void main() {
       expect(find.textContaining('Position 1 of 5'), findsOneWidget);
     });
 
+    final drillButton = find.textContaining(RegExp(r'^Do \d+ habit drill'));
+
+    testWidgets('the habit card counts what is left and follows drills', (
+      tester,
+    ) async {
+      final app = await open(
+        tester,
+        games: tenGames,
+        practised: (b, l) async {
+          await b.addHabit(l[0]);
+          await b.addHabit(l[1], clean: true);
+          b.retire(l[2]);
+        },
+      );
+      expect(find.text('1 to retry · 7 new · 1 resting · 1 known'), findsOne);
+      expect(find.text('Do 5 habit drills'), findsOne);
+      // Results show at once, without leaving the screen.
+      final b = app.s.training.blunders!;
+      await tester.runAsync(() async {
+        for (final p in spots(tenGames).skip(3).take(6)) {
+          await b.addHabit(p, clean: true);
+        }
+      });
+      await tester.pump();
+      expect(find.text('1 to retry · 1 new · 7 resting · 1 known'), findsOne);
+      expect(find.text('Do 2 habit drills'), findsOne);
+      // Only games count for the habit itself.
+      expect(find.textContaining('10 of 10 times'), findsOne);
+    });
+
+    testWidgets('caught up: says when, and still lets you practise', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        games: tenGames,
+        practised: (b, l) async {
+          for (final p in l) {
+            await b.addHabit(p, clean: true);
+          }
+        },
+      );
+      final back = DateTime.now().add(const Duration(days: 7));
+      expect(
+        find.text('All caught up · next one ${shortDate(back)}'),
+        findsOne,
+      );
+      expect(drillButton, findsNothing);
+      await tester.tap(find.text('Practise anyway'));
+      await rest(tester);
+      expect(find.textContaining('Position 1 of 5'), findsOne);
+    });
+
+    testWidgets('all known: waits for new games', (tester) async {
+      await open(
+        tester,
+        games: tenGames,
+        practised: (b, l) async => l.forEach(b.retire),
+      );
+      expect(find.text('All caught up until your next games'), findsOne);
+      expect(drillButton, findsNothing);
+      expect(find.text('Practise anyway'), findsNothing);
+    });
+
+    testWidgets('I know this in a drill moves on and can be undone', (
+      tester,
+    ) async {
+      final app = await open(tester, games: tenGames);
+      final b = app.s.training.blunders!;
+      await tester.tap(find.text('Do 5 habit drills'));
+      await rest(tester);
+      await tester.tap(find.text('I know this'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('Position 2 of 5'), findsOne);
+      final first = spots(tenGames).last; // the newest game
+      expect(b.byId(first.blunderId)!.retired, isTrue);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+      expect(b.byId(first.blunderId), isNull);
+    });
+
+    testWidgets('the blunder bar follows a drill of a shared position', (
+      tester,
+    ) async {
+      final app = await open(
+        tester,
+        games: tenGames,
+        practised: (b, l) async {
+          for (final p in l) {
+            b.addMistake(p); // ten blunders, all due
+          }
+        },
+      );
+      final b = app.s.training.blunders!;
+      Finder line(String text) => find.descendant(
+        of: find
+            .ancestor(
+              of: find.text('Your blunders'),
+              matching: find.byType(Row),
+            )
+            .first,
+        matching: find.text(text),
+      );
+      expect(line('0 of 10 solved today'), findsOne);
+      final l = spots(tenGames);
+      await tester.runAsync(() => b.addHabit(l[0], clean: true));
+      await tester.pump();
+      expect(line('1 of 10 solved today'), findsOne);
+      // Known, not solved: the queue is one shorter.
+      b.retire(l[1]);
+      await tester.pump();
+      expect(line('1 of 9 solved today'), findsOne);
+      for (final p in l.skip(2)) {
+        b.retire(p);
+      }
+      await tester.pump();
+      expect(line('Done for today: 1 solved.'), findsOne);
+      b.retire(l[0]);
+      await tester.pump();
+      expect(line('Done for today: 1 solved.'), findsOne);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('caps the blunders and starts them', (tester) async {
       final app = await open(tester, games: tenGames, mistakes: 200);
-      expect(find.text('12 positions from your games'), findsOneWidget);
+      expect(find.text('0 of 12 solved today'), findsOneWidget);
       expect(find.textContaining('Opening:'), findsNothing);
       await tester.tap(find.text('Start'));
       await tester.pump();
@@ -321,7 +526,118 @@ void main() {
       expect(app.s.training.page.value, TrainingPage.blunders);
       expect(app.s.training.session!.kind, SessionKind.blunder);
       expect(app.s.training.session!.total, 12);
-      app.s.training.closeSession();
+      // "I know this" goes on to the next one.
+      final t = app.s.training, first = t.session!.puzzle.id;
+      await tester.runAsync(
+        () => t.catalogue.load(starterCsv: '', genreCsv: ''),
+      );
+      final know = find.text('I know this');
+      await settle(tester, () => know.evaluate().isNotEmpty);
+      await tester.tap(know);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(t.blunders!.byId(first)!.retired, isTrue);
+      expect(t.session!.puzzle.id, isNot(first));
+      t.closeSession();
+    });
+
+    /// The checklist line called [title].
+    Finder task(String title) =>
+        find.ancestor(of: find.text(title), matching: find.byType(Row)).first;
+    Finder inTask(String title, Finder f) =>
+        find.descendant(of: task(title), matching: f);
+    PlyComparisonBar barOf(WidgetTester tester, String title) =>
+        tester.widget(inTask(title, find.byType(PlyComparisonBar)));
+
+    for (final (name, mistakes, solved, detail, fraction, action) in [
+      ('not started', 40, 0, '0 of 12 solved today', 0.0, 'Start'),
+      ('half done', 40, 6, '6 of 12 solved today', 0.5, 'Continue'),
+      ('a short queue', 4, 1, '1 of 4 solved today', 0.25, 'Continue'),
+      ('done', 40, 12, 'Done for today: 12 solved.', 1.0, null),
+    ]) {
+      testWidgets('blunder progress: $name', (tester) async {
+        await open(tester, games: tenGames, mistakes: mistakes, solved: solved);
+        const title = 'Your blunders';
+        expect(inTask(title, find.text(detail)), findsOneWidget);
+        expect(barOf(tester, title).fraction, fraction);
+        expect(
+          inTask(
+            title,
+            find.byIcon(
+              action == null
+                  ? Icons.check_circle
+                  : Icons.radio_button_unchecked,
+            ),
+          ),
+          findsOneWidget,
+        );
+        final button = inTask(title, find.byType(OutlinedButton));
+        if (action == null) {
+          expect(button, findsNothing);
+        } else {
+          expect(
+            find.descendant(of: button, matching: find.text(action)),
+            findsOneWidget,
+          );
+        }
+      });
+    }
+
+    testWidgets('no bar when no blunder was due today', (tester) async {
+      await open(tester, games: tenGames, mistakes: 5, dueInDays: 2);
+      const title = 'Your blunders';
+      expect(inTask(title, find.text('Nothing due today.')), findsOneWidget);
+      expect(inTask(title, find.byType(PlyComparisonBar)), findsNothing);
+      expect(inTask(title, find.byIcon(Icons.check_circle)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final solved in [0, 6, 12]) {
+      testWidgets('the training bars line up with $solved solved', (t) async {
+        for (final size in [const Size(1400, 1000), const Size(360, 1600)]) {
+          await open(
+            t,
+            games: tenGames,
+            mistakes: 40,
+            solved: solved,
+            collection: true,
+            size: size,
+          );
+          final [a, b] = [
+            for (final title in ['Your blunders', 'Woodpecker cycle 1'])
+              t.getRect(inTask(title, find.byType(PlyComparisonBar))),
+          ];
+          expect((a.left, a.width, a.height), (b.left, b.width, b.height));
+          expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox());
+        }
+      });
+    }
+
+    testWidgets('both training bars look the same, also without motion', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        games: tenGames,
+        mistakes: 40,
+        solved: 6,
+        collection: true,
+        calm: true,
+      );
+      const titles = ['Your blunders', 'Woodpecker cycle 1'];
+      final [mine, woodpecker] = [for (final t in titles) barOf(tester, t)];
+      expect(mine.color, woodpecker.color);
+      Rect rect(String t) =>
+          tester.getRect(inTask(t, find.byType(PlyComparisonBar)));
+      expect(rect(titles[0]).height, rect(titles[1]).height);
+      expect(rect(titles[0]).left, rect(titles[1]).left);
+      double gap(String t, String detail) =>
+          rect(t).top - tester.getBottomLeft(inTask(t, find.text(detail))).dy;
+      expect(
+        gap(titles[0], '6 of 12 solved today'),
+        gap(titles[1], '0 of 50 puzzles · 15 for today'),
+      );
+      expect(chartMotion(tester.element(task(titles[0]))), Duration.zero);
     });
 
     testWidgets('continues the Woodpecker cycle where it stopped', (
@@ -439,7 +755,7 @@ void main() {
         await rest(tester);
         await shot('new');
         await tester.pumpWidget(const SizedBox());
-        final app = await open(
+        var app = await open(
           tester,
           theme: theme,
           games: tenGames,
@@ -448,6 +764,70 @@ void main() {
         );
         await rest(tester);
         await shot('suggested');
+        for (final solved in [6, 12]) {
+          await tester.pumpWidget(const SizedBox());
+          await open(
+            tester,
+            theme: theme,
+            games: tenGames,
+            mistakes: 200,
+            solved: solved,
+            collection: true,
+          );
+          await rest(tester);
+          await shot('blunders_$solved');
+        }
+        for (final (name, use)
+            in <(String, void Function(BlunderStore, List<HabitPosition>))>[
+              (
+                'mixed',
+                (b, l) {
+                  b.addHabit(l[0]);
+                  b.addHabit(l[1]);
+                  for (final p in l.skip(2).take(3)) {
+                    b.addHabit(p, clean: true);
+                  }
+                },
+              ),
+              (
+                'caught_up',
+                (b, l) {
+                  for (final p in l) {
+                    b.addHabit(p, clean: true);
+                  }
+                },
+              ),
+              ('all_known', (b, l) => l.forEach(b.retire)),
+            ]) {
+          await tester.pumpWidget(const SizedBox());
+          await open(
+            tester,
+            theme: theme,
+            games: tenGames,
+            mistakes: 40,
+            solved: 6,
+            collection: true,
+            practised: (b, l) async => use(b, l),
+          );
+          await rest(tester);
+          await shot('deck_$name');
+          if (name == 'mixed') {
+            await tester.tap(drillButton);
+            await rest(tester);
+            await shot('deck_drill');
+            await tester.pageBack();
+            await rest(tester);
+          }
+        }
+        await tester.pumpWidget(const SizedBox());
+        app = await open(
+          tester,
+          theme: theme,
+          games: tenGames,
+          mistakes: 200,
+          collection: true,
+        );
+        await rest(tester);
         await tester.tap(find.text('Pin this habit'));
         await settle(tester, () => app.s.focus!.active != null);
         await tester.tap(find.text('More'));

@@ -8,11 +8,14 @@ import '../analysis/habit_copy.dart' show plural;
 import '../analysis/review.dart';
 import '../chess/move_speed.dart';
 import '../online/game_watcher.dart';
-import '../storage/settings.dart';
 import 'analysis_panels.dart' show showAnalysisSettings;
+import 'appearance_section.dart';
 import 'games_screen.dart' show HistoryStatus, profileLabel;
 import 'import_export.dart' show snack;
+import 'dates.dart';
+import '../theme/ply_theme.dart' show crowded;
 import 'services.dart';
+import 'shortcuts.dart';
 import 'sound_settings.dart';
 
 const appVersion = '1.10.0';
@@ -77,21 +80,7 @@ class SettingsScreen extends StatelessWidget {
                           st.update((x) => x.themeMode = v.first),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        for (final b in BoardStyle.values)
-                          _BoardSwatch(
-                            b,
-                            selected: st.boardStyle == b,
-                            onTap: () => st.update((x) => x.boardStyle = b),
-                          ),
-                      ],
-                    ),
-                  ),
+                  const BoardAndPieces(),
                   SwitchListTile(
                     title: const Text('Board coordinates'),
                     value: st.showCoordinates,
@@ -148,7 +137,7 @@ class SettingsScreen extends StatelessWidget {
                     title: const Text('Your usernames'),
                     subtitle: Text(
                       st.usernames.isEmpty
-                          ? 'Other names you play under, so Ply knows your side in '
+                          ? 'Other names you play under, so kiv knows your side in '
                                 'pasted games'
                           : st.usernames.join(', '),
                     ),
@@ -253,7 +242,13 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   header('About'),
                   ListTile(
-                    title: const Text('Ply $appVersion'),
+                    title: const Text('Keyboard shortcuts'),
+                    subtitle: const Text('Press ? anywhere to see them.'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showShortcuts(context),
+                  ),
+                  ListTile(
+                    title: const Text('kiv $appVersion'),
                     subtitle: const Text(
                       'Works offline. Your games stay on this PC.',
                     ),
@@ -266,10 +261,10 @@ class SettingsScreen extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => showLicensePage(
                       context: context,
-                      applicationName: 'Ply',
+                      applicationName: 'kiv',
                       applicationVersion: appVersion,
                       applicationLegalese:
-                          'Copyright (c) 2026 Simpledog1. Ply is free software under the GNU General '
+                          'Copyright (c) 2026 Simpledog1. kiv is free software under the GNU General '
                           'Public License version 3 or later and comes with no warranty. It also bundles '
                           'Stockfish, dartchess and the Cburnett pieces under their own GPL licenses. '
                           'Source: github.com/Simpledog1/ply-chess',
@@ -368,25 +363,39 @@ class _ThresholdSlider extends StatelessWidget {
   final ValueChanged<double> onChanged;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: Row(
-      children: [
-        SizedBox(width: 120, child: Text(label)),
-        Expanded(
-          child: Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: (max - min).round(),
-            label: '${value.round()}',
-            onChanged: (v) => onChanged(v.roundToDouble()),
-          ),
-        ),
-        SizedBox(width: 36, child: Text('${value.round()}%')),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final slider = Slider(
+      value: value.clamp(min, max),
+      min: min,
+      max: max,
+      divisions: (max - min).round(),
+      label: '${value.round()}',
+      onChanged: (v) => onChanged(v.roundToDouble()),
+    );
+    final percent = Text('${value.round()}%');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: crowded(context)
+          ? Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(label)),
+                    percent,
+                  ],
+                ),
+                slider,
+              ],
+            )
+          : Row(
+              children: [
+                SizedBox(width: 120, child: Text(label)),
+                Expanded(child: slider),
+                SizedBox(width: 36, child: percent),
+              ],
+            ),
+    );
+  }
 }
 
 /// Starts the bundled engine and runs a short search, so it can be verified
@@ -443,58 +452,7 @@ class _EngineCheckState extends State<_EngineCheck> {
   );
 }
 
-/// A small preview of a board style.
-class _BoardSwatch extends StatelessWidget {
-  const _BoardSwatch(this.style, {required this.selected, required this.onTap});
-  final BoardStyle style;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget cell(bool light) => Container(
-      width: 28,
-      height: 28,
-      color: light ? style.light : style.dark,
-    );
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${style.label} board',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? scheme.primary : scheme.outline,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [cell(true), cell(false)],
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [cell(false), cell(true)],
-              ),
-              const SizedBox(height: 4),
-              Text(style.label, style: Theme.of(context).textTheme.labelSmall),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Importing finished games: which accounts, and whether Ply stays in the tray
+/// Importing finished games: which accounts, and whether kiv stays in the tray
 /// for it.
 class _WatchSection extends StatelessWidget {
   const _WatchSection(this.watcher);
@@ -516,7 +474,7 @@ class _WatchSection extends StatelessWidget {
                 title: Text('Import new games of ${profileLabel(p.key)}'),
                 subtitle: const Text(
                   'Saves and analyses finished games whenever you open or '
-                  'return to Ply',
+                  'return to kiv',
                 ),
                 value: watcher.watches(p),
                 onChanged: (v) async {
@@ -533,7 +491,7 @@ class _WatchSection extends StatelessWidget {
                 subtitle: Text(
                   !watching
                       ? 'Turn on an account above first'
-                      : 'Closing the window keeps Ply running by the clock. It '
+                      : 'Closing the window keeps kiv running by the clock. It '
                             'checks about once a minute and tells you when a '
                             'game is analysed.'
                             '${watcher.problem != null
@@ -607,7 +565,7 @@ class _ProfilesSection extends StatelessWidget {
                 title: Text(profileLabel(p.key)),
                 subtitle: Text(
                   '${plural(counts[p.key] ?? 0, 'saved game')} · last used '
-                  '${p.lastUsed.toLocal().toString().substring(0, 16)}',
+                  '${fullDate(p.lastUsed.toLocal())}',
                 ),
                 trailing: IconButton(
                   tooltip: 'Forget profile and delete its data',
@@ -712,11 +670,11 @@ class _ProfilesSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Text(
                 'Data folder: ${st.dir.path}\n'
-                'Ply sends only usernames to Lichess or Chess.com: yours, to '
+                'kiv sends only usernames to Lichess or Chess.com: yours, to '
                 'load public games, and those of both players in a game from '
                 'that site, to show their profiles. It never asks for '
                 'passwords or tokens, a username does not prove the account '
-                'is yours, and Ply is not affiliated with either site.',
+                'is yours, and kiv is not affiliated with either site.',
                 style: muted,
               ),
             ),

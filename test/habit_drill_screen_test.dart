@@ -179,7 +179,7 @@ void main() {
     await show(tester, d);
     await d.play(mv('g2g3'));
     await tester.pump();
-    expect(find.text('That was your move in the game.'), findsOneWidget);
+    expect(find.textContaining('what you played in the game'), findsOneWidget);
     // Plain English first; giving up opens the numbers behind "Details".
     await tester.tap(find.text('Give up'));
     await tester.pumpAndSettle();

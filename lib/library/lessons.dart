@@ -1,4 +1,4 @@
-/// The built-in lessons. The text is written for Ply; the practice
+/// The built-in lessons. The text is written for kiv; the practice
 /// positions are picked from the puzzle catalogue (Lichess, CC0).
 library;
 

@@ -5,7 +5,7 @@ import 'training_stats.dart';
 import 'training_store.dart';
 
 /// Tunable numbers of the recommendation rules, in one place. They are
-/// Ply's own choices, not a published standard.
+/// kiv's own choices, not a published standard.
 class RecommenderConfig {
   const RecommenderConfig({
     this.calibrationLength = 12,
@@ -35,7 +35,7 @@ class RecommenderConfig {
   final int halfWidth;
   final int maxHalfWidth;
 
-  /// A theme needs this many first-exposure attempts before Ply calls it
+  /// A theme needs this many first-exposure attempts before kiv calls it
   /// weak, and a first-try rate this far below the player's overall rate.
   final int minThemeAttempts;
   final double weakMargin;

@@ -93,7 +93,7 @@ class _CategoryButton extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? p.raised : Colors.transparent,
+        color: selected ? p.card : Colors.transparent,
         borderRadius: BorderRadius.circular(controlRadius),
         child: InkWell(
           borderRadius: BorderRadius.circular(controlRadius),
@@ -168,7 +168,11 @@ class _SubcategoryRow extends StatelessWidget {
               ),
             ),
             if (done)
-              Icon(Icons.check, size: 14, color: classColor(MoveClass.best)),
+              Icon(
+                Icons.check,
+                size: 14,
+                color: classColor(context, MoveClass.best),
+              ),
             if (done) const SizedBox(width: Space.xs),
             Text(
               _count(solved, total),
@@ -203,7 +207,7 @@ class _DrillRow extends StatelessWidget {
     final p = PlyPalette.of(context);
     final theme = Theme.of(context);
     return Material(
-      color: selected ? p.raised : Colors.transparent,
+      color: selected ? p.card : Colors.transparent,
       borderRadius: BorderRadius.circular(controlRadius),
       child: InkWell(
         borderRadius: BorderRadius.circular(controlRadius),
@@ -220,7 +224,9 @@ class _DrillRow extends StatelessWidget {
                         child: Icon(
                           Icons.check,
                           size: 14,
-                          color: clean ? classColor(MoveClass.best) : p.muted,
+                          color: clean
+                              ? classColor(context, MoveClass.best)
+                              : p.muted,
                         ),
                       )
                     : null,

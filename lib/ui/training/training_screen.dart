@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../analysis/habit_copy.dart' show plural;
 import '../../analysis/review.dart';
 import '../../audio/sounds.dart';
 import '../../chess/chess_game.dart';
@@ -19,13 +20,17 @@ import '../../training/training_controller.dart';
 import '../../training/training_stats.dart';
 import '../../training/training_store.dart';
 import '../board/feedback_board.dart';
+import '../dates.dart';
 import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
+import '../import_export.dart' show snackKnown;
 import '../opening_trainer_screen.dart';
 import '../services.dart';
+import '../shortcuts.dart';
 import '../../theme/ply_data_viz.dart';
 import '../../theme/ply_theme.dart';
 import '../../theme/widgets.dart';
+import 'game_context_card.dart';
 
 part 'training_progress.dart';
 part 'training_solve.dart';
@@ -211,9 +216,13 @@ class _CollectionBar extends StatelessWidget {
           ChoiceChip(
             key: Key('collection-${c.id}'),
             label: Text(
-              'Collection ${c.number}'
-              '${c.currentCycle == null ? '' : ' · cycle ${c.currentCycle!.number}, '
-                        '${c.currentCycle!.done}/${c.size}'}',
+              [
+                'Collection ${c.number}',
+                if (c.currentCycle case final cycle?)
+                  // Without the cycle, it fits a phone at large text.
+                  '${crowded(context) ? '' : 'cycle ${cycle.number}, '}'
+                      '${cycle.done}/${c.size}',
+              ].join(' · '),
             ),
             selected: !adding && c.id == current.id,
             onSelected: (_) => onSelect(c),
@@ -236,37 +245,43 @@ class _BlunderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = _watch(context);
-    final theme = Theme.of(context);
     final blunders = t.blunders!;
     final due = blunders.due.length;
     final today = blunders.today.length;
     final next = blunders.nextDue;
     return _Card(
-      accent: theme.colorScheme.primary,
       child: ListTile(
+        contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.psychology_alt_outlined),
-        title: const Text('Your own blunders'),
+        title: Text(
+          today > 0
+              ? '$today to solve today'
+              : due > 0
+              ? 'Today\'s ${blunders.doneToday} are done'
+              : 'All done for now',
+        ),
         subtitle: Text(
           today > 0
-              ? '$today to solve today, of ${blunders.length} positions from '
-                    'your games.'
+              ? 'Of ${plural(blunders.length, 'position')} in all'
               : due > 0
-              ? 'Today\'s ${blunders.doneToday} are done. $due more are '
-                    'waiting.'
-              : 'All ${blunders.length} done for now. The next one comes back '
-                    'on ${next!.year}-${next.month.toString().padLeft(2, '0')}-'
-                    '${next.day.toString().padLeft(2, '0')}.',
+              ? '$due more are waiting'
+              : 'The next one comes back on ${fullDate(next!)}',
         ),
-        trailing: FilledButton(
-          onPressed: due > 0 ? () => t.startBlunders(more: today == 0) : null,
-          child: Text(today == 0 && due > 0 ? 'Practise more' : 'Practise'),
+        trailing: Hotkeys(
+          bindings: () => onwardKeys(
+            due > 0 ? () => t.startBlunders(more: today == 0) : null,
+          ),
+          child: FilledButton(
+            onPressed: due > 0 ? () => t.startBlunders(more: today == 0) : null,
+            child: Text(today == 0 && due > 0 ? 'Practise more' : 'Practise'),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Positions missed in a habit drill, brought back until they stick.
+/// Habit-drill positions that are no blunders, brought back until they stick.
 class _HabitQueueCard extends StatelessWidget {
   const _HabitQueueCard();
 
@@ -279,14 +294,14 @@ class _HabitQueueCard extends StatelessWidget {
         ?HabitPosition.fromBlunder(b.puzzle, b.played, b.habit!),
     ];
     return _Card(
-      accent: Theme.of(context).colorScheme.primary,
       child: ListTile(
+        contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.track_changes),
         title: const Text('Habit positions'),
         subtitle: Text(
           due.isNotEmpty
-              ? '${due.length} of ${blunders.habitLength} positions you '
-                    'missed in a habit drill, to try again.'
+              ? '${due.length} of ${blunders.habitLength} other positions '
+                    'from your habit drills, to try again.'
               : 'All ${blunders.habitLength} done for now.',
         ),
         trailing: FilledButton(
@@ -507,9 +522,9 @@ class _SetupState extends State<_Setup> {
               Text('How it works', style: theme.textTheme.titleMedium),
               const SizedBox(height: 6),
               Text(
-                '1. Ply picks 50, 100 or 200 puzzles at your level.\n'
+                '1. kiv picks 50, 100 or 200 puzzles at your level.\n'
                 '2. Solve the whole set three times.\n'
-                '3. Ply builds the next set from your results.\n'
+                '3. kiv builds the next set from your results.\n'
                 'Lichess puzzles, offline, saved on this PC.',
                 style: theme.textTheme.bodyMedium,
               ),
@@ -670,7 +685,7 @@ class _CalibrationIntro extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             '$total quick puzzles. Each one adapts to how you did on the '
-            'last, so Ply can choose puzzles that are challenging but '
+            'last, so kiv can choose puzzles that are challenging but '
             'solvable. Take your time; there is no clock pressure.\n'
             'Starting estimate: about ${p.estimate.round()} '
             '(confidence: ${confidenceLabel(p.deviation)}).',
@@ -680,13 +695,16 @@ class _CalibrationIntro extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              FilledButton.icon(
-                onPressed: t.nextCalibration,
-                icon: const Icon(Icons.play_arrow),
-                label: Text(
-                  done == 0
-                      ? 'Start calibration'
-                      : 'Continue calibration ($done of $total)',
+              Hotkeys(
+                bindings: () => onwardKeys(t.nextCalibration),
+                child: FilledButton.icon(
+                  onPressed: t.nextCalibration,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(
+                    done == 0
+                        ? 'Start calibration'
+                        : 'Continue calibration ($done of $total)',
+                  ),
                 ),
               ),
               TextButton(
@@ -870,7 +888,7 @@ class _NewCollectionState extends State<_NewCollection> {
 }
 
 /// The themes the player chose for the next collection: removable chips and
-/// a button to add more. With none chosen, Ply picks a mix.
+/// a button to add more. With none chosen, kiv picks a mix.
 class _ThemeChoice extends StatelessWidget {
   const _ThemeChoice({
     required this.chosen,
@@ -1042,13 +1060,16 @@ class _Dashboard extends StatelessWidget {
                   runSpacing: Space.sm,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    FilledButton.icon(
-                      onPressed: t.nextInCycle,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(
-                        cycle.done == 0
-                            ? 'Start cycle ${cycle.number}'
-                            : 'Continue training',
+                    Hotkeys(
+                      bindings: () => onwardKeys(t.nextInCycle),
+                      child: FilledButton.icon(
+                        onPressed: t.nextInCycle,
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(
+                          cycle.done == 0
+                              ? 'Start cycle ${cycle.number}'
+                              : 'Continue training',
+                        ),
                       ),
                     ),
                     TextButton(
@@ -1070,7 +1091,7 @@ class _Dashboard extends StatelessWidget {
         children: [
           PlyRadialGauge(
             value: (value ?? 0) / 100,
-            color: classColor(MoveClass.best),
+            color: classColor(context, MoveClass.best),
             size: 88,
             child: PlyFigure(
               value?.round().toString(),
@@ -1170,10 +1191,13 @@ class _Dashboard extends StatelessWidget {
                     'Cycle ${cycle.number} puzzles',
                     style: theme.textTheme.titleSmall,
                   ),
-                  legend(classColorGood, 'First try'),
-                  legend(classColor(MoveClass.inaccuracy), 'With help'),
-                  legend(classColor(MoveClass.blunder), 'Missed'),
-                  legend(classColor(MoveClass.forced), 'Skipped'),
+                  legend(PlyPalette.of(context).green, 'First try'),
+                  legend(
+                    classColor(context, MoveClass.inaccuracy),
+                    'With help',
+                  ),
+                  legend(classColor(context, MoveClass.blunder), 'Missed'),
+                  legend(classColor(context, MoveClass.forced), 'Skipped'),
                 ],
               ),
               const SizedBox(height: Space.md),
@@ -1224,8 +1248,6 @@ class MasteryRulesNote {
       'last ${rules.cycles} cycles. A rough guide, not a measure of skill.';
 }
 
-const classColorGood = Color(0xFF7FA650);
-
 Future<void> _confirmAbandon(BuildContext context, TrainingCollection c) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -1233,7 +1255,7 @@ Future<void> _confirmAbandon(BuildContext context, TrainingCollection c) async {
       title: const Text('Abandon this collection?'),
       content: const Text(
         'Its results stay in your history, but you cannot continue it. '
-        'Ply then plans a new collection.',
+        'kiv then plans a new collection.',
       ),
       actions: [
         TextButton(
@@ -1278,7 +1300,7 @@ class _History extends StatelessWidget {
                         : AttemptSummary(c.cycles.last.attempts).firstTryRate ??
                               0) /
                     100,
-                color: classColor(MoveClass.best),
+                color: classColor(context, MoveClass.best),
                 size: 36,
               ),
               title: Text(

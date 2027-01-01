@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/audio/recorded.dart';
 import 'package:ply/audio/sound_service.dart';
 import 'package:ply/audio/sounds.dart';
 import 'package:ply/audio/synth.dart';
@@ -23,11 +24,15 @@ void main() {
       final backend = SoloudBackend();
       for (final theme in SoundTheme.values) {
         for (final sfx in Sfx.values) {
-          final s = await backend.load(
-            '${theme.name}_${sfx.name}.wav',
-            wavFor(theme, sfx),
-          );
-          backend.play(s, 0, speed: 1.02);
+          for (var take = 0; take < takesOf(theme, sfx); take++) {
+            final s = await backend.load(
+              '${theme.name}_${sfx.name}_$take.wav',
+              isRecorded(theme, sfx)
+                  ? File(soundAsset(theme, sfx, take)).readAsBytesSync()
+                  : boardWav(sfx),
+            );
+            backend.play(s, 0, speed: 1.02);
+          }
         }
       }
     },

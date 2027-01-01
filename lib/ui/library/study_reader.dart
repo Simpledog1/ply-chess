@@ -91,7 +91,7 @@ class _StudyReaderState extends State<_StudyReader> {
                   children: [
                     for (var i = 1; i < study.steps.length; i++)
                       InkWell(
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(panelRadius),
                         onTap: () => _go(i),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -103,7 +103,9 @@ class _StudyReaderState extends State<_StudyReader> {
                                   color: theme.colorScheme.primary.withValues(
                                     alpha: 0.3,
                                   ),
-                                  borderRadius: BorderRadius.circular(6),
+                                  borderRadius: BorderRadius.circular(
+                                    panelRadius,
+                                  ),
                                 )
                               : null,
                           child: Text(label(i)),
