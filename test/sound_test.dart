@@ -426,27 +426,32 @@ void main() {
       catalogue: catalogue,
       store: TrainingStore(dir),
       sound: sound,
-      replyDelay: const Duration(milliseconds: 5),
+      // Room for each cue to load from its file: a newer sound replaces one
+      // that is still loading.
+      replyDelay: const Duration(milliseconds: 400),
       wrongDelay: const Duration(milliseconds: 5),
     );
     await t.createProfile(source: RatingSource.lichess, rating: 1760);
     expect(t.nextCalibration(), isTrue);
-    // Until the feedback has finished playing, however slow the machine.
-    Future<void> wait() async {
+    // Until the feedback has finished and its sounds have played, however slow
+    // the machine.
+    Future<void> wait(int sounds) async {
+      final limit = Stopwatch()..start();
       do {
         await Future<void>.delayed(const Duration(milliseconds: 20));
-      } while (t.session!.busy);
+      } while (t.session!.busy ||
+          (audio.names.length < sounds && limit.elapsed.inSeconds < 10));
     }
 
     t.hint();
-    await wait();
+    await wait(1);
     t.play(Move.parse('a3b4')!);
     t.play(Move.parse('a3b4')!); // ignored while the wrong move shows
-    await wait();
+    await wait(2);
     t.play(Move.parse('a2e6')!);
-    await wait();
+    await wait(4);
     t.play(Move.parse('f7f8')!);
-    await wait();
+    await wait(5);
     // The reply e8-d8 is an ordinary move out of check.
     // Your own move is heard under each verdict (b4, e6, then the winning move).
     expect(audio.names, [
