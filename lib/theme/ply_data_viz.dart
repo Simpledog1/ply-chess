@@ -398,9 +398,107 @@ class LegendDot extends StatelessWidget {
 
 // --- bars ---------------------------------------------------------------------
 
-/// A thin bar from 0 to 1, where a full track is always the whole (100%), so
-/// bars can be compared by eye. [marker] is a reference line on the same
-/// scale. With a [label] the bar gets a heading with [value] and [note].
+/// The rate a full track stands for when the highest of [rates] is drawn on
+/// it: 40%, 50%, 60%, 80% or 100%, always with some room to spare. Bars that
+/// are compared share one ceiling, and say it ([scaleLabel]).
+double barCeiling(Iterable<double> rates) {
+  final top = rates.fold(0.0, math.max);
+  // Compared in whole percents, as the figures beside the bars are.
+  final pct = (top * 100).round();
+  return pct <= 35
+      ? 0.4
+      : pct <= 45
+      ? 0.5
+      : pct <= 55
+      ? 0.6
+      : pct <= 75
+      ? 0.8
+      : 1;
+}
+
+/// `0–40%`: what the tracks of a column of bars stand for.
+String scaleLabel(double ceiling) => '0–${(ceiling * 100).round()}%';
+
+/// Below a set of bars with one [ceiling]: what the line on them means, with
+/// an arrow to it, and what the end of the track stands for.
+class PlyBarScale extends StatelessWidget {
+  const PlyBarScale({
+    super.key,
+    required this.ceiling,
+    this.marker,
+    this.markerLabel = '',
+  });
+  final double ceiling;
+  final double? marker;
+  final String markerLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: p.muted, fontFeatures: tabularFigures);
+    final end = Text(scaleLabel(ceiling), style: style);
+    final m = marker;
+    if (m == null) {
+      return Align(alignment: Alignment.centerRight, child: end);
+    }
+    final at = (m / ceiling).clamp(0.0, 1.0);
+    final right = at <= 0.5;
+    final arrow = Icon(Icons.arrow_upward, size: 10, color: p.muted);
+    // The caption takes the wider side of the line.
+    final caption = Transform.translate(
+      offset: Offset(right ? -4 : 6, 0),
+      child: Row(
+        mainAxisAlignment: right
+            ? MainAxisAlignment.start
+            : MainAxisAlignment.end,
+        children: [
+          if (right) ...[arrow, const SizedBox(width: 2)],
+          Flexible(
+            child: Text(
+              markerLabel,
+              textAlign: right ? TextAlign.start : TextAlign.end,
+              style: style,
+            ),
+          ),
+          if (!right) ...[const SizedBox(width: 2), arrow],
+        ],
+      ),
+    );
+    final left = (at * 1000).round();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (left > 0)
+          Expanded(
+            flex: left,
+            child: right ? const SizedBox.shrink() : caption,
+          ),
+        if (left < 1000)
+          Expanded(
+            flex: 1000 - left,
+            child: right
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: caption),
+                      end,
+                    ],
+                  )
+                : Align(
+                    alignment: Alignment.topRight,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: end),
+                  ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A thin bar from 0 to [ceiling] (the whole, unless a set of low rates
+/// shares a closer one: see [barCeiling]). [marker] is a reference line on
+/// the same scale. With a [label] the bar gets a heading with [value], [note]
+/// and a [trailing] button.
 class PlyComparisonBar extends StatelessWidget {
   const PlyComparisonBar({
     super.key,
@@ -410,6 +508,8 @@ class PlyComparisonBar extends StatelessWidget {
     this.label,
     this.value = '',
     this.note = '',
+    this.ceiling = 1,
+    this.trailing,
   });
 
   final double fraction;
@@ -417,6 +517,10 @@ class PlyComparisonBar extends StatelessWidget {
   final double? marker;
   final String? label;
   final String value, note;
+
+  /// The rate at the end of the track.
+  final double ceiling;
+  final Widget? trailing;
 
   static const _height = 6.0;
 
@@ -431,11 +535,11 @@ class PlyComparisonBar extends StatelessWidget {
       width: double.infinity,
       height: _height + (marker == null ? 0 : _overhang * 2),
       child: _Grow(
-        fraction.clamp(0.0, 1.0),
+        (fraction / ceiling).clamp(0.0, 1.0),
         (v) => CustomPaint(
           painter: _BarPainter(
             v,
-            marker?.clamp(0.0, 1.0),
+            marker == null ? null : (marker! / ceiling).clamp(0.0, 1.0),
             color: color,
             track: _trackColor(context),
             line: p.text,
@@ -460,6 +564,7 @@ class PlyComparisonBar extends StatelessWidget {
                 if (value.isNotEmpty)
                   Text(value, style: theme.textTheme.labelLarge),
                 if (note.isNotEmpty) Text(note, style: noteStyle),
+                ?trailing,
               ],
             ),
           ] else
@@ -471,6 +576,7 @@ class PlyComparisonBar extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(note, style: noteStyle),
                 ],
+                if (trailing != null) ...[const SizedBox(width: 10), trailing!],
               ],
             ),
           const SizedBox(height: Space.xs),
@@ -584,7 +690,7 @@ class PlyShareBar extends StatelessWidget {
 }
 
 /// How far a rate has moved, in percentage points of the rounded figures
-/// shown beside it: green for the better, orange for the worse.
+/// shown beside it: green for the better, red for the worse.
 class PlyDeltaBadge extends StatelessWidget {
   const PlyDeltaBadge({super.key, required this.from, required this.to});
 
@@ -597,7 +703,7 @@ class PlyDeltaBadge extends StatelessWidget {
     final d = (to * 100).round() - (from * 100).round();
     final ink = d == 0
         ? p.muted
-        : classInk(context, d < 0 ? MoveClass.best : MoveClass.mistake);
+        : classInk(context, d < 0 ? MoveClass.best : MoveClass.blunder);
     final unit = d.abs() == 1 ? 'pt' : 'pts';
     return Semantics(
       label: d == 0

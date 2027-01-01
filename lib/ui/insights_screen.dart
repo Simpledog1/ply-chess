@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../analysis/habits.dart';
 import '../analysis/insights.dart';
 import '../theme/ply_theme.dart';
+import '../theme/widgets.dart';
 import '../training/focus_store.dart';
 import 'insights_cards.dart';
 import 'insights_focus.dart';

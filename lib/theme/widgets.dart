@@ -59,6 +59,157 @@ class ResultSquare extends StatelessWidget {
   }
 }
 
+/// A short status in a tinted pill, such as `12/12` or `Low confidence`.
+/// Without a [color] it is neutral.
+class PlyPill extends StatelessWidget {
+  const PlyPill(this.text, {super.key, this.color});
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tintOf(context, color ?? PlyPalette.of(context).muted);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 2),
+      decoration: BoxDecoration(
+        color: t.fill,
+        borderRadius: BorderRadius.circular(controlRadius),
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: t.ink,
+          fontWeight: FontWeight.w600,
+          fontFeatures: tabularFigures,
+        ),
+      ),
+    );
+  }
+}
+
+/// One choice out of a few, side by side and equally wide. The chosen one has
+/// the accent's tint and border. Stacked when the text is too large for that.
+class PlySegments<T> extends StatelessWidget {
+  const PlySegments({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  /// Each value with its label and an optional small note below it.
+  final List<(T value, String label, String? note)> segments;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final text = Theme.of(context).textTheme;
+    final tint = accentTint(context);
+    final radius = BorderRadius.circular(controlRadius);
+    Widget segment((T, String, String?) s) {
+      final on = s.$1 == selected;
+      final ink = on ? tint.ink : p.text;
+      return Semantics(
+        button: true,
+        selected: on,
+        inMutuallyExclusiveGroup: true,
+        child: Material(
+          color: on ? tint.fill : p.panel,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(
+              color: on ? tint.edge : p.edge,
+              width: on ? 1.5 : 1,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: radius,
+            onTap: () => onSelected(s.$1),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.xs,
+                vertical: 6,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    s.$2,
+                    textAlign: TextAlign.center,
+                    style: text.labelLarge?.copyWith(color: ink),
+                  ),
+                  if (s.$3 != null)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        s.$3!,
+                        style: text.labelSmall?.copyWith(
+                          color: on ? tint.ink : p.muted,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (crowded(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [for (final s in segments) segment(s)],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [for (final s in segments) Expanded(child: segment(s))],
+      ),
+    );
+  }
+}
+
+/// Two cards side by side and equally tall where there is room
+/// ([twoColumns]), stacked elsewhere. The flexes share out the width.
+/// Neither may contain a LayoutBuilder outside a box of fixed height.
+class SidePair extends StatelessWidget {
+  const SidePair(this.a, this.b, {super.key, this.flexA = 1, this.flexB = 1});
+  final Widget a, b;
+  final int flexA, flexB;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => twoColumns(context, c.maxWidth)
+        ? IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: flexA, child: a),
+                const SizedBox(width: Space.md),
+                Expanded(flex: flexB, child: b),
+              ],
+            ),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              a,
+              const SizedBox(height: Space.md),
+              b,
+            ],
+          ),
+  );
+}
+
 /// A small clickable chip, for a move or line that can be previewed.
 class PlyChip extends StatelessWidget {
   const PlyChip({

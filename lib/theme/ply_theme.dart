@@ -21,6 +21,9 @@ abstract final class Space {
 const controlRadius = 4.0;
 const panelRadius = 6.0;
 
+/// Corners of the small boards inside cards.
+const miniBoardRadius = 8.0;
+
 /// Digits of equal width, so evaluations and counts never shift.
 const tabularFigures = [FontFeature.tabularFigures()];
 
@@ -491,6 +494,57 @@ Color classColor(BuildContext context, MoveClass c) {
 bool crowded(BuildContext context) =>
     MediaQuery.sizeOf(context).width <
     MediaQuery.textScalerOf(context).scale(240);
+
+/// Whether [width] has room for two columns of cards side by side: a desktop
+/// window, unless the text is so large that both would be cramped.
+bool twoColumns(BuildContext context, double width) =>
+    width >=
+    math.max(860, MediaQuery.textScalerOf(context).scale(14) / 14 * 620);
+
+/// The fill, text and edge of something tinted with [color] on a panel; the
+/// text has at least 4.5:1 on that fill.
+({Color fill, Color ink, Color edge}) tintOf(
+  BuildContext context,
+  Color color, {
+  double strength = 0.16,
+}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final fill = Color.alphaBlend(
+    color.withValues(alpha: strength),
+    PlyPalette.of(context).panel,
+  );
+  return (
+    fill: fill,
+    ink: inkFor(color, fill, towards: dark ? Colors.white : Colors.black),
+    edge: color,
+  );
+}
+
+/// The Mauve accent as a tint: the chosen segment and secondary main buttons.
+({Color fill, Color ink, Color edge}) accentTint(BuildContext context) =>
+    tintOf(context, Theme.of(context).colorScheme.primary);
+
+/// An outlined button low enough for a list row.
+ButtonStyle compactButton(BuildContext context) => OutlinedButton.styleFrom(
+  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+  minimumSize: const Size(0, 30),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
+
+/// An outlined button in the accent's tint, between filled and outlined.
+ButtonStyle tintedButton(BuildContext context) {
+  final t = accentTint(context);
+  return OutlinedButton.styleFrom(
+    backgroundColor: t.fill,
+    foregroundColor: t.ink,
+    side: BorderSide(color: t.edge),
+  );
+}
+
+/// A text button that reads as a link.
+ButtonStyle linkButton(BuildContext context) => TextButton.styleFrom(
+  foregroundColor: Theme.of(context).colorScheme.primary,
+);
 
 /// WCAG contrast ratio of two colours.
 double contrastRatio(Color a, Color b) {

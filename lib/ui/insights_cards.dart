@@ -17,35 +17,6 @@ import 'insights_charts.dart';
 import 'insights_parts.dart';
 import 'services.dart';
 
-/// Two sections side by side and equally tall on a wide window, stacked on a
-/// narrow one.
-class SidePair extends StatelessWidget {
-  const SidePair(this.a, this.b, {super.key});
-  final Widget a, b;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) => c.maxWidth >= 860
-        ? IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: a),
-                const SizedBox(width: Space.md),
-                Expanded(child: b),
-              ],
-            ),
-          )
-        : Column(
-            children: [
-              a,
-              const SizedBox(height: Space.md),
-              b,
-            ],
-          ),
-  );
-}
-
 /// Average accuracy, results and errors per game, as three cards.
 class OverviewCards extends StatelessWidget {
   const OverviewCards({super.key, required this.ins});
