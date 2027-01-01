@@ -13,7 +13,9 @@ import '../../chess/chess_game.dart';
 import '../../training/custom_collection.dart';
 import '../../training/leech.dart';
 import '../../training/puzzle.dart';
-import '../../training/remediation.dart' show HabitPosition;
+import '../../online/online_games.dart' show ChessSite, profileKey;
+import '../../training/remediation.dart' show HabitPosition, recentRating;
+import '../../training/today.dart' show woodpeckerPace;
 import '../../training/puzzle_solver.dart';
 import '../../training/recommender.dart';
 import '../../training/training_controller.dart';
@@ -24,6 +26,7 @@ import '../dates.dart';
 import '../endgame_screen.dart';
 import '../habit_drill_screen.dart';
 import '../import_export.dart' show snackKnown;
+import '../insights_parts.dart' show Hairline, insightsPageWidth;
 import '../opening_trainer_screen.dart';
 import '../services.dart';
 import '../shortcuts.dart';
@@ -128,6 +131,8 @@ class _TrainingScreenState extends State<TrainingScreen> {
           }
           final p = t.profile;
           final Widget body;
+          // Set-up and the collection builder have two columns.
+          var wide = false;
           if (t.store.loadError != null && p == null) {
             body = _Note(
               icon: Icons.error_outline,
@@ -136,6 +141,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             );
           } else if (p == null) {
             body = const _Setup();
+            wide = true;
           } else if (!p.calibrated) {
             body = const _CalibrationIntro();
           } else {
@@ -150,7 +156,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
                       onPlan: () => setState(() => _planning = true),
                     )
                   : _NewCollection(onCreated: () => _planning = false);
+              wide = body is _NewCollection;
             } else {
+              wide = _adding;
               body = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -181,6 +189,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
             title: 'Puzzle Training',
             subtitle: 'Woodpecker method · three cycles',
             tools: true,
+            wide: wide,
             child: body,
           );
         },
@@ -320,6 +329,7 @@ class _Page extends StatelessWidget {
     required this.subtitle,
     required this.child,
     this.tools = false,
+    this.wide = false,
   });
   final String title;
   final String subtitle;
@@ -327,6 +337,9 @@ class _Page extends StatelessWidget {
 
   /// Whether to offer puzzle downloads and training settings.
   final bool tools;
+
+  /// As wide as Today and Insights, for a page with two columns.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -338,7 +351,9 @@ class _Page extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 940),
+            constraints: BoxConstraints(
+              maxWidth: wide ? insightsPageWidth : 940,
+            ),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
@@ -389,8 +404,11 @@ class _Page extends StatelessWidget {
 }
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child, this.accent});
+  const _Card({required this.child, this.accent, this.gap = Space.md});
   final Widget child;
+
+  /// The room below; none inside a [SidePair].
+  final double gap;
   final Color? accent;
 
   @override
@@ -399,7 +417,7 @@ class _Card extends StatelessWidget {
     final bar = accent;
     // A Material (not a coloured box) so list tiles show hover and ripples.
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.md),
+      padding: EdgeInsets.only(bottom: gap),
       child: Material(
         color: p.panel,
         shape: RoundedRectangleBorder(
@@ -454,16 +472,15 @@ class _Note extends StatelessWidget {
 
 /// A labelled number for stat rows.
 class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value, {this.tooltip});
+  const _Stat(this.label, this.value);
   final String label;
   final String value;
-  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
-    final w = Padding(
+    return Padding(
       padding: const EdgeInsets.only(right: Space.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -476,7 +493,6 @@ class _Stat extends StatelessWidget {
         ],
       ),
     );
-    return tooltip == null ? w : Tooltip(message: tooltip!, child: w);
   }
 }
 
@@ -512,96 +528,89 @@ class _SetupState extends State<_Setup> {
     final needsRating = _source != RatingSource.none;
     final ratingOk =
         !needsRating || (rating != null && rating >= 100 && rating <= 3500);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('How it works', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 6),
-              Text(
-                '1. kiv picks 50, 100 or 200 puzzles at your level.\n'
-                '2. Solve the whole set three times.\n'
-                '3. kiv builds the next set from your results.\n'
-                'Lichess puzzles, offline, saved on this PC.',
-                style: theme.textTheme.bodyMedium,
-              ),
-            ],
-          ),
-        ),
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Your rating (optional)', style: theme.textTheme.titleSmall),
-              Text(
-                'Used only as a starting point; a short calibration refines '
-                'it.',
-                style: muted,
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  DropdownMenu<RatingSource>(
-                    initialSelection: _source,
-                    label: const Text('Rating from'),
-                    onSelected: (v) => setState(() => _source = v ?? _source),
-                    dropdownMenuEntries: [
-                      for (final s in RatingSource.values)
-                        DropdownMenuEntry(value: s, label: s.label),
-                    ],
-                  ),
-                  if (needsRating)
-                    SizedBox(
-                      width: 140,
-                      child: TextField(
-                        controller: _rating,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          hintText: 'e.g. 1500',
-                          errorText: _rating.text.isNotEmpty && !ratingOk
-                              ? '100–3500'
-                              : null,
-                        ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('Collection size', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 6),
-              _SizePicker(
-                value: _size,
-                onChanged: (v) => setState(() => _size = v),
-              ),
-              const SizedBox(height: 16),
-              Text('After a wrong move', style: theme.textTheme.titleSmall),
-              _WrongMovePicker(
-                value: _wrong,
-                onChanged: (v) => setState(() => _wrong = v),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Allow hints'),
-                subtitle: const Text(
-                  'Theme, then the piece to move, then the move. A puzzle '
-                  'solved with a hint does not count as solved first try.',
+    final known = _knownRating(context);
+    return SidePair(
+      _HowItWorks(size: _size),
+      flexA: 42,
+      flexB: 58,
+      _Card(
+        gap: 0,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Your rating (optional)', style: theme.textTheme.titleSmall),
+            Text(
+              'Used only as a starting point; a short calibration refines it.',
+              style: muted,
+            ),
+            const SizedBox(height: Space.sm),
+            DropdownButtonFormField<RatingSource>(
+              key: ValueKey(_source),
+              initialValue: _source,
+              isExpanded: true,
+              // Grows with the text instead of cutting it off.
+              itemHeight: null,
+              style: theme.textTheme.bodyMedium,
+              onChanged: (v) => setState(() => _source = v ?? _source),
+              items: [
+                for (final s in RatingSource.values)
+                  DropdownMenuItem(value: s, child: Text(s.label)),
+              ],
+            ),
+            if (needsRating) ...[
+              const SizedBox(height: Space.sm),
+              TextField(
+                controller: _rating,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  hintText: 'e.g. 1500',
+                  errorText: _rating.text.isNotEmpty && !ratingOk
+                      ? '100–3500'
+                      : null,
                 ),
-                value: _hints,
-                onChanged: (v) => setState(() => _hints = v),
+                onChanged: (_) => setState(() {}),
               ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: !ratingOk || (needsRating && rating == null)
+            ] else if (known != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: linkButton(context).copyWith(
+                    padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                  ),
+                  onPressed: () => setState(() {
+                    _source = known.$1;
+                    _rating.text = '${known.$2}';
+                  }),
+                  child: Text('Use my ${known.$1.label} rating (${known.$2})'),
+                ),
+              ),
+            const SizedBox(height: Space.lg),
+            Text('Collection size', style: theme.textTheme.titleSmall),
+            const SizedBox(height: Space.sm),
+            _SizePicker(
+              value: _size,
+              onChanged: (v) => setState(() => _size = v),
+            ),
+            const SizedBox(height: Space.lg),
+            Text('After a wrong move', style: theme.textTheme.titleSmall),
+            const SizedBox(height: Space.xs),
+            _WrongMovePicker(
+              value: _wrong,
+              onChanged: (v) => setState(() => _wrong = v),
+            ),
+            const SizedBox(height: Space.md),
+            const Hairline(),
+            const SizedBox(height: Space.xs),
+            _HintsSwitch(
+              value: _hints,
+              onChanged: (v) => setState(() => _hints = v),
+            ),
+            const SizedBox(height: Space.md),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: !ratingOk
                     ? null
                     : () => t.createProfile(
                         source: _source,
@@ -611,12 +620,149 @@ class _SetupState extends State<_Setup> {
                         hints: _hints,
                       ),
                 icon: const Icon(Icons.arrow_forward),
-                label: const Text('Continue'),
+                iconAlignment: IconAlignment.end,
+                // Opens the level test, which can still be skipped there.
+                label: const Text('Find my level'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The chosen account's rating, from its games saved on this PC.
+  (RatingSource, int)? _knownRating(BuildContext context) {
+    final s = Services.of(context);
+    final profile = s.settings.profile;
+    if (profile == null) return null;
+    final key = profileKey(profile.site, profile.username);
+    final rating = recentRating(s.store.games.where((g) => g.profile == key));
+    if (rating == null || rating < 100 || rating > 3500) return null;
+    return (
+      switch (profile.site) {
+        ChessSite.lichess => RatingSource.lichess,
+        ChessSite.chessCom => RatingSource.chessCom,
+      },
+      rating,
+    );
+  }
+}
+
+/// `~8–15 min/day`.
+String _paceLine(int size) {
+  final pace = woodpeckerPace(size);
+  return '~${pace.from}–${pace.to} min/day';
+}
+
+/// The three cycles as a timeline, and what they ask for.
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks({required this.size});
+  final int size;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = PlyPalette.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
+    final tint = accentTint(context);
+    final pace = woodpeckerPace(size);
+    final steps = [
+      ('Cycle 1', 'kiv picks $size puzzles at your level. Solve them all.'),
+      ('Cycle 2', 'Solve the same set again, faster this time.'),
+      (
+        'Cycle 3',
+        'Solve it a third time. kiv then builds the next set from your '
+            'results.',
+      ),
+    ];
+    return _Card(
+      gap: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('How it works', style: theme.textTheme.titleMedium),
+          const SizedBox(height: Space.sm),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: PlyPill('Lichess puzzles · offline · saved on this PC'),
+          ),
+          const SizedBox(height: Space.lg),
+          for (final (i, (title, text)) in steps.indexed)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Column(
+                    children: [
+                      Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        padding: const EdgeInsets.all(5),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: tint.fill,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: tint.edge),
+                        ),
+                        child: Text(
+                          '${i + 1}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: tint.ink,
+                          ),
+                        ),
+                      ),
+                      if (i < steps.length - 1)
+                        Expanded(child: Container(width: 2, color: p.line)),
+                    ],
+                  ),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: 4,
+                        bottom: i < steps.length - 1 ? Space.xl : 0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: theme.textTheme.titleSmall),
+                          const SizedBox(height: 2),
+                          Text(text, style: theme.textTheme.bodyMedium),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: Space.lg),
+          const Hairline(),
+          const SizedBox(height: Space.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.schedule, size: 18, color: p.muted),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_paceLine(size), style: theme.textTheme.titleSmall),
+                    Text(
+                      'At ${pace.to} puzzles a day, cycle 1 takes about '
+                      '${pace.days} days.',
+                      style: muted,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -627,15 +773,14 @@ class _SizePicker extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  Widget build(BuildContext context) => SegmentedButton<int>(
-    showSelectedIcon: false,
+  Widget build(BuildContext context) => PlySegments<int>(
     segments: const [
-      ButtonSegment(value: 50, label: Text('50 puzzles')),
-      ButtonSegment(value: 100, label: Text('100 (recommended)')),
-      ButtonSegment(value: 200, label: Text('200 puzzles')),
+      (50, '50 puzzles', null),
+      (100, '100 puzzles', 'recommended'),
+      (200, '200 puzzles', null),
     ],
-    selected: {value},
-    onSelectionChanged: (v) => onChanged(v.first),
+    selected: value,
+    onSelected: onChanged,
   );
 }
 
@@ -645,25 +790,126 @@ class _WrongMovePicker extends StatelessWidget {
   final ValueChanged<WrongMoveBehavior> onChanged;
 
   @override
-  Widget build(BuildContext context) => RadioGroup<WrongMoveBehavior>(
-    groupValue: value,
-    onChanged: (v) => onChanged(v ?? value),
-    child: const Column(
-      children: [
-        RadioListTile(
-          contentPadding: EdgeInsets.zero,
-          value: WrongMoveBehavior.retry,
-          title: Text('Let me try again (recommended)'),
-          subtitle: Text('The mistake is counted; the puzzle stays open.'),
+  Widget build(BuildContext context) {
+    final tint = accentTint(context);
+    Widget option(WrongMoveBehavior v, String title, String text) {
+      final on = v == value;
+      // A Material of its own, so the tint does not hide the ripple.
+      return Material(
+        color: on ? tint.fill : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(controlRadius),
+          side: BorderSide(
+            color: on ? tint.edge.withValues(alpha: 0.6) : Colors.transparent,
+          ),
         ),
-        RadioListTile(
-          contentPadding: EdgeInsets.zero,
-          value: WrongMoveBehavior.reveal,
-          title: Text('Show the solution'),
-          subtitle: Text('The puzzle ends and counts as not solved.'),
+        clipBehavior: Clip.antiAlias,
+        child: MergeSemantics(
+          child: InkWell(
+            // The radio button itself takes the keyboard focus.
+            canRequestFocus: false,
+            onTap: () => onChanged(v),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(2, 6, Space.sm, 6),
+              // No ListTile: it reports too little height to the card beside
+              // this one when its text breaks.
+              child: Row(
+                children: [
+                  Radio<WrongMoveBehavior>(value: v),
+                  const SizedBox(width: Space.xs),
+                  Expanded(child: _Described(title, text)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return RadioGroup<WrongMoveBehavior>(
+      groupValue: value,
+      onChanged: (v) => onChanged(v ?? value),
+      child: Column(
+        spacing: Space.xs,
+        children: [
+          option(
+            WrongMoveBehavior.retry,
+            'Let me try again (recommended)',
+            'The mistake is counted; the puzzle stays open.',
+          ),
+          option(
+            WrongMoveBehavior.reveal,
+            'Show the solution',
+            'The puzzle ends and counts as not solved.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A setting's name over its muted explanation.
+class _Described extends StatelessWidget {
+  const _Described(this.title, this.text);
+  final String title, text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: theme.textTheme.bodyLarge),
+        Text(
+          text,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
-    ),
+    );
+  }
+}
+
+/// "Allow hints" with its switch close by, not at the far edge of the card.
+class _HintsSwitch extends StatelessWidget {
+  const _HintsSwitch({required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        flex: 82,
+        child: MergeSemantics(
+          child: InkWell(
+            canRequestFocus: false,
+            borderRadius: BorderRadius.circular(controlRadius),
+            onTap: () => onChanged(!value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: _Described(
+                      'Allow hints',
+                      'Theme, then the piece to move, then the move. A puzzle '
+                          'solved with a hint does not count as solved first '
+                          'try.',
+                    ),
+                  ),
+                  const SizedBox(width: Space.md),
+                  Switch(value: value, onChanged: onChanged),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (MediaQuery.sizeOf(context).width >= desktopWidth)
+        const Spacer(flex: 18),
+    ],
   );
 }
 
@@ -773,54 +1019,74 @@ class _NewCollectionState extends State<_NewCollection> {
     }
     final plan = _plan;
     final adj = t.nextAdjustment;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    final confidence = confidenceLabel(prof.deviation);
+    final config = _Card(
+      gap: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            t.store.collections.isEmpty
+                ? 'Your first collection'
+                : 'Next collection',
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: Space.xs),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                t.store.collections.isEmpty
-                    ? 'Your first collection'
-                    : 'Next collection',
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Puzzle level: about ${prof.estimate.round()} '
-                '(confidence: ${confidenceLabel(prof.deviation)}). '
-                '${adj.reason}',
+                'Puzzle level: about ${prof.estimate.round()}',
                 style: muted,
               ),
-              const SizedBox(height: 12),
-              _SizePicker(
-                value: size,
-                onChanged: (v) => setState(() => _size = v),
+              PlyPill(
+                '${confidence[0].toUpperCase()}${confidence.substring(1)} '
+                'confidence',
               ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => openCustomCollection(
-                    context,
-                    onCreated: widget.onCreated,
-                  ),
-                  icon: const Icon(Icons.tune),
-                  label: const Text('Custom collection'),
-                ),
-              ),
-              const SizedBox(height: 4),
-              _ThemeChoice(
-                chosen: _themes,
-                onAdd: () => _editThemes(t),
-                onRemove: (th) => setState(() => _themes.remove(th)),
-              ),
-              const SizedBox(height: 8),
-              if (plan is CollectionPlan) ...[
-                _PlanPreview(plan, chosen: _themes),
-                const SizedBox(height: 12),
-                FilledButton.icon(
+            ],
+          ),
+          if (adj.reason.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(adj.reason, style: muted),
+          ],
+          const SizedBox(height: Space.md),
+          _SizePicker(value: size, onChanged: (v) => setState(() => _size = v)),
+          const SizedBox(height: Space.md),
+          _ThemeChoice(
+            chosen: _themes,
+            onAdd: () => _editThemes(t),
+            onRemove: (th) => setState(() => _themes.remove(th)),
+            onCustom: () =>
+                openCustomCollection(context, onCreated: widget.onCreated),
+          ),
+          if (plan is CollectionPlan) ...[
+            const SizedBox(height: Space.md),
+            _PlanPreview(plan, chosen: _themes),
+          ],
+        ],
+      ),
+    );
+    final library = Text(
+      'Library: ${_thousands(t.catalogue.size)} puzzles · '
+      '${_thousands(t.catalogue.userSize)} downloaded or imported',
+      style: muted,
+    );
+    final summary = _Card(
+      gap: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        // Beside a taller card, the button stays at the foot of this one.
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          if (plan is CollectionPlan) ...[
+            _CycleSummary(plan, library: library),
+            Padding(
+              padding: const EdgeInsets.only(top: Space.lg),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
                   onPressed: _busy
                       ? null
                       : () async {
@@ -841,63 +1107,142 @@ class _NewCollectionState extends State<_NewCollection> {
                   icon: const Icon(Icons.play_arrow),
                   label: const Text('Create collection and start cycle 1'),
                 ),
-              ] else if (plan is Shortage) ...[
-                _Note(
-                  icon: Icons.inventory_2_outlined,
-                  title: 'Not enough suitable puzzles',
-                  text: plan.message,
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => showPuzzleDownloads(context),
-                      icon: const Icon(Icons.cloud_download_outlined),
-                      label: const Text('Download puzzles'),
-                    ),
-                    if (!_reuse && plan.availableWithReuse >= size)
-                      OutlinedButton(
-                        onPressed: () => setState(() => _reuse = true),
-                        child: const Text(
-                          'Allow puzzles from earlier collections',
-                        ),
-                      ),
-                    if (size > 50)
-                      OutlinedButton(
-                        onPressed: () =>
-                            setState(() => _size = size == 200 ? 100 : 50),
-                        child: Text('Use ${size == 200 ? 100 : 50} puzzles'),
-                      ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                'Library: ${t.catalogue.size} puzzles '
-                '(${t.catalogue.userSize} downloaded or imported).',
-                style: muted,
               ),
-            ],
-          ),
-        ),
+            ),
+          ] else if (plan is Shortage) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Not enough suitable puzzles',
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: Space.xs),
+                Text(plan.message, style: muted),
+                const SizedBox(height: Space.sm),
+                library,
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: Space.lg),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (!_reuse && plan.availableWithReuse >= size)
+                    OutlinedButton(
+                      onPressed: () => setState(() => _reuse = true),
+                      child: const Text(
+                        'Allow puzzles from earlier collections',
+                      ),
+                    ),
+                  if (size > 50)
+                    OutlinedButton(
+                      onPressed: () =>
+                          setState(() => _size = size == 200 ? 100 : 50),
+                      child: Text('Use ${size == 200 ? 100 : 50} puzzles'),
+                    ),
+                  FilledButton.icon(
+                    onPressed: () => showPuzzleDownloads(context),
+                    icon: const Icon(Icons.cloud_download_outlined),
+                    label: const Text('Download puzzles'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SidePair(config, summary, flexA: 60, flexB: 40),
+        const SizedBox(height: Space.md),
         const _History(),
       ],
     );
   }
 }
 
-/// The themes the player chose for the next collection: removable chips and
-/// a button to add more. With none chosen, kiv picks a mix.
+/// `38,770`.
+String _thousands(int n) =>
+    '$n'.replaceAllMapped(RegExp(r'(?<=\d)(?=(\d{3})+$)'), (_) => ',');
+
+/// What starting this collection means: how many puzzles of which kind, how
+/// hard, and how long they take.
+class _CycleSummary extends StatelessWidget {
+  const _CycleSummary(this.plan, {required this.library});
+  final CollectionPlan plan;
+  final Widget library;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: PlyPalette.of(context).muted,
+    );
+    final n = plan.puzzles.length;
+    final pace = woodpeckerPace(n);
+    Widget row(String label, String value) => Column(
+      children: [
+        const Hairline(),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(label, style: muted),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Cycle 1 summary', style: theme.textTheme.titleMedium),
+        const SizedBox(height: Space.sm),
+        Text('$n puzzles in all', style: theme.textTheme.titleLarge),
+        const SizedBox(height: Space.sm),
+        row('Mix', '${plan.general} general + ${plan.targeted} targeted'),
+        row('Difficulty', _range(plan)),
+        row('Session', _paceLine(n)),
+        row('Cycle 1', 'about ${plural(pace.days, 'day')}'),
+        const Hairline(),
+        const SizedBox(height: Space.sm),
+        library,
+      ],
+    );
+  }
+}
+
+String _range(CollectionPlan plan) =>
+    '${plan.center - plan.halfWidth}–${plan.center + plan.halfWidth}';
+
+/// The ways to shape the next collection, in one row, then the themes the
+/// player chose as removable chips. With none chosen, kiv picks a mix.
 class _ThemeChoice extends StatelessWidget {
   const _ThemeChoice({
     required this.chosen,
     required this.onAdd,
     required this.onRemove,
+    required this.onCustom,
   });
   final Set<String> chosen;
   final VoidCallback onAdd;
   final ValueChanged<String> onRemove;
+  final VoidCallback onCustom;
 
   @override
   Widget build(BuildContext context) {
@@ -906,6 +1251,19 @@ class _ThemeChoice extends StatelessWidget {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
+        OutlinedButton.icon(
+          onPressed: onCustom,
+          icon: const Icon(Icons.tune, size: 18),
+          label: const Text('Custom collection'),
+        ),
+        OutlinedButton.icon(
+          key: const Key('theme-add'),
+          onPressed: onAdd,
+          icon: const Icon(Icons.add, size: 18),
+          label: Text(
+            chosen.isEmpty ? 'Choose themes' : 'Add or change themes',
+          ),
+        ),
         for (final th in chosen)
           InputChip(
             label: Text(themeName(th)),
@@ -914,15 +1272,6 @@ class _ThemeChoice extends StatelessWidget {
             deleteIcon: const Icon(Icons.cancel, size: 18),
             deleteButtonTooltipMessage: 'Remove ${themeName(th)}',
           ),
-        ActionChip(
-          key: const Key('theme-add'),
-          avatar: const Icon(Icons.add, size: 18),
-          label: Text(
-            chosen.isEmpty ? 'Choose themes' : 'Add or change themes',
-          ),
-          visualDensity: VisualDensity.compact,
-          onPressed: onAdd,
-        ),
       ],
     );
   }
@@ -943,32 +1292,52 @@ class _PlanPreview extends StatelessWidget {
       counts[p.primaryTheme] = (counts[p.primaryTheme] ?? 0) + 1;
     }
     final top = counts.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+      ..sort((a, b) {
+        final d = b.value.compareTo(a.value);
+        return d != 0 ? d : themeName(a.key).compareTo(themeName(b.key));
+      });
+    // The themes this collection is aimed at stand out, and always show.
+    final aimed = {...plan.targetThemes, ...chosen};
+    final shown = [
+      for (final (i, e) in top.indexed)
+        if (i < 10 || aimed.contains(e.key)) e,
+    ];
+    final general = chartColor(context);
+    final targeted = theme.colorScheme.primary;
+    final tint = accentTint(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _Stat(
-              'Difficulty',
-              '${plan.center - plan.halfWidth}–${plan.center + plan.halfWidth}',
-              tooltip:
-                  'Lichess puzzle ratings, centred a little below your '
-                  'level so most puzzles are solvable.',
-            ),
-            _Stat('General', '${plan.general}'),
-            _Stat(
-              'Targeted',
-              '${plan.targeted}',
-              tooltip: plan.targetThemes.isEmpty
-                  ? 'No clear weak themes yet; a broad mix instead.'
-                  : 'Aimed at: ${plan.targetThemes.map(themeName).join(', ')}',
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
+        _StatTiles([
+          (
+            label: 'Difficulty',
+            value: _range(plan),
+            dot: null,
+            tooltip:
+                'Lichess puzzle ratings, centred a little below your '
+                'level so most puzzles are solvable.',
+          ),
+          (
+            label: 'General',
+            value: '${plan.general}',
+            dot: general,
+            tooltip: 'A broad mix at your level.',
+          ),
+          (
+            label: 'Targeted',
+            value: '${plan.targeted}',
+            dot: targeted,
+            tooltip: plan.targetThemes.isEmpty
+                ? 'No clear weak themes yet; a broad mix instead.'
+                : 'Aimed at: ${plan.targetThemes.map(themeName).join(', ')}',
+          ),
+        ]),
+        const SizedBox(height: Space.sm),
+        PlyShareBar(of: 'this collection', [
+          (label: 'General', value: plan.general, color: general),
+          (label: 'Targeted', value: plan.targeted, color: targeted),
+        ]),
+        const SizedBox(height: Space.md),
         if (plan.widened) ...[
           Text(
             'There are too few of these at your level, so the difficulty range '
@@ -991,11 +1360,27 @@ class _PlanPreview extends StatelessWidget {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final e in top.take(10))
-              Chip(
-                label: Text('${themeName(e.key)} ${e.value}'),
-                visualDensity: VisualDensity.compact,
-              ),
+            for (final e in shown)
+              if (aimed.contains(e.key))
+                Tooltip(
+                  message: 'Extra practice',
+                  child: Chip(
+                    avatar: LegendDot(targeted),
+                    label: Text('${themeName(e.key)} ${e.value}'),
+                    labelStyle: theme.textTheme.labelLarge?.copyWith(
+                      color: tint.ink,
+                    ),
+                    backgroundColor: tint.fill,
+                    side: BorderSide(color: tint.edge.withValues(alpha: 0.6)),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                )
+              else
+                Chip(
+                  label: Text('${themeName(e.key)} ${e.value}'),
+                  labelStyle: theme.textTheme.labelLarge,
+                  visualDensity: VisualDensity.compact,
+                ),
           ],
         ),
         if (plan.reusesOldPuzzles)
@@ -1004,6 +1389,71 @@ class _PlanPreview extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
       ],
+    );
+  }
+}
+
+typedef _Tile = ({String label, String value, Color? dot, String tooltip});
+
+/// Figures in tiles of one width, side by side, or below each other when the
+/// text is too large for that.
+class _StatTiles extends StatelessWidget {
+  const _StatTiles(this.tiles);
+  final List<_Tile> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PlyPalette.of(context);
+    final text = Theme.of(context).textTheme;
+    Widget tile(_Tile t) => Tooltip(
+      message: t.tooltip,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(Space.sm),
+        decoration: BoxDecoration(
+          color: p.background,
+          borderRadius: BorderRadius.circular(controlRadius),
+          border: Border.all(color: p.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (t.dot != null) ...[
+                  LegendDot(t.dot!),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
+                  child: Text(
+                    t.label,
+                    style: text.labelSmall?.copyWith(color: p.muted),
+                  ),
+                ),
+              ],
+            ),
+            // As tall when a long value is shrunk, so the tiles stay level.
+            SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(26),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(t.value, style: text.titleLarge),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (crowded(context)) {
+      return Column(
+        spacing: Space.sm,
+        children: [for (final t in tiles) tile(t)],
+      );
+    }
+    return Row(
+      spacing: Space.sm,
+      children: [for (final t in tiles) Expanded(child: tile(t))],
     );
   }
 }

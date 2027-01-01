@@ -361,6 +361,12 @@ List<Puzzle> quickFixPuzzles(
 /// median of the player's own ratings in recent games, else 1200.
 int quickFixRating(TrainingProfile? profile, Iterable<SavedGame> games) {
   if (profile != null && profile.calibrated) return profile.estimate.round();
+  return recentRating(games) ?? 1200;
+}
+
+/// The median of the player's own ratings in their latest 20 games; null when
+/// none of these has one.
+int? recentRating(Iterable<SavedGame> games) {
   final recent = games.toList()..sort((a, b) => b.date.compareTo(a.date));
   final elos = <int>[];
   for (final g in recent.take(20)) {
@@ -371,7 +377,7 @@ int quickFixRating(TrainingProfile? profile, Iterable<SavedGame> games) {
     );
     if (e != null) elos.add(e);
   }
-  if (elos.isEmpty) return 1200;
+  if (elos.isEmpty) return null;
   elos.sort();
   return elos[elos.length ~/ 2];
 }

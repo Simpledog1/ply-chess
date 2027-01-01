@@ -88,7 +88,7 @@ void main() {
     await tester.pump();
     expect(find.text('Puzzle Training'), findsOneWidget);
     expect(find.text('How it works'), findsOneWidget);
-    await act(() => tester.tap(find.text('Continue')));
+    await act(() => tester.tap(find.text('Find my level')));
     expect(training.profile!.estimate, 1200);
 
     // 2. Calibration can be skipped; then the collection preview.
