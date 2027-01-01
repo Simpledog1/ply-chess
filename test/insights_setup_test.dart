@@ -292,7 +292,7 @@ void main() {
         profile: Profile(site: ChessSite.lichess, username: 'Ann'),
       );
       await tester.scrollUntilVisible(
-        find.text('Train fork'),
+        find.byTooltip('Train fork'),
         300,
         scrollable: find.byType(Scrollable).first,
       );
@@ -305,8 +305,8 @@ void main() {
       final next = c.planCollection(50, seed: 1) as CollectionPlan;
       expect(next.targetThemes, containsAll(['fork', 'defensiveMove']));
 
-      await tester.ensureVisible(find.text('Train fork'));
-      await tester.tap(find.text('Train fork'));
+      await tester.ensureVisible(find.byTooltip('Train fork'));
+      await tester.tap(find.byTooltip('Train fork'));
       await tester.pumpAndSettle();
       bool on(String chip) => tester
           .widget<FilterChip>(find.widgetWithText(FilterChip, chip))

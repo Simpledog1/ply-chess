@@ -68,8 +68,11 @@ class OverviewCards extends StatelessWidget {
       return '${s.label} ${a == null ? '–' : '${a.toStringAsFixed(1)}%'}';
     }
 
+    // The last, empty child puts a ring halfway down a card that is taller.
+    const foot = SizedBox.shrink();
     final accuracyPanel = InsightsSection(
       title: 'Average accuracy',
+      spread: true,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -83,11 +86,13 @@ class OverviewCards extends StatelessWidget {
             Text('$n reviewed\n${n == 1 ? 'game' : 'games'}', style: muted),
           ],
         ),
-        const SizedBox(height: Space.sm),
-        Center(
-          child: Text(
-            '${side(Side.white)} · ${side(Side.black)}',
-            style: tabular(muted),
+        Padding(
+          padding: const EdgeInsets.only(top: Space.sm),
+          child: Center(
+            child: Text(
+              '${side(Side.white)} · ${side(Side.black)}',
+              style: tabular(muted),
+            ),
           ),
         ),
       ],
@@ -95,6 +100,7 @@ class OverviewCards extends StatelessWidget {
 
     final resultsPanel = InsightsSection(
       title: 'Results',
+      spread: true,
       about: 'Score counts a win as 1 and a draw as ½.',
       children: [
         PlyDonutChart(
@@ -116,11 +122,17 @@ class OverviewCards extends StatelessWidget {
               : '${((w + d / 2) / played * 100).round()}',
           caption: 'score',
         ),
+        foot,
       ],
     );
 
     final errorsPanel = InsightsSection(
       title: 'Errors per game',
+      trailing: Text(
+        '${(errorKinds.keys.fold(0, (sum, c) => sum + ins.count(c)) / n).toStringAsFixed(1)}'
+        ' total / game',
+        style: tabular(muted),
+      ),
       children: [
         const SizedBox(height: Space.xs),
         Row(
@@ -188,16 +200,36 @@ class TrendSection extends StatelessWidget {
           Text('Review one more game to see a trend.', style: muted),
         if (recent != null && prev != null) ...[
           const SizedBox(height: Space.sm),
-          Text(
-            'Last 10 games ${recent.toStringAsFixed(1)}% · previous 10 '
-            '${prev.toStringAsFixed(1)}% '
-            '(${recent >= prev ? '+' : ''}${(recent - prev).toStringAsFixed(1)})',
+          Text.rich(
+            TextSpan(
+              text:
+                  'Last 10 games ${recent.toStringAsFixed(1)}% · previous 10 '
+                  '${prev.toStringAsFixed(1)}% ',
+              children: [_delta(context, recent - prev)],
+            ),
             style: muted,
           ),
         ],
       ],
     );
   }
+}
+
+/// `(-0.2)`, coloured by the figure shown, so that 0.0 is neutral.
+TextSpan _delta(BuildContext context, double change) {
+  final d = (change * 10).round() / 10;
+  return TextSpan(
+    text: '(${d > 0 ? '+' : ''}${d == 0 ? '0.0' : d.toStringAsFixed(1)})',
+    style: d == 0
+        ? null
+        : TextStyle(
+            color: classInk(
+              context,
+              d > 0 ? MoveClass.best : MoveClass.blunder,
+            ),
+            fontWeight: FontWeight.w600,
+          ),
+  );
 }
 
 /// The phases played best and worst, or nulls when too few moves or too small
@@ -316,6 +348,13 @@ class WeaknessesSection extends StatelessWidget {
     final p = PlyPalette.of(context);
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     final games = ins.reviewedGames;
+    final judged = [
+      for (final w in ins.weaknesses)
+        if (w.evidence(games) != Evidence.insufficient) w,
+    ];
+    final ceiling = barCeiling([
+      for (final w in judged) ...[w.rate, w.baselineRate],
+    ]);
     return InsightsSection(
       title: 'Possible weaknesses',
       about:
@@ -350,25 +389,43 @@ class WeaknessesSection extends StatelessWidget {
           )
         else if (games < 10)
           Text('$games games: still tentative.', style: muted),
-        if (ins.weaknesses.any(
-          (w) => w.evidence(games) != Evidence.insufficient,
-        ))
-          Text('The line is your rate in other moves.', style: muted),
+        if (judged.isNotEmpty)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  'The line is your rate in other moves.',
+                  style: muted,
+                ),
+              ),
+              const SizedBox(width: Space.sm),
+              Text(
+                scaleLabel(ceiling),
+                style: tabular(
+                  theme.textTheme.labelSmall?.copyWith(color: p.muted),
+                ),
+              ),
+            ],
+          ),
         for (final w
             in [...ins.weaknesses]..sort(
               (a, b) =>
                   b.evidence(games).index.compareTo(a.evidence(games).index),
             ))
-          WeaknessTile(w, games),
+          WeaknessTile(w, games, ceiling: ceiling),
       ],
     );
   }
 }
 
 class WeaknessTile extends StatelessWidget {
-  const WeaknessTile(this.w, this.games, {super.key});
+  const WeaknessTile(this.w, this.games, {super.key, this.ceiling = 1});
   final WeaknessStat w;
   final int games;
+
+  /// What a full track stands for, the same for every area.
+  final double ceiling;
 
   static const _icons = {
     'Tactics': Icons.bolt,
@@ -453,8 +510,21 @@ class WeaknessTile extends StatelessWidget {
                 label: w.title,
                 fraction: w.rate,
                 marker: w.baselineRate,
+                ceiling: ceiling,
                 value: ev.label,
                 color: color,
+                trailing:
+                    ev == Evidence.recurring &&
+                        themesForWeakness(w.title).isNotEmpty
+                    ? OutlinedButton(
+                        style: compactButton(context),
+                        onPressed: () => InsightsActions.trainThemes(
+                          context,
+                          themesForWeakness(w.title),
+                        ),
+                        child: const Text('Train this'),
+                      )
+                    : null,
               ),
             ),
             Text(
@@ -464,21 +534,17 @@ class WeaknessTile extends StatelessWidget {
             ),
           ],
           if (puzzles.attempted >= t.config.minThemeAttempts)
-            Text(
-              'In puzzles: ${puzzles.firstTry} of ${puzzles.attempted} solved '
-              'first try (${puzzles.firstTryRate!.round()}%)',
-              style: small,
-            ),
-          if (ev == Evidence.recurring && themesForWeakness(w.title).isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () => InsightsActions.trainThemes(
-                  context,
-                  themesForWeakness(w.title),
-                ),
-                icon: const Icon(Icons.extension_outlined, size: 18),
-                label: const Text('Train this'),
+            Padding(
+              // Under the name, past the icon.
+              padding: EdgeInsets.only(
+                left: ev == Evidence.insufficient && !crowded(context)
+                    ? 18 + Space.md
+                    : 0,
+              ),
+              child: Text(
+                'In puzzles: ${puzzles.firstTry} of ${puzzles.attempted} '
+                'solved first try (${puzzles.firstTryRate!.round()}%)',
+                style: small,
               ),
             ),
         ],
@@ -507,6 +573,16 @@ class PuzzleThemesSection extends StatelessWidget {
       for (final s in t.stats.firstExposureThemes.values)
         if (s.attempts >= min) s,
     ]..sort((a, b) => a.firstTryRate.compareTo(b.firstTryRate));
+    // The theme nearest to its first result, while none has one.
+    final next = themes.isNotEmpty
+        ? null
+        : ([...t.stats.firstExposureThemes.values]..sort((a, b) {
+                final d = b.attempts.compareTo(a.attempts);
+                return d != 0
+                    ? d
+                    : themeName(a.theme).compareTo(themeName(b.theme));
+              }))
+              .firstOrNull;
     return InsightsSection(
       title: 'Puzzle themes',
       about:
@@ -522,6 +598,16 @@ class PuzzleThemesSection extends StatelessWidget {
         ),
         if (themes.isEmpty)
           Text('No theme has $min puzzles yet.', style: muted),
+        if (next != null) ...[
+          const SizedBox(height: Space.sm),
+          PlyComparisonBar(
+            label: themeName(next.theme),
+            fraction: next.attempts / min,
+            note: '${next.attempts} / $min',
+            color: chartColor(context),
+          ),
+          Text('The closest theme to a first result.', style: muted),
+        ],
         for (final s in themes.take(_shown)) ...[
           PlyComparisonBar(
             label: themeName(s.theme),
@@ -532,24 +618,26 @@ class PuzzleThemesSection extends StatelessWidget {
             color: weak.contains(s.theme)
                 ? classColor(context, MoveClass.mistake)
                 : chartColor(context),
+            trailing: weak.contains(s.theme)
+                ? Tooltip(
+                    message: 'Train ${themeName(s.theme).toLowerCase()}',
+                    child: OutlinedButton(
+                      style: compactButton(context),
+                      onPressed: () =>
+                          InsightsActions.trainThemes(context, {s.theme}),
+                      child: const Text('Train'),
+                    ),
+                  )
+                : null,
           ),
-          if (weak.contains(s.theme))
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () =>
-                    InsightsActions.trainThemes(context, {s.theme}),
-                icon: const Icon(Icons.extension_outlined, size: 18),
-                label: Text('Train ${themeName(s.theme).toLowerCase()}'),
-              ),
-            ),
         ],
       ],
     );
   }
 }
 
-/// Learning points across games, with a bar for how many games had each.
+/// Learning points across games, with a bar for how often each was seen,
+/// against the one seen most.
 class LearningSection extends StatelessWidget {
   const LearningSection({super.key, required this.ins});
   final Insights ins;
@@ -561,7 +649,20 @@ class LearningSection extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: p.muted);
     final scale = MediaQuery.textScalerOf(context).scale;
     final lessons = ins.lessons.entries.toList()
-      ..sort((a, b) => b.value.$2.compareTo(a.value.$2));
+      ..sort((a, b) {
+        final d = b.value.$1.compareTo(a.value.$1);
+        return d != 0 ? d : b.value.$2.compareTo(a.value.$2);
+      });
+    final most = lessons.isEmpty ? 1 : lessons.first.value.$1;
+    final recurringColor = classColor(context, MoveClass.mistake);
+    Widget legend(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LegendDot(color),
+        const SizedBox(width: Space.xs),
+        Flexible(child: Text(label, style: muted)),
+      ],
+    );
     return InsightsSection(
       title: 'Learning points across games',
       about:
@@ -571,7 +672,21 @@ class LearningSection extends StatelessWidget {
       // A few rows would drift apart.
       spread: lessons.length >= 6,
       children: [
-        if (lessons.isEmpty) Text('None yet.', style: muted),
+        if (lessons.isEmpty)
+          Text('None yet.', style: muted)
+        else
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xs),
+            child: Wrap(
+              spacing: Space.md,
+              runSpacing: 2,
+              children: [
+                legend(recurringColor, 'Recurring'),
+                legend(chartColor(context), 'Not recurring'),
+                Text('Scaled to highest count ($most×)', style: muted),
+              ],
+            ),
+          ),
         for (final e in lessons)
           HoverRegion(
             builder: (context, hovered) => Container(
@@ -606,15 +721,13 @@ class LearningSection extends StatelessWidget {
                   Expanded(
                     child: PlyComparisonBar(
                       label: e.key.label,
-                      fraction: ins.reviewedGames == 0
-                          ? 0
-                          : e.value.$2 / ins.reviewedGames,
+                      fraction: e.value.$1 / most,
                       value: ins.isRecurring(e.key) ? 'Recurring' : '',
                       note:
                           '${e.value.$2} of ${ins.reviewedGames} '
                           '${ins.reviewedGames == 1 ? 'game' : 'games'}',
                       color: ins.isRecurring(e.key)
-                          ? classColor(context, MoveClass.mistake)
+                          ? recurringColor
                           : chartColor(context),
                     ),
                   ),

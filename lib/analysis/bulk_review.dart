@@ -194,6 +194,11 @@ class BulkReviewer extends ChangeNotifier {
     _running?.stop();
   }
 
+  /// Forgets the last result or error once the player has read it.
+  void dismiss() {
+    if (!running) _end(BulkPhase.idle, null);
+  }
+
   void _end(BulkPhase p, String? text) {
     phase = p;
     message = text;

@@ -215,6 +215,14 @@ class BlunderStore extends ChangeNotifier {
 
   Blunder? byId(String id) => _items[_keyOf(id)];
 
+  /// Whether the position [fen] needs no practice now: solved and still
+  /// resting, learned, or set aside with "I know this".
+  bool settled(String fen) {
+    final b = _items[fen];
+    return b != null &&
+        (b.retired || b.solvedAt != null && b.due.isAfter(_now()));
+  }
+
   /// The first recorded try at each position from an analysed game.
   Iterable<Attempt> get firstAttempts => [
     for (final b in _items.values)

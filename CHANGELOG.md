@@ -8,6 +8,18 @@
   progress from Ply; the old folder stays as a backup. The installer replaces
   Ply and its shortcuts.
 
+### New layout
+- **Today, Puzzle Training and Insights share one desktop layout**: cards side
+  by side on a wide window, one column when it is narrow or the text is large.
+- Bars that are compared share one scale that fits them, such as `0–40%`, with
+  your rate in other moves marked and named on the spot.
+- Today shows your focus habit beside today's training, which says how much is
+  done and keeps a finished queue as a quiet green bar.
+- Puzzle Training sets up in one view, with the time a day for each size, and
+  shows what cycle 1 will hold before you start it.
+- In Insights a failed update can be retried or closed, puzzle themes sit
+  beside openings, and missed tactics you have solved are marked Reviewed.
+
 ### Tidied
 - Card titles and their buttons line up on Today and Insights, dates read the
   same everywhere (`29 Dec 2026`), and the square names in Know the board are

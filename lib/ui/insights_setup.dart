@@ -344,58 +344,144 @@ class _InsightsUpdateRowState extends State<InsightsUpdateRow> {
     final p = PlyPalette.of(context);
     final muted = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: p.muted);
+    void update() => startBulkReview(
+      s,
+      profile.site,
+      profile.username,
+      s.settings.insightsGames,
+    );
     return ListenableBuilder(
       listenable: bulk,
-      builder: (context, _) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.lg,
-          vertical: Space.md,
-        ),
-        decoration: p.panelBox(),
-        child: bulk.running
-            ? BulkProgress(bulk: bulk)
-            : Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    'Based on ${profile.site.label} · ${profile.username} · '
-                    '${widget.reviewedGames} games',
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(fontFeatures: tabularFigures),
-                  ),
-                  TextButton(
-                    onPressed: () => startBulkReview(
-                      s,
-                      profile.site,
-                      profile.username,
-                      s.settings.insightsGames,
-                    ),
-                    child: const Text('Update'),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => _changing = true),
-                    child: const Text('Change account'),
-                  ),
-                  if (bulk.message != null)
-                    Text(
-                      bulk.message!,
-                      style: bulk.phase == BulkPhase.failed
-                          ? muted?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            )
-                          : muted,
-                    ),
-                  if (widget.clockNote)
-                    Text(
-                      'No clock times in these games. Update fetches them, '
-                      'which turns on the rushing and time-trouble checks.',
-                      style: muted,
-                    ),
-                ],
+      builder: (context, _) {
+        final failed = bulk.phase == BulkPhase.failed && bulk.message != null;
+        final based = Text(
+          'Based on ${profile.site.label} · ${profile.username} · '
+          '${widget.reviewedGames} games',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(fontFeatures: tabularFigures),
+        );
+        final actions = Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Space.md,
+          runSpacing: Space.xs,
+          children: [
+            OutlinedButton(
+              style: compactButton(context),
+              onPressed: update,
+              child: const Text('Update'),
+            ),
+            TextButton(
+              style: linkButton(context).copyWith(
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
               ),
+              onPressed: () => setState(() => _changing = true),
+              child: const Text('Change account'),
+            ),
+          ],
+        );
+        final below =
+            MediaQuery.sizeOf(context).width <
+            MediaQuery.textScalerOf(context).scale(560);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.lg,
+                vertical: Space.sm,
+              ),
+              decoration: p.panelBox(),
+              child: bulk.running
+                  ? BulkProgress(bulk: bulk)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (below) ...[
+                          based,
+                          const SizedBox(height: Space.xs),
+                          actions,
+                        ] else
+                          Row(
+                            children: [
+                              Expanded(child: based),
+                              const SizedBox(width: Space.md),
+                              actions,
+                            ],
+                          ),
+                        if (bulk.message != null && !failed)
+                          Text(bulk.message!, style: muted),
+                        if (widget.clockNote)
+                          Text(
+                            'No clock times in these games. Update fetches '
+                            'them, which turns on the rushing and '
+                            'time-trouble checks.',
+                            style: muted,
+                          ),
+                      ],
+                    ),
+            ),
+            if (failed) ...[
+              const SizedBox(height: Space.sm),
+              _ErrorBanner(
+                message: bulk.message!,
+                onRetry: update,
+                onDismiss: bulk.dismiss,
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A failed update, in a slim line of its own until it is retried or closed.
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({
+    required this.message,
+    required this.onRetry,
+    required this.onDismiss,
+  });
+  final String message;
+  final VoidCallback onRetry, onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final red = tintOf(context, PlyPalette.of(context).red, strength: 0.12);
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.only(left: Space.lg, right: Space.xs),
+        decoration: BoxDecoration(
+          color: red.fill,
+          borderRadius: BorderRadius.circular(panelRadius),
+          border: Border.all(color: red.edge.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.error_outline, size: 18, color: red.ink),
+            const SizedBox(width: Space.sm),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                child: Text(message, style: TextStyle(color: red.ink)),
+              ),
+            ),
+            const SizedBox(width: Space.sm),
+            OutlinedButton(
+              style: compactButton(context),
+              onPressed: onRetry,
+              child: const Text('Retry'),
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: onDismiss,
+              icon: const Icon(Icons.close, size: 18),
+            ),
+          ],
+        ),
       ),
     );
   }

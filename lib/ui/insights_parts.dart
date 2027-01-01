@@ -31,7 +31,7 @@ class InsightsSection extends StatelessWidget {
   /// A note or controls on the right of the title.
   final Widget? trailing;
 
-  /// A text button on the right of the title. Its own padding hangs into the
+  /// A link on the right of the title. Its own padding hangs into the
   /// card's, so its label ends where the content does and the title sits as
   /// high as in a card without one.
   final TextButton? action;

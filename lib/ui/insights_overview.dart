@@ -31,14 +31,15 @@ class OpeningsSection extends StatelessWidget {
         for (final o in ins.openingProblems) ...[
           const Hairline(),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(vertical: Space.sm),
             child: Builder(
               builder: (context) {
                 final errors = Text(
                   '${plural(o.errors, 'error')} in ${plural(o.games, 'game')}',
                   style: muted,
                 );
-                final train = TextButton(
+                final train = OutlinedButton(
+                  style: compactButton(context),
                   onPressed: () => s.openTraining(
                     TrainingPage.openings,
                     OpeningFocus(o.side, o.opening.split(':').first.trim()),
@@ -48,19 +49,30 @@ class OpeningsSection extends StatelessWidget {
                 if (crowded(context)) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [Text(o.opening), errors, train],
+                    spacing: Space.xs,
+                    children: [
+                      Text(o.opening),
+                      errors,
+                      Align(alignment: Alignment.centerRight, child: train),
+                    ],
                   );
                 }
                 return Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        o.opening,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            o.opening,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          errors,
+                        ],
                       ),
                     ),
-                    errors,
+                    const SizedBox(width: Space.md),
                     train,
                   ],
                 );
@@ -98,6 +110,7 @@ class _MissedTacticsSectionState extends State<MissedTacticsSection> {
     return InsightsSection(
       title: 'Missed tactics to review',
       action: TextButton(
+        style: linkButton(context),
         onPressed: ins.missedTactics.isEmpty
             ? null
             : () => InsightsActions.drillTactics(context, missed),
@@ -106,29 +119,71 @@ class _MissedTacticsSectionState extends State<MissedTacticsSection> {
       children: [
         if (ins.missedTactics.isEmpty)
           Text('None found in your reviewed games.', style: muted),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [
-            for (final m in _all ? missed : missed.take(_few))
-              PositionCard(
-                position: m.game.game.positionAt(m.review.ply),
-                lastMove: m.game.game.lastMoveAt(m.review.ply),
-                onPractice: () => InsightsActions.drillTactics(context, [m]),
-                badge: ClassBadge(m.review.cls, size: 18),
-                title: 'Move ${m.game.game.positionAt(m.review.ply).fullmoves}',
-                subtitle: m.game.title,
-                onTap: () => s.open(m.game, atPly: m.review.ply),
-              ),
-          ],
-        ),
+        if (missed.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, c) {
+              // As many columns as fit, from edge to edge.
+              final columns = ((c.maxWidth + Space.sm) / (130 + Space.sm))
+                  .floor()
+                  .clamp(1, _few);
+              final size = MiniBoard.snap(
+                context,
+                ((c.maxWidth + Space.sm) / columns - Space.sm).clamp(0, 320),
+              );
+              final gap = columns == 1
+                  ? Space.sm
+                  : (c.maxWidth - size * columns) / (columns - 1);
+              return Wrap(
+                // A hair less, so rounding never breaks the row.
+                spacing: gap - 0.01,
+                runSpacing: Space.md,
+                children: [
+                  for (final m in _all ? missed : missed.take(_few))
+                    _tile(context, s, m, size),
+                ],
+              );
+            },
+          ),
         if (missed.length > _few)
-          OutlinedButton.icon(
-            onPressed: () => setState(() => _all = !_all),
-            icon: Icon(_all ? Icons.expand_less : Icons.expand_more, size: 18),
-            label: Text(_all ? 'Show fewer' : 'View all (${missed.length})'),
+          Padding(
+            padding: const EdgeInsets.only(top: Space.md),
+            child: OutlinedButton.icon(
+              style: compactButton(context),
+              onPressed: () => setState(() => _all = !_all),
+              icon: Icon(
+                _all ? Icons.expand_less : Icons.expand_more,
+                size: 18,
+              ),
+              label: Text(_all ? 'Show fewer' : 'View all (${missed.length})'),
+            ),
           ),
       ],
+    );
+  }
+
+  Widget _tile(BuildContext context, Services s, MyMove m, double size) {
+    final position = m.game.game.positionAt(m.review.ply);
+    final reviewed = s.training.blunders?.settled(position.fen) ?? false;
+    return PositionCard(
+      size: size,
+      position: position,
+      lastMove: m.game.game.lastMoveAt(m.review.ply),
+      onPractice: () => InsightsActions.drillTactics(context, [m]),
+      reviewed: reviewed,
+      // A tactic can be missed by a move that is still rated good. Its tick
+      // would read as solved.
+      badge: reviewed
+          ? Icon(
+              Icons.check_circle,
+              size: 18,
+              color: PlyPalette.of(context).green,
+            )
+          : m.review.cls.isError
+          ? ClassBadge(m.review.cls, size: 18)
+          : null,
+      title: 'Move ${position.fullmoves}',
+      subtitle: m.game.versus,
+      onTap: () => s.open(m.game, atPly: m.review.ply),
     );
   }
 }

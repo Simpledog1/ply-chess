@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/ply_data_viz.dart';
 import '../theme/ply_theme.dart';
+import '../theme/widgets.dart';
 import 'board/chess_board.dart';
 import 'dates.dart';
 
@@ -116,19 +117,56 @@ class TrendChart extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.only(left: insets.left, right: insets.right),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final t in [points.first, points.last])
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(shortDate(t.$1), style: label),
-                  ),
-                ),
-            ],
+          child: SizedBox(
+            height: 18 * grow,
+            child: LayoutBuilder(
+              builder: (context, c) => _dates(c.maxWidth, grow, label),
+            ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// The first and last date and, where there is room, up to two between
+  /// them, each below its own game.
+  Widget _dates(double width, double grow, TextStyle style) {
+    final n = points.length;
+    final room = 52 * grow;
+    final between = ((width / room - 2) / 1.3).floor().clamp(0, 2);
+    final ticks = <int>[0];
+    for (var i = 1; i <= between; i++) {
+      final at = ((n - 1) * i / (between + 1)).round();
+      // Several games on one day need no second label.
+      if (at > ticks.last &&
+          at < n - 1 &&
+          shortDate(points[at].$1) != shortDate(points[ticks.last].$1) &&
+          shortDate(points[at].$1) != shortDate(points.last.$1)) {
+        ticks.add(at);
+      }
+    }
+    if (n > 1) ticks.add(n - 1);
+    return Stack(
+      children: [
+        for (final (k, i) in ticks.indexed)
+          Positioned(
+            left: k == 0
+                ? 0
+                : i == n - 1
+                ? null
+                : width * i / (n - 1) - room / 2,
+            right: k > 0 && i == n - 1 ? 0 : null,
+            width: math.min(room, width / 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: k == 0
+                  ? Alignment.centerLeft
+                  : i == n - 1
+                  ? Alignment.centerRight
+                  : Alignment.center,
+              child: Text(shortDate(points[i].$1), style: style),
+            ),
+          ),
       ],
     );
   }
@@ -156,17 +194,23 @@ class MiniBoard extends StatelessWidget {
   final bool active;
   final List<Widget> actions;
 
+  /// The side a board of [size] really gets: whole physical pixels a square.
+  static double snap(BuildContext context, double size) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return (size * dpr / 8).floor() * 8 / dpr;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = PlyPalette.of(context);
     // The board keeps to whole physical pixels per square; so does its frame.
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final side = (size * dpr / 8).floor() * 8 / dpr;
+    final side = snap(context, size);
+    final radius = BorderRadius.circular(miniBoardRadius);
     return Container(
       width: side,
       height: side,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: radius,
         boxShadow: [
           if (active)
             BoxShadow(
@@ -177,19 +221,22 @@ class MiniBoard extends StatelessWidget {
         ],
       ),
       foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(controlRadius),
+        borderRadius: radius,
         border: Border.all(
           color: active ? Theme.of(context).colorScheme.primary : p.line,
         ),
       ),
       child: Stack(
         children: [
-          IgnorePointer(
-            child: ChessBoard(
-              position: position,
-              orientation: orientation,
-              lastMove: lastMove,
-              showCoordinates: false,
+          ClipRRect(
+            borderRadius: radius,
+            child: IgnorePointer(
+              child: ChessBoard(
+                position: position,
+                orientation: orientation,
+                lastMove: lastMove,
+                showCoordinates: false,
+              ),
             ),
           ),
           if (active)
@@ -254,6 +301,8 @@ class PositionCard extends StatelessWidget {
     this.badge,
     this.onPractice,
     this.onRemove,
+    this.size,
+    this.reviewed = false,
   });
 
   /// Null when the stored position cannot be read.
@@ -272,14 +321,25 @@ class PositionCard extends StatelessWidget {
   final Widget? badge;
   final VoidCallback? onRemove;
 
+  /// The board's side in a grid that lines its boards up edge to edge; null
+  /// for the usual size with a margin around it.
+  final double? size;
+
+  /// Solved already: the board steps back behind a tag.
+  final bool reviewed;
+
   static const _size = 152.0;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = PlyPalette.of(context);
+    final side = size ?? _size;
+    final board = position == null
+        ? Icon(Icons.broken_image_outlined, color: p.muted)
+        : null;
     return SizedBox(
-      width: _size + Space.md,
+      width: size ?? _size + Space.md,
       child: HoverRegion(
         builder: (context, hovered) => Material(
           color: Colors.transparent,
@@ -287,26 +347,39 @@ class PositionCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(panelRadius),
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.all(6),
+              padding: size == null ? const EdgeInsets.all(6) : EdgeInsets.zero,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox.square(
-                    dimension: _size,
-                    child: position == null
-                        ? Icon(Icons.broken_image_outlined, color: p.muted)
-                        : MiniBoard(
-                            position: position!,
-                            orientation: position!.turn,
-                            size: _size,
-                            lastMove: lastMove,
-                            active: hovered,
-                            actions: [
-                              const BoardAction('Review'),
-                              if (onPractice != null)
-                                BoardAction('Practise', onTap: onPractice),
-                            ],
-                          ),
+                    dimension: side,
+                    child:
+                        board ??
+                        Stack(
+                          children: [
+                            Opacity(
+                              opacity: reviewed && !hovered ? 0.5 : 1,
+                              child: MiniBoard(
+                                position: position!,
+                                orientation: position!.turn,
+                                size: side,
+                                lastMove: lastMove,
+                                active: hovered,
+                                actions: [
+                                  const BoardAction('Review'),
+                                  if (onPractice != null)
+                                    BoardAction('Practise', onTap: onPractice),
+                                ],
+                              ),
+                            ),
+                            if (reviewed)
+                              Positioned(
+                                top: 6,
+                                left: 6,
+                                child: PlyPill('Reviewed', color: p.green),
+                              ),
+                          ],
+                        ),
                   ),
                   const SizedBox(height: 6),
                   Row(

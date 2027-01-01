@@ -57,6 +57,9 @@ class HabitsSection extends StatelessWidget {
         if (s.evidence(n) == Evidence.insufficient) s,
     ];
     final checked = ins.habits.length - recurring.length - gathering.length;
+    final ceiling = barCeiling([
+      for (final s in recurring) ...[s.rate, s.compRate],
+    ]);
     return InsightsSection(
       title: 'Detected habits',
       about:
@@ -79,11 +82,13 @@ class HabitsSection extends StatelessWidget {
               style: muted,
             ),
           ),
+        if (recurring.isNotEmpty) _HabitScale(ceiling),
         for (final s in recurring) ...[
           const Hairline(),
           HabitRow(
             key: rowKeys.putIfAbsent(habitKeyOf(s), GlobalKey.new),
             stat: s,
+            ceiling: ceiling,
             focus: focus,
             reviewedGames: ins.reviewedGames,
             open: expanded == habitKeyOf(s),
@@ -109,6 +114,60 @@ class HabitsSection extends StatelessWidget {
   static double _excess(HabitStat s) => s.hits - s.exposed * s.compRate;
 }
 
+/// The columns of a habit row after its name, which the scale above the bars
+/// lines up with.
+abstract final class _HabitColumns {
+  static const bar = 200.0, delta = 72.0, rates = 96.0, games = 70.0;
+  static double fix(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(24) + 24;
+
+  /// Whether a row of [width] has room for the bar.
+  static bool wide(BuildContext context, double width) =>
+      width >= MediaQuery.textScalerOf(context).scale(640);
+}
+
+/// What the habit bars' tracks stand for, once, above their column.
+class _HabitScale extends StatelessWidget {
+  const _HabitScale(this.ceiling);
+  final double ceiling;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale;
+    return LayoutBuilder(
+      builder: (context, c) => !_HabitColumns.wide(context, c.maxWidth)
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  SizedBox(
+                    width: _HabitColumns.bar,
+                    child: Text(
+                      scaleLabel(ceiling),
+                      textAlign: TextAlign.end,
+                      style: tabular(
+                        Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: PlyPalette.of(context).muted),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width:
+                        scale(_HabitColumns.delta) +
+                        scale(_HabitColumns.rates) +
+                        scale(_HabitColumns.games) +
+                        Space.md +
+                        _HabitColumns.fix(context),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
 /// One habit: name, your rate against your other moves, games, and Fix.
 class HabitRow extends StatelessWidget {
   const HabitRow({
@@ -118,8 +177,12 @@ class HabitRow extends StatelessWidget {
     required this.reviewedGames,
     required this.open,
     required this.onToggle,
+    this.ceiling = 1,
   });
   final HabitStat stat;
+
+  /// What a full track stands for, the same in every row.
+  final double ceiling;
   final FocusStore? focus;
   final int reviewedGames;
   final bool open;
@@ -141,12 +204,12 @@ class HabitRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(controlRadius),
             onTap: onToggle,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+              padding: const EdgeInsets.fromLTRB(4, 6, 0, 6),
               child: LayoutBuilder(
                 builder: (context, c) {
                   // Narrow: the name has a line of its own, the numbers go
                   // below it. The columns grow with the text size.
-                  final wide = c.maxWidth >= scale(640);
+                  final wide = _HabitColumns.wide(context, c.maxWidth + 4);
                   final narrow = c.maxWidth < scale(400);
                   final name = Text(
                     habitTitle(stat),
@@ -187,15 +250,16 @@ class HabitRow extends StatelessWidget {
                       ),
                       if (wide) ...[
                         SizedBox(
-                          width: 200,
+                          width: _HabitColumns.bar,
                           child: PlyComparisonBar(
                             fraction: stat.rate,
                             marker: stat.compRate,
+                            ceiling: ceiling,
                             color: classColor(context, MoveClass.mistake),
                           ),
                         ),
                         SizedBox(
-                          width: scale(72),
+                          width: scale(_HabitColumns.delta),
                           child: Align(
                             alignment: Alignment.centerRight,
                             child: PlyDeltaBadge(
@@ -207,7 +271,7 @@ class HabitRow extends StatelessWidget {
                       ],
                       if (!narrow) ...[
                         SizedBox(
-                          width: scale(96),
+                          width: scale(_HabitColumns.rates),
                           child: Text(
                             rates,
                             textAlign: TextAlign.end,
@@ -215,7 +279,7 @@ class HabitRow extends StatelessWidget {
                           ),
                         ),
                         SizedBox(
-                          width: scale(70),
+                          width: scale(_HabitColumns.games),
                           child: Text(
                             games,
                             textAlign: TextAlign.end,
@@ -223,9 +287,14 @@ class HabitRow extends StatelessWidget {
                           ),
                         ),
                       ],
-                      TextButton(
-                        onPressed: () => InsightsActions.drill(context, stat),
-                        child: const Text('Fix'),
+                      const SizedBox(width: Space.md),
+                      SizedBox(
+                        width: _HabitColumns.fix(context),
+                        child: OutlinedButton(
+                          style: compactButton(context),
+                          onPressed: () => InsightsActions.drill(context, stat),
+                          child: const Text('Fix'),
+                        ),
                       ),
                     ],
                   );
@@ -291,7 +360,7 @@ class _Expanded extends StatelessWidget {
                     title:
                         '${Setup.parseFen(pos.fen).fullmoves}'
                         '${pos.side == Side.white ? '.' : '…'} ${pos.playedSan}',
-                    subtitle: s.store.byId(pos.gameId)?.title ?? '',
+                    subtitle: s.store.byId(pos.gameId)?.versus ?? '',
                     onTap: () =>
                         InsightsActions.open(context, pos.gameId, pos.ply),
                   ),

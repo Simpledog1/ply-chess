@@ -82,12 +82,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ? null
             : focusProgress(active, ins.gameHabits);
         const gap = SizedBox(height: Space.md);
-        final puzzles = [
-          if (s.training.stats.firstExposures.isNotEmpty) ...const [
-            gap,
-            PuzzleThemesSection(),
-          ],
-        ];
+        final puzzles = s.training.stats.firstExposures.isEmpty
+            ? null
+            : const PuzzleThemesSection();
+        final openings = ins.openingProblems.isEmpty
+            ? null
+            : OpeningsSection(ins: ins);
         final settingUp =
             s.bulk != null && ins.reviewedGames < minGamesForInsights;
         return Scaffold(
@@ -133,7 +133,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           gap,
                         ],
                         const PinnedSection(),
-                        ...puzzles,
+                        if (puzzles != null) ...[gap, puzzles],
                       ] else ...[
                         FocusHero(
                           ins: ins,
@@ -163,10 +163,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           WeaknessesSection(ins: ins),
                           LearningSection(ins: ins),
                         ),
-                        ...puzzles,
-                        if (ins.openingProblems.isNotEmpty) ...[
+                        if (puzzles != null && openings != null) ...[
                           gap,
-                          OpeningsSection(ins: ins),
+                          SidePair(puzzles, openings),
+                        ] else if (puzzles ?? openings case final one?) ...[
+                          gap,
+                          one,
                         ],
                         gap,
                         MissedTacticsSection(ins: ins),
