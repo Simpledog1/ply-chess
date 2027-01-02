@@ -48,6 +48,9 @@ Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Excludes: "Pl
 Type: files; Name: "{app}\Ply.exe"
 Type: files; Name: "{autoprograms}\Ply.lnk"
 Type: files; Name: "{autodesktop}\Ply.lnk"
+; The Voxel and Shogun piece sets were removed; an upgrade takes their files too.
+Type: filesandordirs; Name: "{app}\data\flutter_assets\assets\pieces\voxel"
+Type: filesandordirs; Name: "{app}\data\flutter_assets\assets\pieces\shogun"
 
 [Icons]
 Name: "{autoprograms}\kiv"; Filename: "{app}\kiv.exe"; Comment: "Chess analysis with Stockfish"
