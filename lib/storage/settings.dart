@@ -36,9 +36,7 @@ enum BoardStyle {
 /// The built-in piece sets; each has its twelve files in
 /// `assets/pieces/<name>/`.
 enum PieceStyle {
-  cburnett('Cburnett'),
-  voxel('Voxel'),
-  shogun('Shogun');
+  cburnett('Cburnett');
 
   const PieceStyle(this.label);
   final String label;

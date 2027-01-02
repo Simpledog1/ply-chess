@@ -175,13 +175,6 @@ void main() {
       expect(look<PieceTheme>(t).set, isNull);
       expect(find.byTooltip('Options for ${style.label}'), findsNothing);
     }
-    await real(
-      t,
-      () => s.settings.update((x) => x.pieceStyle = PieceStyle.shogun),
-    );
-    final again = Settings(dir);
-    await t.runAsync(again.load);
-    expect(again.pieceStyle, PieceStyle.shogun);
   });
 
   testWidgets('a choice that is gone falls back', (t) async {
@@ -215,6 +208,26 @@ void main() {
     expect((b.name, b.light), ('Mine', const Color(0xFFABCDEF)));
     expect(b.dark, BoardStyle.slate.dark);
     expect(b.lastMove, isNull, reason: 'never touched');
+  });
+
+  testWidgets('captured pieces of an own set keep their colours', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: withBoardLook(plyTheme(Brightness.dark), sea.theme, tinted()),
+        home: const Center(
+          child: CapturedPiece(Piece.blackQueen, tint: Colors.grey),
+        ),
+      ),
+    );
+    await real(t);
+    expect(find.byType(PieceImage), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CapturedPiece),
+        matching: find.byType(ColorFiltered),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('a lost or broken piece is drawn with the built-in one', (

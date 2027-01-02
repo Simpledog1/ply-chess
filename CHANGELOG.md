@@ -60,8 +60,6 @@
   on a board before it is saved, and a message names any missing piece.
 - **Your blunders has a progress bar** on Today, like the Woodpecker cycle: how
   many of the day's positions you have solved, such as "6 of 12 solved today".
-- **Two new piece sets, Voxel and Shogun**, beside Cburnett in Settings →
-  Appearance → Pieces: little block figures with pixel faces.
 - **Repertoires:** Train → Openings has a second tab for studies. Paste a
   Lichess study link, a YouTube link whose description has a study or PGN, or a
   PGN with variations (or open a file). kiv plays the opponent's moves across

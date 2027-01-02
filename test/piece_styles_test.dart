@@ -1,6 +1,6 @@
-// The built-in piece sets: every file is there and can be drawn, boards of
-// every size use them, and a file that fails becomes the Cburnett piece.
-import 'dart:async';
+// The built-in pieces: every file is there and can be drawn, boards of every
+// size use them, and a saved choice of a set that is gone becomes Cburnett.
+import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:ui' as ui;
 
@@ -10,22 +10,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ply/chess/move_speed.dart';
 import 'package:ply/storage/piece_set_import.dart';
 import 'package:ply/storage/settings.dart';
 import 'package:ply/theme/ply_theme.dart';
 import 'package:ply/ui/board/chess_board.dart';
-
-/// The app's assets without the voxel white king, and a broken black one.
-class _Damaged extends CachingAssetBundle {
-  @override
-  Future<ByteData> load(String key) async {
-    if (key.endsWith('voxel/wK.svg')) throw FlutterError('gone');
-    if (key.endsWith('voxel/bK.svg')) {
-      return ByteData.sublistView(Uint8List.fromList('<svg'.codeUnits));
-    }
-    return rootBundle.load(key);
-  }
-}
 
 void main() {
   for (final style in PieceStyle.values) {
@@ -46,13 +35,40 @@ void main() {
     });
   }
 
+  // Voxel and Shogun were built-in sets that a saved choice may still name.
+  for (final gone in ['voxel', 'shogun']) {
+    test('a saved $gone choice becomes Cburnett, the rest is kept', () async {
+      final dir = io.Directory.systemTemp.createTempSync('kiv_old_pieces');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = io.File('${dir.path}/settings.json')
+        ..writeAsStringSync(
+          jsonEncode({
+            'pieceStyle': gone,
+            'boardStyle': 'walnut',
+            'themeMode': 'light',
+            'showCoordinates': false,
+            'moveSpeed': 'fast',
+          }),
+        );
+      addTearDown(() => MoveSpeed.current = MoveSpeed.normal);
+
+      final settings = Settings(dir);
+      await settings.load();
+      expect(settings.pieceStyle, PieceStyle.cburnett);
+      expect(settings.boardStyle, BoardStyle.walnut);
+      expect(settings.themeMode, ThemeMode.light);
+      expect(settings.showCoordinates, isFalse);
+      expect(settings.moveSpeed, MoveSpeed.fast);
+
+      await settings.update((_) {});
+      final saved = jsonDecode(file.readAsStringSync()) as Map;
+      expect(saved['pieceStyle'], 'cburnett');
+      expect(saved['boardStyle'], 'walnut');
+    });
+  }
+
   final key = GlobalKey();
-  Future<void> show(
-    WidgetTester t,
-    PieceStyle style,
-    Widget child, {
-    AssetBundle? assets,
-  }) async {
+  Future<void> show(WidgetTester t, PieceStyle style, Widget child) async {
     svg.cache.clear();
     await t.pumpWidget(
       MaterialApp(
@@ -62,11 +78,8 @@ void main() {
           null,
           style,
         ),
-        home: DefaultAssetBundle(
-          bundle: assets ?? rootBundle,
-          child: Center(
-            child: RepaintBoundary(key: key, child: child),
-          ),
+        home: Center(
+          child: RepaintBoundary(key: key, child: child),
         ),
       ),
     );
@@ -127,7 +140,7 @@ void main() {
     );
     await show(
       t,
-      PieceStyle.shogun,
+      PieceStyle.cburnett,
       SizedBox(
         width: 400,
         child: ChessBoard(
@@ -144,63 +157,22 @@ void main() {
     await t.tapAt(board.topLeft + Offset(sq / 2, sq / 2));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byType(PieceImage), findsAtLeastNWidgets(7));
-    expect(folders(t), {'shogun'});
+    expect(folders(t), {'cburnett'});
   });
 
-  testWidgets('captured pieces: only Cburnett is a flat silhouette', (t) async {
-    for (final style in PieceStyle.values) {
-      await show(
-        t,
-        style,
-        const CapturedPiece(Piece.blackQueen, tint: Colors.grey),
-      );
-      expect(folders(t), {style.name});
-      expect(
-        find.descendant(
-          of: find.byType(CapturedPiece),
-          matching: find.byType(ColorFiltered),
-        ),
-        style == PieceStyle.cburnett ? findsOneWidget : findsNothing,
-      );
-    }
-  });
-
-  testWidgets('a piece that fails to load is the Cburnett one', (t) async {
-    // flutter_svg's cache leaves a copy of each failed load unhandled, which
-    // the app only logs.
-    final leaked = <Object>[];
-    final done = Completer<void>();
-    runZonedGuarded(() async {
-      await show(
-        t,
-        PieceStyle.voxel,
-        const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PieceImage(Piece.whiteKing, size: 40),
-            PieceImage(Piece.blackKing, size: 40),
-            PieceImage(Piece.whiteQueen, size: 40),
-          ],
-        ),
-        assets: _Damaged(),
-      );
-      done.complete();
-    }, (e, _) => leaked.add(e));
-    await done.future;
-    expect(leaked, hasLength(2));
-    expect(t.takeException(), isNull);
-    final names = [
-      for (final p in t.widgetList<SvgPicture>(find.byType(SvgPicture)))
-        (p.bytesLoader as SvgAssetLoader).assetName,
-    ];
-    expect(
-      names,
-      containsAll([
-        'assets/pieces/cburnett/wK.svg',
-        'assets/pieces/cburnett/bK.svg',
-        'assets/pieces/voxel/wQ.svg',
-      ]),
+  testWidgets('captured pieces: Cburnett is a flat silhouette', (t) async {
+    await show(
+      t,
+      PieceStyle.cburnett,
+      const CapturedPiece(Piece.blackQueen, tint: Colors.grey),
     );
-    expect(names, isNot(contains('assets/pieces/cburnett/wQ.svg')));
+    expect(folders(t), {'cburnett'});
+    expect(
+      find.descendant(
+        of: find.byType(CapturedPiece),
+        matching: find.byType(ColorFiltered),
+      ),
+      findsOneWidget,
+    );
   });
 }

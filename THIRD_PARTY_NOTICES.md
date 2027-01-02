@@ -43,9 +43,6 @@ license text of every bundled component.
   `COPYING.md`. The original drawings on Wikimedia Commons are offered by the
   author under GFDL 1.2+, CC BY-SA 3.0, BSD or GPLv2+ (user's choice).
 
-The Voxel and Shogun sets are kiv's own work, drawn by
-`tool/build_voxel_pieces.py`.
-
 ## Opening names
 
 - Source: <https://github.com/lichess-org/chess-openings> at commit

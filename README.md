@@ -196,7 +196,7 @@ they review.
   in Settings, and a **Why?** button shows it only when you ask.
 
 ### Make it yours
-Light or dark theme, five board colours, three piece sets, and sounds for moves, captures,
+Light or dark theme, five board colours, the Cburnett pieces, and sounds for moves, captures,
 check, mate and puzzles in five styles.
 
 You can also add your own look in **Settings → Appearance**:
